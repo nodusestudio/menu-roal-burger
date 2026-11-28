@@ -14413,6 +14413,7 @@
                 <span class="ev-top"><span data-ev-punto class="ev-punto"></span><b>EN VIVO</b></span>
                 <b data-ev-n class="ev-n">0</b>
                 <span class="ev-sub">en la página</span>
+                <span data-ev-pip role="button" class="ev-pip" title="Sacar en ventana flotante: queda encima de todas las ventanas">⧉ Sacar</span>
             </span>
             <span class="ev-der">
                 <span class="ev-fila" title="Mirando el menú"><i>👀</i><em>Mirando</em><b data-ev-c="mirando">0</b></span>
@@ -14439,6 +14440,8 @@
             #enVivoWidget .ev-fila.ev-on{opacity:1}
             #enVivoWidget .ev-fila.ev-on b{color:#ff9a3d}
             #enVivoWidget.ev-activo{border-color:#ff9a3d}
+            #enVivoWidget .ev-pip{display:inline-block;margin-top:3px;font-size:.62rem;line-height:1.2;padding:3px 8px;border:1px solid rgba(255,255,255,.18);border-radius:var(--ui-radius,9px);background:rgba(255,255,255,.06);color:inherit;cursor:pointer;white-space:nowrap}
+            #enVivoWidget .ev-pip:hover{background:rgba(255,255,255,.16)}
             /* REGLA: nada detrás de la barra fija de abajo: la barra lateral termina encima de ella */
             @media (min-width:1024px){ body.admin-unlocked:not(.mesero-mode) .admin-sidebar{height:calc(100vh - var(--rr-bar-h,0px)) !important} }
         </style>

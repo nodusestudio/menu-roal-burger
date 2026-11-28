@@ -2925,7 +2925,7 @@ window.addEventListener('resize', () => { try { _tickerActualizar(true); } catch
 // ── «En vivo» (barra lateral): visitantes del menú público ahora mismo y lo que tienen en el carrito ───────────────
 // Lee presencia/{sid} (la escribe tracking.js → startPresencia). Un visitante cuenta como «en línea» si su último latido tiene < 90 s.
 // Cuesta una lectura por cada cambio de un visitante; el contador y el panel se repintan en el navegador (sin consultas extra).
-const _enVivo = { docs: new Map(), vistos: new Set(), desde: Date.now(), abierto: false };
+const _enVivo = { docs: new Map(), vistos: new Set(), desde: Date.now(), abierto: false, widget: null, pip: null, home: null };
 const EN_VIVO_VIGENCIA_MS = 90000;
 function _enVivoLista() {
     const lim = Date.now() - EN_VIVO_VIGENCIA_MS;
@@ -2954,7 +2954,7 @@ function _enVivoNombre(cid) {
     return '';
 }
 function _enVivoPintar() {
-    const w = document.getElementById('enVivoWidget');
+    const w = _enVivo.widget || (_enVivo.widget = document.getElementById('enVivoWidget'));
     if (!w) return;
     const l = _enVivoLista();
     const jugando = l.filter((d) => d.lugar === 'juego').length;
@@ -3008,9 +3008,44 @@ function _enVivoAbrir() {
     m.style.left = '0px';
     m.style.display = 'flex'; _enVivo.abierto = true; _enVivoPintarPanel();
 }
+// ── «En vivo» en ventana flotante (Document Picture-in-Picture, Chrome/Edge): queda encima de todas las ventanas ──
+function _enVivoPipOk() { return 'documentPictureInPicture' in window; }
+async function _enVivoPip() {
+    const w = _enVivo.widget;
+    if (!w) return;
+    if (_enVivo.pip) { _enVivoVolver(); return; }
+    if (!_enVivoPipOk()) return;
+    const r = w.getBoundingClientRect();
+    let win;
+    try { win = await window.documentPictureInPicture.requestWindow({ width: Math.round(r.width), height: Math.round(r.height) }); }
+    catch (err) { console.warn('[ADMIN] ventana flotante:', err?.message || err); return; }
+    _enVivo.home = { parent: w.parentNode, next: w.nextSibling };
+    document.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => win.document.head.appendChild(el.cloneNode(true)));
+    win.document.body.style.cssText = 'margin:0;padding:0;background:#1f2430;';
+    win.document.body.appendChild(w);
+    w.style.display = 'flex'; w.style.margin = '0';
+    w.querySelector('[data-ev-pip]').textContent = '↩ Regresar';
+    _enVivo.pip = win;
+    win.addEventListener('pagehide', _enVivoVolver);
+}
+function _enVivoVolver() {
+    const w = _enVivo.widget, h = _enVivo.home, win = _enVivo.pip;
+    if (!w || !h) return;
+    const ref = h.next && h.next.parentNode === h.parent ? h.next : null;
+    h.parent.insertBefore(w, ref);
+    w.style.display = ''; w.style.margin = '';
+    w.querySelector('[data-ev-pip]').textContent = '⧉ Sacar';
+    _enVivo.pip = null; _enVivo.home = null;
+    if (win && !win.closed) win.close();
+}
 function startPresenciaAdmin() {
     if (!firebaseDb || (typeof _meseroSession !== 'undefined' && _meseroSession)) return [];
-    document.getElementById('enVivoWidget')?.addEventListener('click', _enVivoAbrir);
+    const _ew = document.getElementById('enVivoWidget'); _enVivo.widget = _ew;
+    _ew?.addEventListener('click', (e) => {
+        if (e.target.closest('[data-ev-pip]')) { e.preventDefault(); e.stopPropagation(); _enVivoPip(); return; }
+        if (!_enVivo.pip) _enVivoAbrir();
+    });
+    if (!_enVivoPipOk()) _ew?.querySelector('[data-ev-pip]')?.remove();
     const unsub = firebaseDb.collection('presencia').where('ts', '>', Date.now() - 30 * 60000).onSnapshot((snap) => {
         snap.docChanges().forEach((ch) => {
             if (ch.type === 'removed') { _enVivo.docs.delete(ch.doc.id); return; }
