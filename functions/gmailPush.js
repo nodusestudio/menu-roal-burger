@@ -86,7 +86,9 @@ async function procesarNuevos(db, token, procesar, remitenteOk) {
     }
     let revisados = 0;
     for (const id of ids) {
-        const m = await gmail(token, `messages/${id}?format=full`);
+        let m;
+        try { m = await gmail(token, `messages/${id}?format=full`); }
+        catch (e) { if (e.status === 404) continue; throw e; } // correo borrado/movido: se salta, no debe trabar el avance
         const de = (m.payload?.headers || []).find((x) => /^from$/i.test(x.name))?.value || '';
         if (!remitenteOk.test(de)) continue;
         revisados++;
