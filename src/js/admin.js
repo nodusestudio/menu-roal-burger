@@ -2973,7 +2973,7 @@ function _enVivoPintar() {
     if (_enVivo.abierto) _enVivoPintarPanel();
 }
 function _enVivoPintarPanel() {
-    const cuerpo = document.getElementById('enVivoCuerpo');
+    const cuerpo = _enVivo.modal?.querySelector('#enVivoCuerpo');
     if (!cuerpo) return;
     const l = _enVivoLista();
     const ETAPA = { pagando: ['💳 Pagando', '#fbbf24'], carrito: ['🛒 Armando pedido', '#ff9a3d'], viendo: ['👀 Mirando el menú', '#9ca3af'] };
@@ -2989,11 +2989,11 @@ function _enVivoPintarPanel() {
             ${items ? `<div style="margin-top:6px;font-size:13px">${items}<div style="margin-top:4px;font-weight:800">Total: ${escapeHtml(formatMoney(d.total))}</div></div>` : ''}</div>`;
     }).join('');
     cuerpo.innerHTML = filas || '<p style="opacity:.6;text-align:center;margin:20px 0">Nadie en la página en este momento.</p>';
-    const r = document.getElementById('enVivoResumen');
+    const r = _enVivo.modal?.querySelector('#enVivoResumen');
     if (r) r.textContent = `Desde que abriste el panel han entrado ${_enVivo.vistos.size} visitante${_enVivo.vistos.size === 1 ? '' : 's'}. El histórico (por día y hora) está en Informes › Tráfico.`;
 }
 function _enVivoAbrir() {
-    let m = document.getElementById('enVivoModal');
+    let m = _enVivo.modal;
     if (!m) {
         m = document.createElement('div'); m.id = 'enVivoModal';
         m.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10450;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
@@ -3001,9 +3001,12 @@ function _enVivoAbrir() {
             <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>🟢 En vivo · menú público</strong><button type="button" data-ev-cerrar style="background:none;border:0;color:inherit;font-size:22px;cursor:pointer">×</button></div>
             <div id="enVivoCuerpo" style="padding:12px 16px;overflow-y:auto;flex:1;min-height:0"></div>
             <div id="enVivoResumen" style="padding:6px 16px 10px;font-size:11px;opacity:.6"></div></div>`;
-        document.body.appendChild(m);
-        m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ev-cerrar]')) { m.style.display = 'none'; _enVivo.abierto = false; } });
+        _enVivo.modal = m;
+        m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ev-cerrar]')) { m.style.display = 'none'; _enVivo.abierto = false; _enVivoPipRestaurar(); } });
     }
+    const host = _enVivo.pip ? _enVivo.pip.document.body : document.body;
+    if (m.parentNode !== host) host.appendChild(m);
+    if (_enVivo.pip) { try { _enVivo.pip.resizeTo(560, 640); } catch (_) { /* el navegador no permite cambiar el tamaño */ } }
     const sb = document.querySelector('.admin-sidebar'), r = sb ? sb.getBoundingClientRect() : null;
     m.style.left = '0px';
     m.style.display = 'flex'; _enVivo.abierto = true; _enVivoPintarPanel();
@@ -3019,6 +3022,7 @@ async function _enVivoPip() {
     let win;
     try { win = await window.documentPictureInPicture.requestWindow({ width: Math.round(r.width), height: Math.round(r.height) }); }
     catch (err) { console.warn('[ADMIN] ventana flotante:', err?.message || err); return; }
+    _enVivo.pipSz = { w: Math.round(r.width), h: Math.round(r.height) };
     _enVivo.home = { parent: w.parentNode, next: w.nextSibling };
     document.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => win.document.head.appendChild(el.cloneNode(true)));
     win.document.body.style.cssText = 'margin:0;padding:0;background:#1f2430;';
@@ -3028,7 +3032,11 @@ async function _enVivoPip() {
     _enVivo.pip = win;
     win.addEventListener('pagehide', _enVivoVolver);
 }
+function _enVivoPipRestaurar() {
+    if (_enVivo.pip && _enVivo.pipSz) { try { _enVivo.pip.resizeTo(_enVivo.pipSz.w, _enVivo.pipSz.h); } catch (_) { /* sin cambio de tamaño */ } }
+}
 function _enVivoVolver() {
+    if (_enVivo.modal) { _enVivo.modal.style.display = 'none'; _enVivo.abierto = false; document.body.appendChild(_enVivo.modal); }
     const w = _enVivo.widget, h = _enVivo.home, win = _enVivo.pip;
     if (!w || !h) return;
     const ref = h.next && h.next.parentNode === h.parent ? h.next : null;
@@ -3043,7 +3051,7 @@ function startPresenciaAdmin() {
     const _ew = document.getElementById('enVivoWidget'); _enVivo.widget = _ew;
     _ew?.addEventListener('click', (e) => {
         if (e.target.closest('[data-ev-pip]')) { e.preventDefault(); e.stopPropagation(); _enVivoPip(); return; }
-        if (!_enVivo.pip) _enVivoAbrir();
+        _enVivoAbrir();
     });
     if (!_enVivoPipOk()) _ew?.querySelector('[data-ev-pip]')?.remove();
     const unsub = firebaseDb.collection('presencia').where('ts', '>', Date.now() - 30 * 60000).onSnapshot((snap) => {
