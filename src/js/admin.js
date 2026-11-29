@@ -3002,11 +3002,10 @@ function _enVivoAbrir() {
             <div id="enVivoCuerpo" style="padding:12px 16px;overflow-y:auto;flex:1;min-height:0"></div>
             <div id="enVivoResumen" style="padding:6px 16px 10px;font-size:11px;opacity:.6"></div></div>`;
         _enVivo.modal = m;
-        m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ev-cerrar]')) { m.style.display = 'none'; _enVivo.abierto = false; _enVivoPipRestaurar(); } });
+        m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ev-cerrar]')) { m.style.display = 'none'; _enVivo.abierto = false; } });
     }
     const host = _enVivo.pip ? _enVivo.pip.document.body : document.body;
     if (m.parentNode !== host) host.appendChild(m);
-    if (_enVivo.pip) { try { _enVivo.pip.resizeTo(560, 640); } catch (_) { /* el navegador no permite cambiar el tamaño */ } }
     const sb = document.querySelector('.admin-sidebar'), r = sb ? sb.getBoundingClientRect() : null;
     m.style.left = '0px';
     m.style.display = 'flex'; _enVivo.abierto = true; _enVivoPintarPanel();
@@ -3022,7 +3021,6 @@ async function _enVivoPip() {
     let win;
     try { win = await window.documentPictureInPicture.requestWindow({ width: Math.round(r.width), height: Math.round(r.height) }); }
     catch (err) { console.warn('[ADMIN] ventana flotante:', err?.message || err); return; }
-    _enVivo.pipSz = { w: Math.round(r.width), h: Math.round(r.height) };
     _enVivo.home = { parent: w.parentNode, next: w.nextSibling };
     document.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => win.document.head.appendChild(el.cloneNode(true)));
     win.document.body.style.cssText = 'margin:0;padding:0;background:#1f2430;';
@@ -3031,9 +3029,6 @@ async function _enVivoPip() {
     w.querySelector('[data-ev-pip]').textContent = '↩ Regresar';
     _enVivo.pip = win;
     win.addEventListener('pagehide', _enVivoVolver);
-}
-function _enVivoPipRestaurar() {
-    if (_enVivo.pip && _enVivo.pipSz) { try { _enVivo.pip.resizeTo(_enVivo.pipSz.w, _enVivo.pipSz.h); } catch (_) { /* sin cambio de tamaño */ } }
 }
 function _enVivoVolver() {
     if (_enVivo.modal) { _enVivo.modal.style.display = 'none'; _enVivo.abierto = false; document.body.appendChild(_enVivo.modal); }
