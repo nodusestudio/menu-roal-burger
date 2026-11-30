@@ -18017,31 +18017,50 @@ function _waExtrasPedido(order) {
 // options.includeItems === false → omite el bloque "📋 Tu pedido" (se usa en el carrusel del
 // ticket para el botón "En preparación", donde los productos ya se confirmaron con el mensaje
 // de "Confirmación"). Por defecto incluye los productos (comportamiento histórico).
+// SYNC: mismo formato que buildAgentOrderConfirmationMessage en functions/agent/orderLogic.js
+// (este archivo no se empaqueta con imports). Si cambias uno, cambia el otro.
 function buildOrderWhatsAppMessage(order, options = {}) {
     const includeItems = options.includeItems !== false;
-    const saludo = getOrderGreetingName(order) ? `¡Hola ${getOrderGreetingName(order)}! 👋` : '¡Hola! 👋';
+    // Solo el primer nombre ("Pablo", no "Pablo Ospina").
+    const nombre = String(getOrderGreetingName(order) || '').trim().split(/\s+/)[0];
+    const saludo = nombre ? `¡Hola ${nombre}! 👋` : '¡Hola! 👋';
     const codigo = order.code || '';
     const itemsBlock = includeItems ? `\n\n${_waSep()}\n📋 *TU PEDIDO*\n${_waLineasPedido(order, false)}` : '';
-    const total = formatMoney(Number(order.total || order.subtotal || 0));
+    const totalNum = Number(order.total || order.subtotal || 0);
+    const total = formatMoney(totalNum);
     const method = String(order.paymentMethod || 'pendiente').toLowerCase();
     const isPaid = method && method !== 'pendiente' && method !== 'efectivo';
     const paymentLabel = getOrderPaymentLabel(order);
-    const pagoLineas = isPaid
-        ? `💰 *Monto pagado:* ${total}\n💳 *Medio de pago:* ${paymentLabel}`
-        : `💰 *Total a cobrar:* ${total}${method === 'efectivo' ? `\n💵 *Medio de pago:* ${paymentLabel}` : ''}`;
-
-    // Para llevar/recoger el cliente no espera un domiciliario — el tiempo y el cierre del
-    // mensaje deben hablar de pasar por el pedido, no de que "llega a la puerta".
     const isRetiro = order.orderType === 'retiro';
+    const isDomicilio = order.orderType === 'domicilio';
+    const incluyeDom = isDomicilio && Number(order.deliveryFee || 0) > 0 ? ' (incluye domicilio)' : '';
+    const hayCambio = isDomicilio && method === 'efectivo' && Number(order.cashTenderAmount) > totalNum;
+    const pagoLineas = isPaid
+        ? `💰 *Monto pagado:* ${total}${incluyeDom}\n💳 *Medio de pago:* ${paymentLabel}`
+        : `💰 *Total a cobrar:* ${total}${incluyeDom}${method === 'efectivo' ? `\n💵 *Medio de pago:* ${paymentLabel}` : ''}${hayCambio ? '\n   (tu domiciliario lleva el cambio)' : ''}`;
+
+    // Dónde se entrega: el cliente ve al instante si la dirección está mal.
+    const entregaLinea = isDomicilio
+        ? `📍 *Entrega:* ${String(order.deliveryAddress || 'sin dirección registrada').trim()}\n`
+        : order.orderType === 'mesa'
+            ? `🍽️ *En el local${order.mesaNumber ? ` — Mesa ${order.mesaNumber}` : ''}*\n`
+            : '🥡 *Para recoger en el local*\n';
+
+    // Hora concreta (más clara que "~50 min"), redondeada a 5 min, hora de Colombia.
+    // Para llevar/recoger el cliente no espera un domiciliario.
+    const minutos = isRetiro ? 25 : 50;
+    const horaLlegada = new Date(Math.ceil((Date.now() + minutos * 60000) / 300000) * 300000)
+        .toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' })
+        .replace(/\s*([ap])\.?\s*m\.?/i, (_, x) => ` ${x.toLowerCase()}m`);
     const tiempoLine = isRetiro
-        ? '🕐 *Tiempo estimado:* ~25 min\n   (te avisamos apenas esté listo)'
-        : '🕐 *Tiempo estimado:* ~50 min\n   (trabajamos para que sea menos ⚡)';
+        ? `🕐 *Listo aprox. a las ${horaLlegada}*`
+        : `🕐 *Llega aprox. a las ${horaLlegada}*`;
     const cierre = isRetiro
-        ? '¡Gracias por preferirnos! En unos 25 min ya puedes pasar por tu pedido 🥡'
-        : '¡Gracias por preferirnos! Pronto estará en tu puerta 🛵';
+        ? '¿Algo mal? Respóndenos aquí y lo revisamos.\nTe avisamos apenas esté listo 🥡'
+        : '¿Algo mal? Respóndenos aquí y lo revisamos.\nTe avisamos cuando salga tu pedido 🛵';
 
     const extrasBlock = _waExtrasPedido(order);
-    return `${saludo}\n✅ Tu pedido *${codigo}* ya está en preparación en nuestra cocina 🍔🔥${itemsBlock}${extrasBlock ? `\n${extrasBlock}` : ''}\n\n${_waSep()}\n${pagoLineas}\n${tiempoLine}\n\n${cierre}`;
+    return `${saludo}\n✅ Tu pedido *${codigo}* ya está en cocina 🍔🔥${itemsBlock}${extrasBlock ? `\n${extrasBlock}` : ''}\n\n${_waSep()}\n${entregaLinea}${pagoLineas}\n${tiempoLine}\n\n${cierre}`;
 }
 
 // Mensaje #1 del carrusel del ticket: detalle COMPLETO del pedido (productos + notas,

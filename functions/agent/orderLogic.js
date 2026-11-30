@@ -396,40 +396,50 @@ function formatCurrencyCOP(amount) {
     return `$${Math.round(Number(amount) || 0).toLocaleString('es-CO')}`;
 }
 
-// Sin config propia todavía -- si el negocio quiere ajustar esto sin tocar código, se puede
-// mover a un campo editable en `configuracion` más adelante.
-const ESTIMATED_PREP_MINUTES = 45;
+// Minutos estimados por tipo de entrega. SYNC: mismos valores (50 domicilio / 25 recoger) que
+// buildOrderWhatsAppMessage en src/js/admin.js (ese archivo no se empaqueta con imports, por eso
+// el formato vive en los dos sitios: si cambias uno, cambia el otro).
+const ESTIMATED_MINUTES_DELIVERY = 50;
+const ESTIMATED_MINUTES_PICKUP = 25;
 
-// Mensaje EXACTO que el cliente recibe apenas place_order tiene éxito -- formato pedido
-// explícitamente por el negocio (asteriscos = negrita estilo WhatsApp, mismo estilo que ya usa
-// el resto del agente). Se arma acá con código, no lo redacta el modelo, para que el formato
-// (negrita, emojis, orden de las secciones) sea SIEMPRE igual y nunca dependa de cómo el modelo
-// decida resumirlo ese turno.
-function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paymentMethod, cashChangeRequired, cashTenderAmount, total }) {
-    const itemsLines = items.map((item) => `• ${item.quantity}x ${item.productName}`).join('\n');
+function formatHoraColombia(minutesFromNow) {
+    return new Date(Math.ceil((Date.now() + minutesFromNow * 60000) / 300000) * 300000)
+        .toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' })
+        .replace(/\s*([ap])\.?\s*m\.?/i, (_, x) => ` ${x.toLowerCase()}m`);
+}
 
-    const paymentLine = paymentMethod === 'efectivo'
-        ? (cashChangeRequired && cashTenderAmount > 0
-            ? `*Medio de pago:* Efectivo | Paga con ${formatCurrencyCOP(cashTenderAmount)} — Cambio ${formatCurrencyCOP(Math.max(0, cashTenderAmount - total))}`
-            : '*Medio de pago:* Efectivo | Lleva completo')
-        : `*Medio de pago:* ${paymentMethod}`;
+// Mensaje "ya está en cocina". SYNC con buildOrderWhatsAppMessage (src/js/admin.js): mismo formato.
+// Se arma con código (no lo redacta el modelo) para que el formato sea SIEMPRE igual.
+function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paymentMethod, cashChangeRequired, cashTenderAmount, total, customerName, address, deliveryFee }) {
+    const nombre = String(customerName || '').trim().split(/\s+/)[0];
+    const saludo = nombre && nombre.toLowerCase() !== 'cliente' ? `¡Hola ${nombre}! 👋` : '¡Hola! 👋';
+    const sep = '──────────────';
+    const itemsLines = items.map((item) => `• *${item.quantity}x ${item.productName}*`).join('\n');
+    const isDelivery = fulfillmentType === 'delivery';
+    const isMesa = fulfillmentType === 'mesa';
+    const incluyeDom = isDelivery && Number(deliveryFee) > 0 ? ' (incluye domicilio)' : '';
 
-    const closingLine = fulfillmentType === 'delivery'
-        ? '¡Gracias por preferirnos! Pronto estará en tu puerta 🛵'
-        : fulfillmentType === 'mesa'
-            ? '¡Gracias por preferirnos! Ya te lo llevamos a tu mesa 🍽️'
-            : '¡Gracias por preferirnos! Te esperamos para que lo recojas 🏃';
+    const entregaLinea = isDelivery
+        ? `📍 *Entrega:* ${String(address || 'sin dirección registrada').trim()}\n`
+        : isMesa ? '🍽️ *En el local*\n' : '🥡 *Para recoger en el local*\n';
 
-    return `Tu pedido *${code}* ya está en preparación en nuestra cocina 🍔🔥
+    let pagoLineas = `💰 *Total a cobrar:* ${formatCurrencyCOP(total)}${incluyeDom}`;
+    if (paymentMethod === 'efectivo') {
+        const hayCambio = cashChangeRequired && cashTenderAmount > total;
+        pagoLineas += hayCambio
+            ? `\n💵 *Medio de pago:* Efectivo | Paga con ${formatCurrencyCOP(cashTenderAmount)} — Cambio ${formatCurrencyCOP(cashTenderAmount - total)}${isDelivery ? '\n   (tu domiciliario lleva el cambio)' : ''}`
+            : '\n💵 *Medio de pago:* Efectivo | Lleva completo';
+    } else {
+        pagoLineas += `\n💳 *Medio de pago:* ${paymentMethod}`;
+    }
 
-📋 *Tu pedido:*
-${itemsLines}
+    const hora = formatHoraColombia(isDelivery ? ESTIMATED_MINUTES_DELIVERY : ESTIMATED_MINUTES_PICKUP);
+    const tiempoLine = isDelivery ? `🕐 *Llega aprox. a las ${hora}*` : isMesa ? '' : `🕐 *Listo aprox. a las ${hora}*`;
+    const cierre = isDelivery
+        ? 'Te avisamos cuando salga tu pedido 🛵'
+        : isMesa ? 'Ya te lo llevamos a tu mesa 🍽️' : 'Te avisamos apenas esté listo 🥡';
 
-💰 *Total a cobrar:* ${formatCurrencyCOP(total)}
-${paymentLine}
-🕐 *Tiempo estimado:* ~${ESTIMATED_PREP_MINUTES} min (trabajamos para que sea menos ⚡)
-
-${closingLine}`;
+    return `${saludo}\n✅ Tu pedido *${code}* ya está en cocina 🍔🔥\n\n${sep}\n📋 *TU PEDIDO*\n${itemsLines}\n\n${sep}\n${entregaLinea}${pagoLineas}${tiempoLine ? `\n${tiempoLine}` : ''}\n\n¿Algo mal? Respóndenos aquí y lo revisamos.\n${cierre}`;
 }
 
 // Construye un resumen legible del pedido (equivalente simplificado de
