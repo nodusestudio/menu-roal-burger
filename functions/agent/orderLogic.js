@@ -434,7 +434,7 @@ function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paym
     }
 
     const hora = formatHoraColombia(isDelivery ? ESTIMATED_MINUTES_DELIVERY : ESTIMATED_MINUTES_PICKUP);
-    const tiempoLine = isDelivery ? `🕐 *Llega aprox. a las ${hora}*` : isMesa ? '' : `🕐 *Listo aprox. a las ${hora}*`;
+    const tiempoLine = isDelivery ? `🕐 *Te llega antes de las ${hora}* (esa es la hora tope, seguro llega antes 😉)` : isMesa ? '' : `🕐 *Listo antes de las ${hora}* (esa es la hora tope, seguro antes 😉)`;
     const cierre = isDelivery
         ? 'Te aviso apenas salga tu pedido 🛵'
         : isMesa ? 'Ya te lo llevamos a tu mesa 🍽️' : 'Te aviso apenas esté listo 🥡';

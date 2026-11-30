@@ -2934,9 +2934,11 @@ function _saludoMensaje(c) {
     const dias = c.fechaCumple ? _cumpleDiasFaltan(c.fechaCumple) : null;
     if (dias === 0) return `¡Feliz cumpleaños${hola}! 🎂🎉 Quise ser de los primeros en saludarte: que tengas un día lindo, rodeado de los tuyos. Y la celebración va por nuestra cuenta 🍔 Escríbeme y te lo dejo listo.`;
     const fav = Number(c.totalOrders || 0) > 0 ? _fidProductoFavorito(c) : null;
-    if (fav) return `${cab} Hoy me acordé de ti y de tu ${fav.nombre} 🍔 ¿Te lo preparo? Dime y te lo dejo listo calientico 😋`;
-    if (Number(c.totalOrders || 0) > 0) return `${cab} Gracias por la confianza, de verdad se aprecia 🙏 ¿Cómo has estado? Si hoy se te antoja algo rico, aquí estoy para consentirte 🍔`;
-    return `${cab} ¡Qué alegría tenerte con nosotros! 🎉 Ya quedaste registrado y quiero que tu primera vez sea inolvidable 🍔 ¿Qué se te antoja hoy? Yo te ayudo a armarlo.`;
+    // Impulsar la página: pedir en www.roalburger.com es lo primero que se ofrece (más rápido, suma puntos); por WhatsApp se toma el pedido solo si el cliente lo prefiere.
+    const pagina = 'www.roalburger.com';
+    if (fav) return `${cab} Hoy me acordé de ti y de tu ${fav.nombre} 🍔 Lo más rápido es pedirlo en ${pagina}: entras, eliges y sumas puntos con cada pedido ⭐ Y si prefieres, dime por aquí y yo te lo tomo 😉`;
+    if (Number(c.totalOrders || 0) > 0) return `${cab} Gracias por la confianza, de verdad se aprecia 🙏 ¿Cómo has estado? Cuando se te antoje algo rico, pídelo en ${pagina}: es rápido y sumas puntos ⭐ Y si no te gusta o se te complica, escríbeme y te lo tomo yo por aquí 🍔`;
+    return `${cab} ¡Qué alegría tenerte con nosotros! 🎉 Ya quedaste registrado y quiero que tu primera vez sea inolvidable 🍔 Pide en ${pagina}: ves todo el menú con fotos, armas tu pedido en un minuto y ganas puntos ⭐ Y si prefieres, dime qué se te antoja y yo te ayudo por aquí 😉`;
 }
 function _saludoEstado(txt, ok) {
     const s = document.getElementById('rrSaludoEstado');
@@ -2954,15 +2956,32 @@ async function _saludoCopiar(texto) {
 async function _saludoBuscar() {
     const inp = document.getElementById('rrSaludoInput');
     if (!inp) return;
-    const k = _sqPhoneKey(inp.value);
-    if (!k) { _saludoEstado('Escribe un celular válido', false); return; }
+    const texto = String(inp.value || '').trim();
+    if (!texto) { _saludoEstado('Pega un celular o un nombre', false); return; }
     try { if (!clientsState.length) await fetchClients(); } catch (_) { /* usa lo que haya */ }
-    const c = clientsState.find((x) => _sqPhoneKey(x.customerPhoneDigits || x.customerPhone) === k);
+    const norm = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^@/, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const k = _sqPhoneKey(texto);
+    let c = null;
+    if (k) {
+        c = clientsState.find((x) => _sqPhoneKey(x.customerPhoneDigits || x.customerPhone) === k) || null;
+    } else {
+        // Por nombre o usuario de WhatsApp: coincidencia exacta primero; si no, que contenga lo escrito (solo si es una sola persona).
+        const q = norm(texto);
+        const campos = (x) => [norm(x.customerName), norm(x.whatsappUser)].filter(Boolean);
+        let hallados = clientsState.filter((x) => campos(x).some((f) => f === q));
+        if (!hallados.length) hallados = clientsState.filter((x) => campos(x).some((f) => f.includes(q)));
+        if (hallados.length > 1) { _saludoEstado(`Hay ${hallados.length} parecidos (${hallados.slice(0, 3).map((x) => String(x.customerName || '').split(/\s+/)[0]).join(', ')}…): escribe más o usa el celular`, false); return; }
+        c = hallados[0] || null;
+    }
     if (!c) { _saludoUltimo = ''; _saludoEstado('No está registrado', false); return; }
     _saludoUltimo = _saludoMensaje(c);
     const ok = await _saludoCopiar(_saludoUltimo);
-    _saludoEstado(ok ? '✅ Mensaje copiado' : 'No pude copiar: usa el botón 📋', ok);
-    if (ok) inp.select();
+    if (ok) {
+        inp.value = ''; // queda limpio para el siguiente; el botón 📋 vuelve a copiar este mensaje
+        inp.blur();
+        const prim = String(c.customerName || '').trim().split(/\s+/)[0];
+        _saludoEstado(`✅ Mensaje copiado${prim && prim.toLowerCase() !== 'cliente' ? ` (${prim})` : ''}`, true);
+    } else _saludoEstado('No pude copiar: usa el botón 📋', false);
 }
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target && e.target.id === 'rrSaludoInput') { e.preventDefault(); _saludoBuscar(); }
@@ -18105,8 +18124,8 @@ function buildOrderWhatsAppMessage(order, options = {}) {
         .toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' })
         .replace(/\s*([ap])\.?\s*m\.?/i, (_, x) => ` ${x.toLowerCase()}m`);
     const tiempoLine = isRetiro
-        ? `🕐 *Listo aprox. a las ${horaLlegada}*`
-        : `🕐 *Llega aprox. a las ${horaLlegada}*`;
+        ? `🕐 *Listo antes de las ${horaLlegada}* (esa es la hora tope, seguro antes 😉)`
+        : `🕐 *Te llega antes de las ${horaLlegada}* (esa es la hora tope, seguro llega antes 😉)`;
     const cierre = isRetiro
         ? 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\nTe aviso apenas esté listo 🥡'
         : 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\nTe aviso apenas salga tu pedido 🛵';
