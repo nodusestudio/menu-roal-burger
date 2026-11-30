@@ -18273,11 +18273,15 @@ function _groupOrderItemsForDisplay(items) {
     const parentGroups = new Map();
     const parentGroupIdByKey = new Map();
     items.filter((i) => !i.parentItemKey).forEach((item) => {
-        const ownSig = [item.productName, item.categoryName, item.optionLabel, item.note, item.unitPrice, item.originalUnitPrice ?? ''].join('|');
+        // Bonos de la cuponera del mismo tipo se juntan aunque cambie el sabor de la bebida: el ticket suma lo que incluyen.
+        const esBono = /^cuponera-/.test(String(item.productId || ''));
+        const ownSig = esBono ? ['CUP', item.productId, item.unitPrice].join('|')
+            : [item.productName, item.categoryName, item.optionLabel, item.note, item.unitPrice, item.originalUnitPrice ?? ''].join('|');
         const childrenSig = (childrenByParentKey.get(item.itemKey) || []).map(childSig).sort().join('||');
         const sig = `${ownSig}##${childrenSig}`;
         if (!parentGroups.has(sig)) parentGroups.set(sig, { ...item, quantity: 0, subtotal: 0 });
         const g = parentGroups.get(sig);
+        if (esBono) (g._cupOpts = g._cupOpts || []).push({ opt: item.optionLabel || item.note, qty: Number(item.quantity || 1) });
         g.quantity += Number(item.quantity || 0);
         g.subtotal += Number(item.subtotal || 0);
         parentGroupIdByKey.set(item.itemKey, sig);
@@ -22532,6 +22536,36 @@ function _ticketDetalleLineas(item, { categoria = true } = {}) {
     const out = [];
     if (categoria && !item.parentItemKey && item.categoryName) out.push({ t: 'cat', x: String(item.categoryName).trim() });
     if (item.cortesia) out.push({ t: 'cortesia', x: 'CORTESÍA' });
+    // Bono de la cuponera: una línea con el bono y su total (la pone el ticket) + un subtítulo "Te incluye: …" con todo sumado.
+    if (/^cuponera-/.test(String(item.productId || ''))) {
+        const fuentes = Array.isArray(item._cupOpts) && item._cupOpts.length ? item._cupOpts : [{ opt: item.optionLabel || item.note, qty: item.quantity }];
+        const burgers = new Map(); const papas = new Map(); const bebidas = new Map(); const extras = [];
+        fuentes.forEach(({ opt: o, qty }) => {
+            const n = Math.max(1, Number(qty) || 1);
+            String(o || '').split(/\s+\|\s+/).forEach((seg) => seg.split(/\s+\+\s+/).forEach((q0) => {
+                const q = q0.replace(/\s*—\s*\$\s*[\d.,]+:?\s*$/, '').replace(/^REGALO:\s*/i, '').trim();
+                if (!q || /^combo$/i.test(q)) return;
+                const m = q.match(/^(\d+)\s+(.*)$/);
+                if (!m) { if (!extras.includes(q)) extras.push(q); return; }
+                const cant = Number(m[1]) * n; const resto = m[2].trim();
+                if (/^bebida/i.test(resto)) {
+                    const [base, sabor] = resto.split(/:\s*/);
+                    const b = bebidas.get(base.trim()) || { n: 0, sabores: [] };
+                    b.n += cant; if (sabor && !b.sabores.includes(sabor.trim())) b.sabores.push(sabor.trim());
+                    bebidas.set(base.trim(), b);
+                } else if (/^papas?\b/i.test(resto)) papas.set(resto, (papas.get(resto) || 0) + cant);
+                else burgers.set(resto, (burgers.get(resto) || 0) + cant);
+            }));
+        });
+        const partes = [];
+        burgers.forEach((c, nom) => partes.push(`${c} ${nom}`));
+        papas.forEach((c, nom) => partes.push(`${c} ${nom}`));
+        bebidas.forEach((b, base) => partes.push(`${b.n} ${b.n > 1 ? base.replace(/^bebida\b/i, 'bebidas') : base}${b.sabores.length ? ' ' + b.sabores.join('/') : ''}`));
+        const salida = [];
+        if (partes.length) salida.push({ t: 'opt', x: `Te incluye: ${partes.join(', ')}` });
+        extras.forEach((x) => salida.push({ t: 'nota', x }));
+        return salida;
+    }
     const esCuponeraTicket = /^cuponera/.test(String(item.productId || '')) || item.categoryName === 'CUPONERA';
     const opt = String(item.optionLabel || '').trim();
     const partes = opt.split(/\s+\|\s+/).filter((p) => p && !/si es para (llevar|domicilio)/i.test(p));
