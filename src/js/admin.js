@@ -18347,20 +18347,15 @@ function buildDeliveredOrderStatusLine(order) {
 }
 
 function buildDeliveredOrderMessage(order) {
-    const g = getOrderGreetingName(order);
+    // SYNC: mismo formato que buildDeliveredOrderWhatsAppMessage en functions/agent/orderLogic.js.
+    // Redes + reseña de Google viven en UNA página (roalburger.com/redes), no en el mensaje.
+    const g = String(getOrderGreetingName(order) || '').trim().split(/\s+/)[0];
     return `${g ? `¡Hola ${g}! 🍔🔥` : '¡Hola! 🍔🔥'}
 
 ${buildDeliveredOrderStatusLine(order)}
 
-Gracias por preferirnos, eso nos motiva a darlo todo cada día 🙌
-
-📲 Síguenos y entérate de promos y novedades:
-🎵 tiktok.com/@roalburger
-📸 instagram.com/roalburger
-👍 facebook.com/roalburger
-
-¡Buen provecho! 🔥
-${brandingState.restaurantName || 'Roal Burger'}`;
+Gracias por preferirnos 🙌
+📲 Síguenos y deja tu reseña: roalburger.com/redes`;
 }
 
 function buildPickupReadyMessage(order) {

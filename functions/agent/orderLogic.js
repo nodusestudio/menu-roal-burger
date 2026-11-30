@@ -743,20 +743,15 @@ function buildDeliveredOrderStatusLine(order) {
 }
 
 function buildDeliveredOrderWhatsAppMessage(order, restaurantName) {
-    const customerName = String(order.customerName || 'cliente').trim() || 'cliente';
+    // SYNC con buildDeliveredOrderMessage (src/js/admin.js). Redes + reseña de Google viven en UNA
+    // página (roalburger.com/redes), no en el mensaje.
+    const customerName = String(order.customerName || '').trim().split(/\s+/)[0] || 'cliente';
     return `¡Hola ${customerName}! 🍔🔥
 
 ${buildDeliveredOrderStatusLine(order)}
 
-Gracias por preferirnos, eso nos motiva a darlo todo cada día 🙌
-
-📲 Síguenos y entérate de promos y novedades:
-🎵 tiktok.com/@roalburger
-📸 instagram.com/roalburger
-👍 facebook.com/roalburger
-
-¡Buen provecho! 🔥
-${restaurantName || 'Roal Burger'}`;
+Gracias por preferirnos 🙌
+📲 Síguenos y deja tu reseña: roalburger.com/redes`;
 }
 
 module.exports = {
