@@ -439,7 +439,7 @@ function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paym
         ? 'Te aviso apenas salga tu pedido 🛵'
         : isMesa ? 'Ya te lo llevamos a tu mesa 🍽️' : 'Te aviso apenas esté listo 🥡';
 
-    return `${saludo}\nTu pedido *${code}* ya está en cocina, lo estamos preparando con mucho cariño 🍔🔥\n\n${sep}\n📋 *TU PEDIDO*\n${itemsLines}\n\n${sep}\n${entregaLinea}${pagoLineas}${tiempoLine ? `\n${tiempoLine}` : ''}\n\nSi ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n${cierre}`;
+    return `${saludo}\n\nTu pedido *${code}* ya está en cocina, lo estamos preparando con mucho cariño 🍔🔥\n\n${sep}\n📋 *TU PEDIDO*\n${itemsLines}\n\n${sep}\n${entregaLinea}${pagoLineas}${tiempoLine ? `\n${tiempoLine}` : ''}\n\nSi ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n\n${cierre}`;
 }
 
 // Construye un resumen legible del pedido (equivalente simplificado de

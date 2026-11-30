@@ -2930,15 +2930,17 @@ function _saludoMensaje(c) {
     const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'America/Bogota' }).format(new Date())) % 24;
     const momento = h < 12 ? 'Buenos días' : (h < 19 ? 'Buenas tardes' : 'Buenas noches');
     // Psicología de atención: nombre de pila, voz de persona (no de empresa), gratitud concreta, algo de ti (favorito/cumple) y una pregunta fácil de contestar.
-    const cab = `${momento}${hola} 👋 Soy Johan, de Roal Burger.`;
+    // El cliente es quien nos escribe: ya viene con antojo. Entonces no se le "agradece la confianza" ni se le dice "cuando se te antoje": se le da la bienvenida a la conversación y se le pregunta qué quiere.
+    const cab = `${momento}${hola} 👋`;
     const dias = c.fechaCumple ? _cumpleDiasFaltan(c.fechaCumple) : null;
-    if (dias === 0) return `¡Feliz cumpleaños${hola}! 🎂🎉 Quise ser de los primeros en saludarte: que tengas un día lindo, rodeado de los tuyos. Y la celebración va por nuestra cuenta 🍔 Escríbeme y te lo dejo listo.`;
+    // Párrafos cortos separados por una línea en blanco (una idea por párrafo): se leen mucho más fácil en WhatsApp que un bloque corrido. SIN puntos de lealtad (suspendidos).
+    if (dias === 0) return `¡Feliz cumpleaños${hola}! 🎂🎉\n\nQuise ser de los primeros en saludarte: que tengas un día lindo, rodeado de los tuyos.\n\nY la celebración va por nuestra cuenta 🍔 Escríbeme y te lo dejo listo.`;
     const fav = Number(c.totalOrders || 0) > 0 ? _fidProductoFavorito(c) : null;
-    // Impulsar la página: pedir en www.roalburger.com es lo primero que se ofrece (más rápido, suma puntos); por WhatsApp se toma el pedido solo si el cliente lo prefiere.
+    // Impulsar la página: pedir en www.roalburger.com es lo primero que se ofrece (más rápido; NO mencionar puntos: están suspendidos); por WhatsApp se toma el pedido solo si el cliente lo prefiere.
     const pagina = 'www.roalburger.com';
-    if (fav) return `${cab} Hoy me acordé de ti y de tu ${fav.nombre} 🍔 Lo más rápido es pedirlo en ${pagina}: entras, eliges y sumas puntos con cada pedido ⭐ Y si prefieres, dime por aquí y yo te lo tomo 😉`;
-    if (Number(c.totalOrders || 0) > 0) return `${cab} Gracias por la confianza, de verdad se aprecia 🙏 ¿Cómo has estado? Cuando se te antoje algo rico, pídelo en ${pagina}: es rápido y sumas puntos ⭐ Y si no te gusta o se te complica, escríbeme y te lo tomo yo por aquí 🍔`;
-    return `${cab} ¡Qué alegría tenerte con nosotros! 🎉 Ya quedaste registrado y quiero que tu primera vez sea inolvidable 🍔 Pide en ${pagina}: ves todo el menú con fotos, armas tu pedido en un minuto y ganas puntos ⭐ Y si prefieres, dime qué se te antoja y yo te ayudo por aquí 😉`;
+    if (fav) return `${cab} ¡Qué gusto leerte! 😊\n\n¿Vamos con tu ${fav.nombre} de siempre o hoy quieres probar algo distinto? 🍔\n\nLo puedes pedir en ${pagina} y en un minuto queda listo 🙌\n\nPero si prefieres, dime por aquí y yo te lo tomo 😉`;
+    if (Number(c.totalOrders || 0) > 0) return `${cab} ¡Qué gusto leerte otra vez! 😊\n\n¿Qué se te antoja hoy? 🍔\n\nLo puedes pedir en ${pagina} y en un minuto queda listo 🙌\n\nPero si prefieres, dime por aquí y yo te lo tomo 😉`;
+    return `${cab} ¡Qué bueno que nos escribes! 😊 Soy Johan, de Roal Burger.\n\n¿Qué se te antoja hoy? 🍔\n\nPuedes pedirlo en ${pagina}: ves todo el menú con fotos y lo armas en un minuto 🙌\n\nPero si prefieres, dime por aquí y yo te lo tomo 😉`;
 }
 function _saludoEstado(txt, ok) {
     const s = document.getElementById('rrSaludoEstado');
@@ -18127,11 +18129,11 @@ function buildOrderWhatsAppMessage(order, options = {}) {
         ? `🕐 *Listo antes de las ${horaLlegada}* (esa es la hora tope, seguro antes 😉)`
         : `🕐 *Te llega antes de las ${horaLlegada}* (esa es la hora tope, seguro llega antes 😉)`;
     const cierre = isRetiro
-        ? 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\nTe aviso apenas esté listo 🥡'
-        : 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\nTe aviso apenas salga tu pedido 🛵';
+        ? 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n\nTe aviso apenas esté listo 🥡'
+        : 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n\nTe aviso apenas salga tu pedido 🛵';
 
     const extrasBlock = _waExtrasPedido(order);
-    return `${saludo}\nTu pedido *${codigo}* ya está en cocina, lo estamos preparando con mucho cariño 🍔🔥${itemsBlock}${extrasBlock ? `\n${extrasBlock}` : ''}\n\n${_waSep()}\n${entregaLinea}${pagoLineas}\n${tiempoLine}\n\n${cierre}`;
+    return `${saludo}\n\nTu pedido *${codigo}* ya está en cocina, lo estamos preparando con mucho cariño 🍔🔥${itemsBlock}${extrasBlock ? `\n${extrasBlock}` : ''}\n\n${_waSep()}\n${entregaLinea}${pagoLineas}\n${tiempoLine}\n\n${cierre}`;
 }
 
 // Mensaje #1 del carrusel del ticket: detalle COMPLETO del pedido (productos + notas,
