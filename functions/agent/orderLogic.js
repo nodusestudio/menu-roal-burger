@@ -412,7 +412,7 @@ function formatHoraColombia(minutesFromNow) {
 // Se arma con código (no lo redacta el modelo) para que el formato sea SIEMPRE igual.
 function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paymentMethod, cashChangeRequired, cashTenderAmount, total, customerName, address, deliveryFee }) {
     const nombre = String(customerName || '').trim().split(/\s+/)[0];
-    const saludo = nombre && nombre.toLowerCase() !== 'cliente' ? `¡Hola ${nombre}! 👋` : '¡Hola! 👋';
+    const saludo = nombre && nombre.toLowerCase() !== 'cliente' ? `¡Perfecto ${nombre}! 🙌` : '¡Perfecto! 🙌';
     const sep = '──────────────';
     const itemsLines = items.map((item) => `• *${item.quantity}x ${item.productName}*`).join('\n');
     const isDelivery = fulfillmentType === 'delivery';
@@ -436,10 +436,10 @@ function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paym
     const hora = formatHoraColombia(isDelivery ? ESTIMATED_MINUTES_DELIVERY : ESTIMATED_MINUTES_PICKUP);
     const tiempoLine = isDelivery ? `🕐 *Llega aprox. a las ${hora}*` : isMesa ? '' : `🕐 *Listo aprox. a las ${hora}*`;
     const cierre = isDelivery
-        ? 'Te avisamos cuando salga tu pedido 🛵'
-        : isMesa ? 'Ya te lo llevamos a tu mesa 🍽️' : 'Te avisamos apenas esté listo 🥡';
+        ? 'Te aviso apenas salga tu pedido 🛵'
+        : isMesa ? 'Ya te lo llevamos a tu mesa 🍽️' : 'Te aviso apenas esté listo 🥡';
 
-    return `${saludo}\n✅ Tu pedido *${code}* ya está en cocina 🍔🔥\n\n${sep}\n📋 *TU PEDIDO*\n${itemsLines}\n\n${sep}\n${entregaLinea}${pagoLineas}${tiempoLine ? `\n${tiempoLine}` : ''}\n\n¿Algo mal? Respóndenos aquí y lo revisamos.\n${cierre}`;
+    return `${saludo}\nTu pedido *${code}* ya está en cocina, lo estamos preparando con mucho cariño 🍔🔥\n\n${sep}\n📋 *TU PEDIDO*\n${itemsLines}\n\n${sep}\n${entregaLinea}${pagoLineas}${tiempoLine ? `\n${tiempoLine}` : ''}\n\nSi ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n${cierre}`;
 }
 
 // Construye un resumen legible del pedido (equivalente simplificado de
@@ -734,24 +734,25 @@ function buildDeliveredOrderStatusLine(order) {
     const isDomicilio = order.orderType === 'domicilio' || order.fulfillmentType === 'delivery';
     const isMesa = order.orderType === 'mesa' || order.fulfillmentType === 'mesa';
     if (isDomicilio) {
-        return 'Tu pedido acaba de salir de nuestra cocina y ya está en manos del domiciliario 🛵💨\n\n¡Va en camino a tu ubicación! Pronto estará contigo 😊';
+        return 'Tu pedido ya salió y el domiciliario va rumbo a tu ubicación 🛵💨\n\nAlista la mesa, que ya casi llega 😋';
     }
     if (isMesa) {
-        return 'Tu pedido ya está listo y va en camino a tu mesa 🍽️';
+        return 'Tu pedido ya está listo y va camino a tu mesa 🍽️\n\n¡Que lo disfrutes!';
     }
-    return 'Tu pedido ya está listo para que lo recojas en el local 🏃💨\n\n¡Te esperamos!';
+    return 'Tu pedido ya está listo para que lo recojas en el local 🏃💨\n\nTe estamos esperando con él calientico 😋';
 }
 
 function buildDeliveredOrderWhatsAppMessage(order, restaurantName) {
     // SYNC con buildDeliveredOrderMessage (src/js/admin.js). Redes + reseña de Google viven en UNA
     // página (roalburger.com/redes), no en el mensaje.
-    const customerName = String(order.customerName || '').trim().split(/\s+/)[0] || 'cliente';
-    return `¡Hola ${customerName}! 🍔🔥
+    let customerName = String(order.customerName || '').trim().split(/\s+/)[0];
+    if (customerName.toLowerCase() === 'cliente') customerName = '';
+    return `${customerName ? `¡Listo ${customerName}! 🍔🔥` : '¡Listo! 🍔🔥'}
 
 ${buildDeliveredOrderStatusLine(order)}
 
-Gracias por preferirnos 🙌
-📲 Síguenos y deja tu reseña: roalburger.com/redes`;
+Gracias por confiar en nosotros${customerName ? `, ${customerName}` : ''} 🙏 Cuando lo pruebes cuéntame qué tal te pareció, y aquí estamos para tu próximo antojo 🍔
+⭐ Tu reseña nos ayuda muchísimo: roalburger.com/redes`;
 }
 
 module.exports = {

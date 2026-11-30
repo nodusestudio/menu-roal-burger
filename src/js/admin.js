@@ -2922,6 +2922,58 @@ function _tickerActualizar(forzar) {
 }
 window.addEventListener('resize', () => { try { _tickerActualizar(true); } catch (_) { /* aún sin letrero */ } });
 
+// ── Saludo rápido (barra fija de abajo): pegas un celular + Enter → busca al cliente y copia un saludo personalizado ──
+let _saludoUltimo = '';
+function _saludoMensaje(c) {
+    const nombre = String(c.customerName || '').trim().split(/\s+/)[0];
+    const hola = nombre && nombre.toLowerCase() !== 'cliente' ? ` ${nombre}` : '';
+    const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'America/Bogota' }).format(new Date())) % 24;
+    const momento = h < 12 ? 'Buenos días' : (h < 19 ? 'Buenas tardes' : 'Buenas noches');
+    // Psicología de atención: nombre de pila, voz de persona (no de empresa), gratitud concreta, algo de ti (favorito/cumple) y una pregunta fácil de contestar.
+    const cab = `${momento}${hola} 👋 Soy Johan, de Roal Burger.`;
+    const dias = c.fechaCumple ? _cumpleDiasFaltan(c.fechaCumple) : null;
+    if (dias === 0) return `¡Feliz cumpleaños${hola}! 🎂🎉 Quise ser de los primeros en saludarte: que tengas un día lindo, rodeado de los tuyos. Y la celebración va por nuestra cuenta 🍔 Escríbeme y te lo dejo listo.`;
+    const fav = Number(c.totalOrders || 0) > 0 ? _fidProductoFavorito(c) : null;
+    if (fav) return `${cab} Hoy me acordé de ti y de tu ${fav.nombre} 🍔 ¿Te lo preparo? Dime y te lo dejo listo calientico 😋`;
+    if (Number(c.totalOrders || 0) > 0) return `${cab} Gracias por la confianza, de verdad se aprecia 🙏 ¿Cómo has estado? Si hoy se te antoja algo rico, aquí estoy para consentirte 🍔`;
+    return `${cab} ¡Qué alegría tenerte con nosotros! 🎉 Ya quedaste registrado y quiero que tu primera vez sea inolvidable 🍔 ¿Qué se te antoja hoy? Yo te ayudo a armarlo.`;
+}
+function _saludoEstado(txt, ok) {
+    const s = document.getElementById('rrSaludoEstado');
+    if (!s) return;
+    s.textContent = txt;
+    s.style.color = ok ? '#7bf0a3' : '#ffb4a8';
+    clearTimeout(_saludoEstado._t);
+    _saludoEstado._t = setTimeout(() => { s.textContent = ''; }, 6000);
+}
+async function _saludoCopiar(texto) {
+    try { await navigator.clipboard.writeText(texto); return true; } catch (_) {
+        try { const ta = document.createElement('textarea'); ta.value = texto; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+    }
+}
+async function _saludoBuscar() {
+    const inp = document.getElementById('rrSaludoInput');
+    if (!inp) return;
+    const k = _sqPhoneKey(inp.value);
+    if (!k) { _saludoEstado('Escribe un celular válido', false); return; }
+    try { if (!clientsState.length) await fetchClients(); } catch (_) { /* usa lo que haya */ }
+    const c = clientsState.find((x) => _sqPhoneKey(x.customerPhoneDigits || x.customerPhone) === k);
+    if (!c) { _saludoUltimo = ''; _saludoEstado('No está registrado', false); return; }
+    _saludoUltimo = _saludoMensaje(c);
+    const ok = await _saludoCopiar(_saludoUltimo);
+    _saludoEstado(ok ? '✅ Mensaje copiado' : 'No pude copiar: usa el botón 📋', ok);
+    if (ok) inp.select();
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target && e.target.id === 'rrSaludoInput') { e.preventDefault(); _saludoBuscar(); }
+});
+document.addEventListener('click', async (e) => {
+    const b = e.target && e.target.closest && e.target.closest('#rrSaludoCopiar');
+    if (!b) return;
+    if (!_saludoUltimo) { _saludoBuscar(); return; }
+    _saludoEstado((await _saludoCopiar(_saludoUltimo)) ? '✅ Mensaje copiado' : 'No pude copiar', true);
+});
+
 // ── «En vivo» (barra lateral): visitantes del menú público ahora mismo y lo que tienen en el carrito ───────────────
 // Lee presencia/{sid} (la escribe tracking.js → startPresencia). Un visitante cuenta como «en línea» si su último latido tiene < 90 s.
 // Cuesta una lectura por cada cambio de un visitante; el contador y el panel se repintan en el navegador (sin consultas extra).
@@ -18023,7 +18075,7 @@ function buildOrderWhatsAppMessage(order, options = {}) {
     const includeItems = options.includeItems !== false;
     // Solo el primer nombre ("Pablo", no "Pablo Ospina").
     const nombre = String(getOrderGreetingName(order) || '').trim().split(/\s+/)[0];
-    const saludo = nombre ? `¡Hola ${nombre}! 👋` : '¡Hola! 👋';
+    const saludo = nombre ? `¡Perfecto ${nombre}! 🙌` : '¡Perfecto! 🙌';
     const codigo = order.code || '';
     const itemsBlock = includeItems ? `\n\n${_waSep()}\n📋 *TU PEDIDO*\n${_waLineasPedido(order, false)}` : '';
     const totalNum = Number(order.total || order.subtotal || 0);
@@ -18056,11 +18108,11 @@ function buildOrderWhatsAppMessage(order, options = {}) {
         ? `🕐 *Listo aprox. a las ${horaLlegada}*`
         : `🕐 *Llega aprox. a las ${horaLlegada}*`;
     const cierre = isRetiro
-        ? '¿Algo mal? Respóndenos aquí y lo revisamos.\nTe avisamos apenas esté listo 🥡'
-        : '¿Algo mal? Respóndenos aquí y lo revisamos.\nTe avisamos cuando salga tu pedido 🛵';
+        ? 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\nTe aviso apenas esté listo 🥡'
+        : 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\nTe aviso apenas salga tu pedido 🛵';
 
     const extrasBlock = _waExtrasPedido(order);
-    return `${saludo}\n✅ Tu pedido *${codigo}* ya está en cocina 🍔🔥${itemsBlock}${extrasBlock ? `\n${extrasBlock}` : ''}\n\n${_waSep()}\n${entregaLinea}${pagoLineas}\n${tiempoLine}\n\n${cierre}`;
+    return `${saludo}\nTu pedido *${codigo}* ya está en cocina, lo estamos preparando con mucho cariño 🍔🔥${itemsBlock}${extrasBlock ? `\n${extrasBlock}` : ''}\n\n${_waSep()}\n${entregaLinea}${pagoLineas}\n${tiempoLine}\n\n${cierre}`;
 }
 
 // Mensaje #1 del carrusel del ticket: detalle COMPLETO del pedido (productos + notas,
@@ -18068,7 +18120,8 @@ function buildOrderWhatsAppMessage(order, options = {}) {
 // confirme que todo está bien ANTES de mandarlo a cocina.
 function buildOrderConfirmationMessage(order) {
     const nombre = String(getOrderGreetingName(order) || '').trim().split(/\s+/)[0];
-    const saludo = nombre ? `¡Hola ${nombre}! 👋` : '¡Hola! 👋';
+    // Voz humana (psicología de atención): primer nombre, como si Johan escribiera en persona; pide un "sí" fácil de dar.
+    const saludo = nombre ? `¡Listo ${nombre}! 🙌 Así quedaría tu pedido *${order.code || ''}*:` : `¡Listo! 🙌 Así quedaría tu pedido *${order.code || ''}*:`;
     const codigo = order.code || '';
     const lineas = _waLineasPedido(order, true);
 
@@ -18113,7 +18166,7 @@ function buildOrderConfirmationMessage(order) {
         pagoLinea = `💳 ${getOrderPaymentLabel(order)}`;
     }
 
-    return `${saludo}\nRecibimos tu pedido *${codigo}*\n\n${lineas}${_waExtrasPedido(order)}\n${resumen.join('\n')}\n\n${entregaLinea}\n${pagoLinea}\n\nResponde *SÍ* y lo enviamos a cocina ✅`;
+    return `${saludo}\n\n${lineas}${_waExtrasPedido(order)}\n${resumen.join('\n')}\n\n${entregaLinea}\n${pagoLinea}\n\n¿Te parece bien${nombre ? `, ${nombre}` : ''}? Confírmame con un *SÍ* y lo mando de una a cocina ✅`;
 }
 
 // Enlace de WhatsApp: SIEMPRE api.whatsapp.com/send, nunca wa.me. La redirección de wa.me a
@@ -18338,24 +18391,24 @@ function buildDeliveredOrderStatusLine(order) {
     const isDomicilio = order.orderType === 'domicilio' || order.fulfillmentType === 'delivery';
     const isMesa = order.orderType === 'mesa' || order.fulfillmentType === 'mesa';
     if (isDomicilio) {
-        return 'Tu pedido acaba de salir de nuestra cocina y ya está en manos del domiciliario 🛵💨\n\n¡Va en camino a tu ubicación! Pronto estará contigo 😊';
+        return 'Tu pedido ya salió y el domiciliario va rumbo a tu ubicación 🛵💨\n\nAlista la mesa, que ya casi llega 😋';
     }
     if (isMesa) {
-        return 'Tu pedido ya está listo y va en camino a tu mesa 🍽️';
+        return 'Tu pedido ya está listo y va camino a tu mesa 🍽️\n\n¡Que lo disfrutes!';
     }
-    return 'Tu pedido ya está listo para que lo recojas en el local 🏃💨\n\n¡Te esperamos!';
+    return 'Tu pedido ya está listo para que lo recojas en el local 🏃💨\n\nTe estamos esperando con él calientico 😋';
 }
 
 function buildDeliveredOrderMessage(order) {
     // SYNC: mismo formato que buildDeliveredOrderWhatsAppMessage en functions/agent/orderLogic.js.
     // Redes + reseña de Google viven en UNA página (roalburger.com/redes), no en el mensaje.
     const g = String(getOrderGreetingName(order) || '').trim().split(/\s+/)[0];
-    return `${g ? `¡Hola ${g}! 🍔🔥` : '¡Hola! 🍔🔥'}
+    return `${g ? `¡Listo ${g}! 🍔🔥` : '¡Listo! 🍔🔥'}
 
 ${buildDeliveredOrderStatusLine(order)}
 
-Gracias por preferirnos 🙌
-📲 Síguenos y deja tu reseña: roalburger.com/redes`;
+Gracias por confiar en nosotros${g ? `, ${g}` : ''} 🙏 Cuando lo pruebes cuéntame qué tal te pareció, y aquí estamos para tu próximo antojo 🍔
+⭐ Tu reseña nos ayuda muchísimo: roalburger.com/redes`;
 }
 
 function buildPickupReadyMessage(order) {
