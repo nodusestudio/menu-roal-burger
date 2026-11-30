@@ -18067,7 +18067,8 @@ function buildOrderWhatsAppMessage(order, options = {}) {
 // descuentos, puntos, domicilio, total, dirección y medio de pago) para que el cliente
 // confirme que todo está bien ANTES de mandarlo a cocina.
 function buildOrderConfirmationMessage(order) {
-    const saludo = getOrderGreetingName(order) ? `¡Hola ${getOrderGreetingName(order)}! 👋` : '¡Hola! 👋';
+    const nombre = String(getOrderGreetingName(order) || '').trim().split(/\s+/)[0];
+    const saludo = nombre ? `¡Hola ${nombre}! 👋` : '¡Hola! 👋';
     const codigo = order.code || '';
     const lineas = _waLineasPedido(order, true);
 
@@ -18078,18 +18079,21 @@ function buildOrderConfirmationMessage(order) {
             : s;
     }, 0);
 
-    const resumen = [`Subtotal: ${formatMoney(Number(order.subtotal || 0))}`];
-    if (ahorroPromos > 0) resumen.push(`🎉 Ahorro en promos: -${formatMoney(ahorroPromos)}`);
-    if (Number(order.promo2x1IncrementoFee || 0) > 0) resumen.push(`📦 Empaque 2×1: ${formatMoney(Number(order.promo2x1IncrementoFee))}`);
-    if (Number(order.pointsRedeemed || 0) > 0) resumen.push(`⭐ Puntos usados (${Number(order.pointsRedeemed).toLocaleString('es-CO')}): -${formatMoney(Number(order.pointsDiscountAmount || 0))}`);
-    if (order.orderType === 'domicilio') resumen.push(`🛵 Domicilio: ${formatMoney(Number(order.deliveryFee || 0))}`);
-    resumen.push(`💰 *TOTAL: ${formatMoney(getOrderDisplayTotal(order))}*`);
+    // Corto a propósito: la gente no lee mensajes largos. Solo ajustes que existen; el subtotal
+    // se muestra únicamente si hay 2 o más ajustes.
+    const ajustes = [];
+    if (ahorroPromos > 0) ajustes.push(`🎉 Ahorras ${formatMoney(ahorroPromos)}`);
+    if (Number(order.promo2x1IncrementoFee || 0) > 0) ajustes.push(`📦 Empaque 2×1: ${formatMoney(Number(order.promo2x1IncrementoFee))}`);
+    if (Number(order.pointsRedeemed || 0) > 0) ajustes.push(`⭐ Puntos usados: -${formatMoney(Number(order.pointsDiscountAmount || 0))}`);
+    if (order.orderType === 'domicilio') ajustes.push(`🛵 Domicilio: ${formatMoney(Number(order.deliveryFee || 0))}`);
+    const resumen = ajustes.length >= 2 ? [`Subtotal: ${formatMoney(Number(order.subtotal || 0))}`, ...ajustes] : ajustes;
+    resumen.push(`💰 *Total: ${formatMoney(getOrderDisplayTotal(order))}*`);
 
     const entregaLinea = order.orderType === 'domicilio'
-        ? `📍 *Entrega a domicilio:*\n${String(order.deliveryAddress || 'sin dirección registrada').trim()}`
+        ? `📍 ${String(order.deliveryAddress || 'sin dirección registrada').trim()}`
         : order.orderType === 'mesa'
-            ? `🍽️ *En el local${order.mesaNumber ? ` — Mesa ${order.mesaNumber}` : ''}*`
-            : '🥡 *Para recoger en el local*';
+            ? `🍽️ En el local${order.mesaNumber ? ` — Mesa ${order.mesaNumber}` : ''}`
+            : '🥡 Para recoger en el local';
     // Este mensaje se manda antes de cocina, cuando muchas veces el pago aún no está definido:
     // se le pregunta al cliente en vez de afirmarlo. Si ya eligió efectivo pero falta el monto,
     // se pide con cuánto paga. Si ya está todo definido, se muestra tal cual.
@@ -18102,14 +18106,14 @@ function buildOrderConfirmationMessage(order) {
     if (_cuponPagoLinea && !(_pm === 'efectivo' && Number(order.cashTenderAmount) > 0)) {
         pagoLinea = _cuponPagoLinea;
     } else if (!_pm || _pm === 'pendiente') {
-        pagoLinea = '💳 *¿Cómo vas a pagar?*\nEfectivo o transferencia. Si es en efectivo, dinos con cuánto pagas para tenerte el cambio listo.';
+        pagoLinea = '💳 ¿Pagas en efectivo o transferencia? Si es efectivo, dinos con cuánto pagas.';
     } else if (_pm === 'efectivo' && !(Number(order.cashTenderAmount) > 0)) {
-        pagoLinea = '💵 *Pago en efectivo.*\n¿Con cuánto pagas? Así te tenemos el cambio listo.';
+        pagoLinea = '💵 Pago en efectivo: ¿con cuánto pagas?';
     } else {
-        pagoLinea = `💳 *Medio de pago:* ${getOrderPaymentLabel(order)}`;
+        pagoLinea = `💳 ${getOrderPaymentLabel(order)}`;
     }
 
-    return `${saludo}\nRecibimos tu pedido *${codigo}*.\nAntes de mandarlo a cocina, confírmanos que todo esté correcto por favor 🙏\n\n${_waSep()}\n📋 *TU PEDIDO*\n${lineas}${_waExtrasPedido(order)}\n\n${_waSep()}\n🧾 *RESUMEN*\n${resumen.join('\n')}\n\n${_waSep()}\n${entregaLinea}\n${pagoLinea}\n\n✅ ¿Está todo bien? Respóndenos *SÍ* y lo enviamos a cocina.`;
+    return `${saludo}\nRecibimos tu pedido *${codigo}*\n\n${lineas}${_waExtrasPedido(order)}\n${resumen.join('\n')}\n\n${entregaLinea}\n${pagoLinea}\n\nResponde *SÍ* y lo enviamos a cocina ✅`;
 }
 
 // Enlace de WhatsApp: SIEMPRE api.whatsapp.com/send, nunca wa.me. La redirección de wa.me a
