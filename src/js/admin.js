@@ -45690,12 +45690,72 @@ function _cqEstado() { return (window.__cobroQr = window.__cobroQr || { cobro: n
 function _cqTv(parche) {
     return firebaseDb.collection('configuracion').doc('tv_cobro').set({ ...parche, actualizado: firestoreNow() }, { merge: true });
 }
+// Tarjetas de espera de pago (QR y transferencias): se arrastran con el dedo o el mouse y recuerdan dónde las dejó el cajero.
+function _qrHacerMovible(el, clave) {
+    if (!el || el.dataset.movible) return;
+    el.dataset.movible = '1';
+    el.style.touchAction = 'none'; el.style.cursor = 'grab';
+    const poner = (l, t) => {
+        const w = el.offsetWidth || 300, h = el.offsetHeight || 100;
+        l = Math.min(Math.max(0, l), Math.max(0, window.innerWidth - w)); t = Math.min(Math.max(0, t), Math.max(0, window.innerHeight - 40));
+        el.style.setProperty('left', l + 'px', 'important'); el.style.setProperty('top', t + 'px', 'important'); el.style.setProperty('bottom', 'auto', 'important');
+        el.dataset.movido = '1';
+        return { l, t };
+    };
+    try { const g = JSON.parse(localStorage.getItem('roal_qrpos_' + clave) || 'null'); if (g) poner(g.l, g.t); } catch (_) { /* sin almacenamiento */ }
+    let d = null;
+    el.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button,input,a,select,textarea')) return;
+        const r = el.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        try { el.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
+        el.style.cursor = 'grabbing';
+    });
+    el.addEventListener('pointermove', (e) => { if (d) poner(e.clientX - d.dx, e.clientY - d.dy); });
+    const fin = () => { if (!d) return; d = null; el.style.cursor = 'grab'; try { localStorage.setItem('roal_qrpos_' + clave, JSON.stringify({ l: parseFloat(el.style.left), t: parseFloat(el.style.top) })); } catch (_) { /* sin almacenamiento */ } };
+    el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+    window.addEventListener('resize', () => { if (el.dataset.movido) poner(parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0); });
+}
+// Pagos parciales por QR/transferencia: el dinero ya entró, pero el pedido sigue sin cobrar hasta que se elija cómo paga el resto.
+// Si el cajero cierra la ventana del pago dividido (o recarga), quedaba sin registrar; esta lista lo recuerda hasta que el pedido se cobre.
+function _qpLeer() { try { return JSON.parse(localStorage.getItem('roal_parciales_qr') || '[]') || []; } catch (_) { return []; } }
+function _qpGuardar(l) { try { localStorage.setItem('roal_parciales_qr', JSON.stringify(l.slice(-20))); } catch (_) { /* sin almacenamiento */ } }
+function _qpAgregar(order, x) {
+    const l = _qpLeer().filter((i) => i.pedidoId !== order.id);
+    l.push({ pedidoId: order.id, codigo: order.code || '', cliente: order.customerName || '', pagado: Number(x.total) || 0, pedidoTotal: Number(x.pedidoTotal) || 0, receive: x.receiveOrder === 'mesa' ? 'mesa' : (x.receiveOrder !== 'false'), cobroId: x.id || '' });
+    _qpGuardar(l); _qpPintar();
+}
+function _qpPintar() {
+    let l = _qpLeer().filter((i) => { const o = ordersState.find((r) => r.id === i.pedidoId); return !(o && isOrderPaid(o)); });
+    if (l.length !== _qpLeer().length) _qpGuardar(l);
+    let p = document.getElementById('parcialQrPanel');
+    if (!l.length) { if (p) p.hidden = true; return; }
+    if (!p) {
+        p = document.createElement('div'); p.id = 'parcialQrPanel';
+        p.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147482000;width:min(320px,calc(100vw - 28px));border-radius:14px;border:1px solid rgba(255,212,121,.6);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+        p.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-qp]'); if (!b) return;
+            const it = _qpLeer().find((i) => i.pedidoId === b.dataset.id); if (!it) return;
+            if (b.dataset.qp === 'x') { _qpGuardar(_qpLeer().filter((i) => i.pedidoId !== it.pedidoId)); _qpPintar(); return; }
+            const order = ordersState.find((o) => o.id === it.pedidoId);
+            if (!order) { showNotice('No encuentro ese pedido en pantalla. Revísalo en el POS.', 'error'); return; }
+            openDeliveryPaymentModal(order, it.receive);
+            _pfEnterSplitMode();
+            _pfSplitParts = [{ method: 'bancolombia', amount: it.pagado }, { method: null, amount: null }];
+            _pfRenderSplitParts();
+        });
+        document.body.appendChild(p); _qrHacerMovible(p, 'parcial');
+    }
+    p.hidden = false;
+    p.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:#ffd479">⚠️ Falta cobrar el resto</div>' + l.map((i) => `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b>${escapeHtml(i.codigo ? '#' + i.codigo : 'Pedido')}${i.cliente ? ' · ' + escapeHtml(i.cliente) : ''}</b><br><span style="opacity:.85;font-size:13px">Ya pagó ${formatMoney(i.pagado)} por transferencia · resta <b>${formatMoney(i.pedidoTotal - i.pagado)}</b></span><div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-qp="abrir" data-id="${i.pedidoId}" style="flex:1;border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#2e7d32">Cobrar el resto</button><button type="button" data-qp="x" data-id="${i.pedidoId}" title="Quitar de la lista" style="border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#555">✕</button></div></div>`).join('');
+}
+setInterval(() => { try { if (typeof ordersState !== 'undefined' && !_meseroSession) _qpPintar(); } catch (_) { /* aún no cargó */ } }, 3000);
 function _cqTarjeta() {
     let c = document.getElementById('cobroQrCard');
     if (!c) {
         c = document.createElement('div'); c.id = 'cobroQrCard'; c.hidden = true;
         c.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147482000;width:min(340px,calc(100vw - 28px));border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
         document.body.appendChild(c);
+        _qrHacerMovible(c, 'cobro');
     }
     return c;
 }
@@ -45717,7 +45777,7 @@ function _cqPintar() {
         document.getElementById('cqAceptarBtn')?.addEventListener('click', _cqAceptarPagoSuelto);
         document.getElementById('cqIgnorarBtn')?.addEventListener('click', () => { _cqEstado().pagoSuelto = null; _cqPintar(); });
     } else {
-        c.innerHTML = `<div style="font-weight:800;">📲 Esperando pago · ${reloj}</div><div style="margin:4px 0 10px;">${formatMoney(x.total)}${quien}<br><span style="opacity:.75;font-size:12px;">${x.origen === 'transferencia' ? 'Pedido por transferencia: cuando llegue este valor exacto de Bancolombia se cobra e imprime solo.' : 'El cliente escanea el QR de la TV y paga este valor exacto.'}</span></div><div style="display:flex;gap:8px;">${btn('cqYaPagoBtn', '✓ Ya pagó', '#2e7d32')}${btn('cqCancelarBtn', 'Cancelar', '#c62828')}</div>`;
+        c.innerHTML = `<div style="font-weight:800;">📲 Esperando pago · ${reloj}</div><div style="margin:4px 0 10px;">${formatMoney(x.total)}${quien}<br><span style="opacity:.75;font-size:12px;">${x.origen === 'transferencia' ? 'Pedido por transferencia: cuando llegue este valor exacto de Bancolombia se cobra e imprime solo.' : 'El cliente escanea el QR de la TV y paga este valor exacto.'}</span>${x.parcial && x.pedidoTotal ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,212,121,.15);color:#ffd479;font-weight:700;">Resta ${formatMoney(Number(x.pedidoTotal) - Number(x.total))} por pagar en efectivo u otro método</div>` : ''}</div><div style="display:flex;gap:8px;">${btn('cqYaPagoBtn', '✓ Ya pagó', '#2e7d32')}${btn('cqCancelarBtn', 'Cancelar', '#c62828')}</div>`;
         document.getElementById('cqYaPagoBtn')?.addEventListener('click', _cqConfirmarManual);
         document.getElementById('cqCancelarBtn')?.addEventListener('click', () => _cqCancelar('cancelado'));
     }
@@ -45830,6 +45890,7 @@ async function _cqAplicar(x) {
         else if (x.parcial) {
             // Pago parcial: se abre el pago dividido con la parte de Bancolombia ya puesta; el cajero solo elige cómo paga el resto.
             const receive = x.receiveOrder === 'mesa' ? 'mesa' : (x.receiveOrder === 'true');
+            _qpAgregar(order, x);
             openDeliveryPaymentModal(order, receive);
             _pfEnterSplitMode();
             _pfSplitParts = [{ method: 'bancolombia', amount: Number(x.total) }, { method: null, amount: null }];
@@ -46106,13 +46167,14 @@ function _tfPintar() {
             if (b.dataset.tf === 'datos') _tfMostrarDatos(id); else if (b.dataset.tf === 'img') _tfCopiarImagenDe(id, b); else if (b.dataset.tf === 'ya') _tfYaPago(id, b); else if (b.dataset.tf === 'x') _tfCancelar(id, 'cancelado');
         });
         document.body.appendChild(p);
+        _qrHacerMovible(p, 'transf');
     }
     const BT = 'border:0;border-radius:9px;padding:8px 6px;font-weight:700;cursor:pointer;color:#fff;font-size:13px;';
     const html = `<div style="font-weight:800;margin-bottom:4px">🏦 Esperando transferencias (${st.mapa.size})</div>` + [...st.mapa.values()].map((it) => {
         const c = it.datos, min = Math.max(0, Math.floor((Date.now() - (c.creadoMs || Date.now())) / 60000));
         const quien = `${escapeHtml(c.codigo ? '#' + c.codigo : '')}${c.cliente ? ' · ' + escapeHtml(c.cliente) : ''}`;
         if (c.estado === 'pagado') return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b style="color:#7ee2a8">✅ Pago recibido${c.pagador ? ' de ' + escapeHtml(c.pagador) : ''}</b><br>${quien} · ${formatMoney(c.total)} · registrando el cobro…</div>`;
-        return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><div><b>${quien}</b> · ${formatMoney(c.total)}${c.parcial ? ` <small style="opacity:.8">(parte de ${formatMoney(c.pedidoTotal)})</small>` : ''}</div><div style="opacity:.7;font-size:12px;margin:2px 0 6px">hace ${min} min</div><div style="display:flex;gap:6px"><button type="button" data-tf="datos" data-id="${it.id}" style="${BT}flex:1;background:#1565c0">QR / llave</button><button type="button" data-tf="img" data-id="${it.id}" title="Copiar imagen del QR" style="${BT}background:#6a1b9a">🖼️ Copiar</button><button type="button" data-tf="ya" data-id="${it.id}" style="${BT}flex:1;background:#2e7d32">✓ Ya pagó</button><button type="button" data-tf="x" data-id="${it.id}" style="${BT}background:#c62828">✕</button></div></div>`;
+        return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><div><b>${quien}</b> · ${formatMoney(c.total)}${c.parcial ? ` <small style="opacity:.8">(parte de ${formatMoney(c.pedidoTotal)})</small>` : ''}</div>${c.parcial ? `<div style="color:#ffd479;font-weight:700;font-size:12px;margin-top:2px">Resta ${formatMoney(Number(c.pedidoTotal) - Number(c.total))} en efectivo u otro método</div>` : ''}<div style="opacity:.7;font-size:12px;margin:2px 0 6px">hace ${min} min</div><div style="display:flex;gap:6px"><button type="button" data-tf="datos" data-id="${it.id}" style="${BT}flex:1;background:#1565c0">QR / llave</button><button type="button" data-tf="img" data-id="${it.id}" title="Copiar imagen del QR" style="${BT}background:#6a1b9a">🖼️ Copiar</button><button type="button" data-tf="ya" data-id="${it.id}" style="${BT}flex:1;background:#2e7d32">✓ Ya pagó</button><button type="button" data-tf="x" data-id="${it.id}" style="${BT}background:#c62828">✕</button></div></div>`;
     }).join('');
     if (html !== st.html) { st.html = html; p.innerHTML = html; } // no se repinta si nada cambió: evita que un clic se pierda
     p.hidden = false;
@@ -46122,6 +46184,7 @@ function _tfPintar() {
 function _tfApilar() {
     const p = document.getElementById('transfPanel'), qc = document.getElementById('cobroQrCard');
     if (!qc) return;
+    if (qc.dataset.movido) return; // el cajero la movió: se respeta su lugar
     qc.style.bottom = (p && !p.hidden) ? (p.offsetHeight + 26) + 'px' : '14px';
 }
 // Copia SOLO la imagen del QR (con todo el mensaje dibujado) para pegarla en WhatsApp.
@@ -46248,6 +46311,7 @@ async function _tfAplicarUno(it) {
         if (!order) showNotice(`Llegó el pago de ${formatMoney(x.total)} pero no encuentro el pedido en pantalla. Revísalo en el POS.`, 'error');
         else if (isOrderPaid(order)) showNotice(`El pedido #${order.code} ya estaba cobrado; el pago por transferencia quedó registrado aparte.`, 'info');
         else if (x.parcial) {
+            _qpAgregar(order, { ...x, id: it.id });
             openDeliveryPaymentModal(order, true);
             _pfEnterSplitMode();
             _pfSplitParts = [{ method: 'bancolombia', amount: Number(x.total) }, { method: null, amount: null }];
