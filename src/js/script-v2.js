@@ -11529,6 +11529,10 @@ function maybeShowOpeningAd() {
     if (!overlay || !image) return;
 
     image.src = _openingAdConfig.image_url;
+    // Botón del anuncio: por defecto "Ver cupón" (abre promos). Con cta_accion:'menu' (ej. burger de
+    // temporada) solo dice cta_texto y cierra el anuncio, dejando al cliente en el menú.
+    const ctaBtn = document.getElementById('openingAdCtaBtn');
+    if (ctaBtn) ctaBtn.textContent = _openingAdConfig.cta_texto || 'Ver cupón 🎟️';
     overlay.hidden = false;
     overlay.style.display = 'flex';
     _openingAdShown = true;
@@ -14181,6 +14185,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('openingAdCloseBtn')?.addEventListener('click', () => closeOpeningAd());
     document.getElementById('openingAdCtaBtn')?.addEventListener('click', () => {
         closeOpeningAd();
+        if (_openingAdConfig && _openingAdConfig.cta_accion === 'menu') return;
         openPromoCarouselScreen();
     });
 
