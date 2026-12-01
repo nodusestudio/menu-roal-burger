@@ -18067,7 +18067,12 @@ function _waLineasPedido(order, conPrecio) {
         if (i.parentItemKey) return `   ➕ ${qty}x ${name}${precio}`;
         // Fuera del Menú: el cliente lee los nombres que vio en la landing, no los de cocina.
         const detalleCupon = String(i.orderOptions?.cuponPanaDetalleCliente || '').trim();
-        const detalles = [detalleCupon || _waLimpiarOpcion(i.optionLabel)];
+        // Bono de la cuponera: mismo resumen limpio del ticket ("Te incluye: …") en vez del texto crudo con " + " y precios.
+        const esBonoCup = /^cuponera-/.test(String(i.productId || ''));
+        const detalleBono = esBonoCup ? _ticketDetalleLineas(i, { categoria: false }).map((l) => l.x).join(' | ') : '';
+        // 2.º combo de la cuponera: "2 papas 75 g, 2 bebidas 250 ml: Pepsi zero" (sin los " + " amontonados).
+        const esCombo2 = String(i.productId || '') === 'cuponeracombo2';
+        const detalles = [detalleCupon || (esBonoCup ? detalleBono : esCombo2 ? `Te incluye: ${String(i.optionLabel || '').split(/\s+\+\s+/).join(', ')}` : _waLimpiarOpcion(i.optionLabel))];
         if (i.cortesia) detalles.unshift('🎁 Cortesía');
         // La nota del cliente va en su propia línea para que no se pierda entre los demás detalles.
         const notaTexto = (!detalleCupon && i.note && i.note !== i.optionLabel && !/^\s*2\s*[x×]\s*1\s*$/i.test(i.note)) ? String(i.note).trim() : '';
