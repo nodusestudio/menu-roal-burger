@@ -78,6 +78,7 @@ function agruparClientes(pedidos) {
             const nom = String(it.productName || '').trim(); const cat = String(it.categoryName || '');
             const combo = /combo/i.test(`${nom} ${cat}`);
             if (!nom || nom === 'Producto' || (!combo && /bebida|gaseosa|jugo|adicion|extra|salsa|ajuste/i.test(cat))) return;
+            if (!combo && /coca[\s-]*cola|pepsi|sprite|fanta|postob[oó]n|colombiana|manzana|gaseosa|jugo|limonada|malteada|cerveza|club\s*colombia|poker|[aá]guila|corona|michelada|agua\b|t[eé]\s*(hatsu|frio|fr[ií]o|helado)|hit\b|soda|energ[eé]tica|speed\s*max|gatorade|bebida/i.test(nom)) return; // las bebidas nunca son favorito aunque su categoría no diga "bebida"
             if (combo || esComboSimple(nom, cat)) return; // regla del dueño 2026-11-22: ningún combo es favorito; solo Burger premium, Pepitos, Salchipapas y Perros. Queda el siguiente que más pide
             const p = c.prod.get(nom) || { veces: 0, combo };
             p.veces += Number(it.quantity) || 1; c.prod.set(nom, p);

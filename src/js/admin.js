@@ -14993,6 +14993,7 @@ function _fidProductoFavorito(c, extra = []) {
             const cat = String(it.categoryName || '');
             const esCombo = /combo/i.test(`${nom} ${cat}`); // los combos cuentan como plato (traen bebida y papas)
             if (!nom || nom === 'Producto' || (!esCombo && /bebida|gaseosa|jugo|adicion|extra|salsa|ajuste/i.test(cat))) return;
+            if (!esCombo && /coca[\s-]*cola|pepsi|sprite|fanta|postob[oó]n|colombiana|manzana|gaseosa|jugo|limonada|malteada|cerveza|club\s*colombia|poker|[aá]guila|corona|michelada|agua\b|t[eé]\s*(hatsu|frio|fr[ií]o|helado)|hit\b|soda|energ[eé]tica|speed\s*max|gatorade|bebida/i.test(nom)) return; // las bebidas nunca son favorito aunque su categoría no diga "bebida"
             if (esCombo && _fidEsComboSimple(nom, cat)) return; // nunca como favorito: queda el siguiente que más pide
             cuenta.set(nom, (cuenta.get(nom) || 0) + (Number(it.quantity) || 1));
             if (esCombo) combos.add(nom);
@@ -16591,7 +16592,7 @@ async function _fidCambiarProductoCola(entrada, alCambiar) {
         (await _fidPedidosCliente(cliente) || []).filter((o) => o && o.anulado !== true && o.voided !== true).forEach((o) => (o.items || []).forEach((it) => {
             if (!it || it.parentItemKey || it.cortesia) return;
             const nom = String(it.productName || '').trim(); const cat = String(it.categoryName || '');
-            if (!nom || nom === 'Producto' || /combo|bebida|gaseosa|jugo|adicion|extra|salsa|ajuste|papas\s*y\s*bebida/i.test(`${nom} ${cat}`)) return;
+            if (!nom || nom === 'Producto' || /combo|bebida|gaseosa|jugo|adicion|extra|salsa|ajuste|papas\s*y\s*bebida|coca[\s-]*cola|pepsi|sprite|fanta|postob[oó]n|limonada|malteada|cerveza|michelada|agua\b|soda/i.test(`${nom} ${cat}`)) return;
             cuenta.set(nom, (cuenta.get(nom) || 0) + (Number(it.quantity) || 1));
         }));
         opciones = [...cuenta.entries()].sort((a, b) => b[1] - a[1]);
