@@ -2177,6 +2177,43 @@ function pedirAlmuerzoPromo() {
     else _renderPublicUpgradeCombos();
 }
 
+// ===== ANUNCIO BURGER DE TEMPORADA (mismo lugar y estilo que el de almuerzos) =====
+// Visible mientras el producto `burger-premium-temporada` esté activo en el catálogo (desactivarlo lo oculta).
+const TEMPORADA_PROMO_ID = 'burger-premium-temporada';
+const TEMPORADA_PROMO_IMG = '/anuncios/burger-temporada-banner.webp?v=1';
+
+function _temporadaProducto() {
+    const p = latestProducts.find((x) => x.id === TEMPORADA_PROMO_ID);
+    return p && String(p.estado || 'active') === 'active' ? p : null;
+}
+
+function renderTemporadaPromoHome() {
+    const slot = document.getElementById('temporadaPromoHome');
+    if (!slot) return;
+    if (!_temporadaProducto()) { slot.hidden = true; slot.innerHTML = ''; return; }
+    if (!slot.hidden && slot.firstChild) return; // ya pintado
+    slot.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'almuerzo-promo-btn';
+    btn.setAttribute('aria-label', 'Burger de temporada: pedir');
+    const img = document.createElement('img');
+    img.alt = 'Burger de temporada +58';
+    img.src = TEMPORADA_PROMO_IMG;
+    btn.appendChild(img);
+    btn.addEventListener('click', () => { _hapticTap(); pedirTemporadaPromo(); });
+    slot.appendChild(btn);
+    slot.hidden = false;
+}
+
+function pedirTemporadaPromo() {
+    const p = _temporadaProducto();
+    if (!p) return;
+    const nombre = String(p.nombre || p.name || 'Burger de Temporada +58').trim();
+    const categoria = String(p.categoria || p.category || 'BURGER PREMIUM').trim();
+    addItemToCart(nombre, categoria, { type: 'solo', staticPrice: Number(p.precio || 0) }, 'temporada-promo');
+}
+
 // Re-evalúa cada minuto para que aparezca/desaparezca solo al llegar la hora.
 setInterval(renderAlmuerzoPromoHome, 60000);
 document.addEventListener('DOMContentLoaded', renderAlmuerzoPromoHome);
@@ -10547,6 +10584,7 @@ async function renderPublicFeaturedFromAdmin() {
 
     featuredProductsUnsubscribe = _liveOrOnceSnapshot(firebaseDb.collection('productos'), (snapshot) => {
         latestProducts = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        renderTemporadaPromoHome();
         _promoProductsReady = true;
         _scheduleFullMenuRerender(carousel);
         renderCategoryExplorer();
@@ -12841,6 +12879,8 @@ function _updateCatalogSearchUI(total) {
     if (festivalSlot) festivalSlot.classList.toggle('is-searching', active);
     const almuerzoSlot = document.getElementById('almuerzoPromoHome');
     if (almuerzoSlot) almuerzoSlot.classList.toggle('is-searching', active);
+    const temporadaSlot = document.getElementById('temporadaPromoHome');
+    if (temporadaSlot) temporadaSlot.classList.toggle('is-searching', active);
     if (!statusEl) return;
     if (!active) { statusEl.hidden = true; statusEl.innerHTML = ''; return; }
     const q = _catalogSearchQuery.trim();
