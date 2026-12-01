@@ -18069,10 +18069,32 @@ function _waLineasPedido(order, conPrecio) {
         const detalleCupon = String(i.orderOptions?.cuponPanaDetalleCliente || '').trim();
         // Bono de la cuponera: mismo resumen limpio del ticket ("Te incluye: …") en vez del texto crudo con " + " y precios.
         const esBonoCup = /^cuponera-/.test(String(i.productId || ''));
-        const detalleBono = esBonoCup ? _ticketDetalleLineas(i, { categoria: false }).map((l) => l.x).join(' | ') : '';
-        // 2.º combo de la cuponera: "2 papas 75 g, 2 bebidas 250 ml: Pepsi zero" (sin los " + " amontonados).
+        // Bono / 2.º combo de la cuponera: "Te incluye:" y una viñeta por cosa (burgers con cuántas son gratis, papas, bebida).
         const esCombo2 = String(i.productId || '') === 'cuponeracombo2';
-        const detalles = [detalleCupon || (esBonoCup ? detalleBono : esCombo2 ? `Te incluye: ${String(i.optionLabel || '').split(/\s+\+\s+/).join(', ')}` : _waLimpiarOpcion(i.optionLabel))];
+        if ((esBonoCup || esCombo2) && !detalleCupon) {
+            const fuentes = Array.isArray(i._cupOpts) && i._cupOpts.length ? i._cupOpts : [{ opt: i.optionLabel || i.note, qty }];
+            const burgers = new Map(); const otros = new Map(); const extras = [];
+            fuentes.forEach(({ opt, qty: q }) => {
+                const n = Math.max(1, Number(q) || 1);
+                String(opt || '').split(/\s+\|\s+/).forEach((seg) => seg.split(/\s+\+\s+/).forEach((q0) => {
+                    const gratis = /^REGALO:/i.test(q0.trim());
+                    const t = q0.replace(/\s*—\s*\$\s*[\d.,]+:?\s*$/, '').replace(/^REGALO:\s*/i, '').trim();
+                    if (!t || /^combo$/i.test(t)) return;
+                    const m = t.match(/^(\d+)\s+(.*)$/);
+                    if (!m) { if (!extras.includes(t)) extras.push(t); return; }
+                    const c = Number(m[1]) * n; const resto = m[2].trim().replace(/:\s*/, ' ');
+                    if (/^(papas?|bebida)/i.test(resto)) otros.set(resto, (otros.get(resto) || 0) + c);
+                    else { const b = burgers.get(resto) || { n: 0, g: 0 }; b.n += c; if (gratis) b.g += c; burgers.set(resto, b); }
+                }));
+            });
+            const v = [];
+            burgers.forEach((b, nom) => v.push(`${b.n} ${nom}${b.g ? (b.g >= b.n ? ' (Gratis)' : ` (${b.g} gratis)`) : ''}`));
+            otros.forEach((c, nom) => v.push(`${c} ${nom}`));
+            extras.forEach((x) => v.push(x));
+            const linea = `• *${qty} ${name}*${precio}`;
+            return linea + (v.length ? `\n   ↳ Te incluye:\n${v.map((x) => `       * ${x}`).join('\n')}` : '');
+        }
+        const detalles = [detalleCupon || _waLimpiarOpcion(i.optionLabel)];
         if (i.cortesia) detalles.unshift('🎁 Cortesía');
         // La nota del cliente va en su propia línea para que no se pierda entre los demás detalles.
         const notaTexto = (!detalleCupon && i.note && i.note !== i.optionLabel && !/^\s*2\s*[x×]\s*1\s*$/i.test(i.note)) ? String(i.note).trim() : '';
