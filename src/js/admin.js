@@ -31941,6 +31941,9 @@ function _pfUpdateSplitBalance() {
         if (assigned === 0) {
             balanceAmt.textContent = formatMoney(_pfOrderTotal);
             balanceEl?.setAttribute('class', 'dpm-split-balance');
+        } else if (_pfSplitParts.some((p) => !p.method)) {
+            balanceAmt.textContent = 'Falta elegir el método de pago del resto ↑';
+            balanceEl?.setAttribute('class', 'dpm-split-balance partial');
         } else if (noAmountCount === 1 || Math.abs(remainder) <= 1) {
             balanceAmt.textContent = `✓ ${formatMoney(_pfOrderTotal)}`;
             balanceEl?.setAttribute('class', 'dpm-split-balance ok');
@@ -45802,7 +45805,7 @@ function _qpPintar() {
             if (!order) { showNotice('No encuentro ese pedido en pantalla. Revísalo en el POS.', 'error'); return; }
             openDeliveryPaymentModal(order, it.receive);
             _pfEnterSplitMode();
-            _pfSplitParts = [{ method: 'bancolombia', amount: it.pagado }, { method: null, amount: null }];
+            _pfSplitParts = [{ method: 'bancolombia', amount: it.pagado }, { method: 'efectivo', amount: null }]; // el resto se precarga en efectivo (el cajero puede cambiarlo)
             _pfRenderSplitParts();
         });
         document.body.appendChild(p); _qrHacerMovible(p, 'parcial');
