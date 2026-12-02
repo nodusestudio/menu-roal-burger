@@ -473,6 +473,18 @@ exports.gmailBancoPush = onMessagePublished(
     }
 );
 
+// Respaldo: Gmail a veces avisa por Pub/Sub con minutos de retraso (1/12/2026: 5–12 min). Cada minuto se revisa el historial por si acaso.
+// Es idempotente: si el aviso normal ya registró el correo, `create` lo detecta como repetido.
+exports.gmailBancoRespaldo = onSchedule(
+    { schedule: 'every 1 minutes', timeZone: 'America/Bogota', region: 'us-central1', secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET], cpu: 0.5, maxInstances: 1 },
+    async () => {
+        const gp = require('./gmailPush'), banco = require('./bancoAviso'), db = getFirestore();
+        const token = await gp.tokenAcceso(db, GMAIL_CLIENT_ID.value(), GMAIL_CLIENT_SECRET.value());
+        const n = await gp.procesarNuevos(db, token, (c) => procesarCorreoBanco(db, c), banco.REMITENTE_OK);
+        if (n) console.log('gmailBancoRespaldo', JSON.stringify({ correosBanco: n }));
+    }
+);
+
 // El watch de Gmail caduca a los 7 días: se renueva todos los días.
 exports.gmailBancoRenovar = onSchedule(
     { schedule: 'every day 04:00', timeZone: 'America/Bogota', region: 'us-central1', secrets: [GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET], cpu: 0.5 },
