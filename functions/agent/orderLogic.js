@@ -752,7 +752,7 @@ function buildDeliveredOrderWhatsAppMessage(order, restaurantName) {
 ${buildDeliveredOrderStatusLine(order)}
 
 Gracias por confiar en nosotros${customerName ? `, ${customerName}` : ''} 🙏 Cuando lo pruebes cuéntame qué tal te pareció, y aquí estamos para tu próximo antojo 🍔
-⭐ Tu reseña nos ayuda muchísimo: roalburger.com/redes`;
+⭐ Tu reseña nos ayuda muchísimo: https://roalburger.com/redes?v=58`;
 }
 
 module.exports = {

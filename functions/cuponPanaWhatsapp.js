@@ -33,7 +33,7 @@ const RECORDATORIO_TEMPLATE_LANG = 'es_CO';
 // Solo se usa para el log de costo estimado -- verificar la tarifa vigente en la tabla de
 // precios de Meta antes de tomar decisiones con este número.
 const COSTO_ESTIMADO_PLANTILLA_USD = 0.0008;
-const MENU_URL = 'https://www.roalburger.com';
+const MENU_URL = 'https://roalburger.com/?v=58';
 // Tope de candidatos a código por mensaje: un texto largo lleno de palabras de 6 letras no debe
 // convertirse en decenas de lecturas a Firestore.
 const MAX_CODE_CANDIDATES = 5;

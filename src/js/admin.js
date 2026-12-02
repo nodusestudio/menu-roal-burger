@@ -2937,7 +2937,7 @@ function _saludoMensaje(c) {
     if (dias === 0) return `¡Feliz cumpleaños${hola}! 🎂🎉\n\nQuise ser de los primeros en saludarte: que tengas un día lindo, rodeado de los tuyos.\n\nY la celebración va por nuestra cuenta 🍔 Escríbeme y te lo dejo listo.`;
     const fav = Number(c.totalOrders || 0) > 0 ? _fidProductoFavorito(c) : null;
     // Impulsar la página: pedir en www.roalburger.com es lo primero que se ofrece (más rápido; NO mencionar puntos: están suspendidos); por WhatsApp se toma el pedido solo si el cliente lo prefiere.
-    const pagina = 'www.roalburger.com';
+    const pagina = 'https://roalburger.com/?v=58';
     if (fav) return `${cab} ¡Qué gusto leerte! 😊\n\n¿Vamos con tu ${fav.nombre} de siempre o hoy quieres probar algo distinto? 🍔\n\nLo puedes pedir en ${pagina} y en un minuto queda listo 🙌\n\nPero si prefieres, dime por aquí y yo te lo tomo 😉`;
     if (Number(c.totalOrders || 0) > 0) return `${cab} ¡Qué gusto leerte otra vez! 😊\n\n¿Qué se te antoja hoy? 🍔\n\nLo puedes pedir en ${pagina} y en un minuto queda listo 🙌\n\nPero si prefieres, dime por aquí y yo te lo tomo 😉`;
     return `${cab} ¡Qué bueno que nos escribes! 😊 Soy Johan, de Roal Burger.\n\n¿Qué se te antoja hoy? 🍔\n\nPuedes pedirlo en ${pagina}: ves todo el menú con fotos y lo armas en un minuto 🙌\n\nPero si prefieres, dime por aquí y yo te lo tomo 😉`;
@@ -18461,7 +18461,7 @@ function buildDeliveredOrderMessage(order) {
 ${buildDeliveredOrderStatusLine(order)}
 
 Gracias por confiar en nosotros${g ? `, ${g}` : ''} 🙏 Cuando lo pruebes cuéntame qué tal te pareció, y aquí estamos para tu próximo antojo 🍔
-⭐ Tu reseña nos ayuda muchísimo: roalburger.com/redes`;
+⭐ Tu reseña nos ayuda muchísimo: https://roalburger.com/redes?v=58`;
 }
 
 function buildPickupReadyMessage(order) {
@@ -32491,7 +32491,7 @@ async function cargarJuegoRachas() {
         if (!lista.length) { box.innerHTML = '<p class="admin-hint">Nadie con racha en riesgo ahora mismo.</p>'; return; }
         box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:.85rem"><tbody>${lista.slice(0, 40).map((c) => {
             const nombre = String(c.customerName || 'Jugador').split(' ')[0], r = Number(c.rachaJuego), sig = bonus[r + 1];
-            const msg = `¡Hola ${nombre}! 🔥 Llevas ${r} días de racha en Block ROAL. No la pierdas: juega hoy en roalburger.com/juega${sig ? ` y ganas un bonus de ${sig} puntos` : ''}.`;
+            const msg = `¡Hola ${nombre}! 🔥 Llevas ${r} días de racha en Block ROAL. No la pierdas: juega hoy en https://roalburger.com/juega?v=58${sig ? ` y ganas un bonus de ${sig} puntos` : ''}.`;
             return `<tr><td>${escapeHtml(nombre)}</td><td>🔥 ${r}</td><td>${sig ? `mañana +${sig} pts` : ''}</td><td><a href="${_juegoWa(c.customerPhoneDigits || c.customerPhone, msg)}" target="_blank" rel="noopener">WhatsApp</a></td></tr>`;
         }).join('')}</tbody></table>`;
     } catch (e) { box.innerHTML = `<p class="admin-hint">No se pudo leer: ${escapeHtml(e.message || 'error')}</p>`; }
