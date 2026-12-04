@@ -14644,7 +14644,7 @@ const FB_AYUDA = {
 function _fbNavTipoHtml() {
     // Grupos arriba; los que tienen varias vistas muestran una segunda fila. Las encuestas (Fidelización, Sabe a Quindío, Cuponera) viven dentro de Campañas.
     const GRUPOS = [
-        ['campanas', '📣', 'Campañas', [['general', 'Fidelización'], ['quindio', 'Sabe a Quindío'], ['cuponera', 'Cuponera'], ['reactivar', 'Reactivar'], ['nuevo', 'Nuevo cliente'], ['cumple', 'Cumpleaños'], ['referidos', 'Referidos'], ['cupones', 'Cupones']]],
+        ['campanas', '📣', 'Campañas', [['general', 'Fidelización'], ['quindio', 'Sabe a Quindío'], ['cuponera', 'Cuponera'], ['reactivar', 'Reactivar'], ['nuevo', 'Nuevo cliente'], ['cumple', 'Cumpleaños'], ['referidos', 'Referidos'], ['cupones', 'Cupones'], ['wrapped', 'Tu 2026']]],
         ['atender', '⚠️', 'Atender', [['atender', 'Atender']]],
         ['temporadas', '🏆', 'Temporadas', [['temporadas', 'Ediciones']]],
         ['ajustes', '⚙️', 'Ajustes', [['config', 'Configuración'], ['metas', 'Metas']]]
@@ -14815,7 +14815,7 @@ function _fbCumpleClick(e) {
 //  · cupones_fidelizacion/{codigo}: cupón personal (cliente, beneficio, vigencia, estado, canje).
 //  · configuracion/fidelizacion: textos, umbrales y metas semanales editables.
 // Atribución: un cliente "volvió" si hizo un pedido pagado dentro de los 14 días siguientes al último mensaje/cupón que recibió.
-const FB_TIPOS_FID = ['temporadas', 'cumple', 'nuevo', 'reactivar', 'atender', 'referidos', 'cupones', 'metas', 'config'];
+const FB_TIPOS_FID = ['temporadas', 'cumple', 'nuevo', 'reactivar', 'atender', 'referidos', 'cupones', 'wrapped', 'metas', 'config'];
 const FID_VENTANA_MS = 14 * 86400000;
 const FID_CFG_DEF = {
     reactivarOferta: 'una bebida gratis con tu pedido', reactivarProductoId: '', reactivarOfertaPapas: 'unas papas gratis con tu pedido', reactivarProductoPapasId: '', cumpleProductoId: '', reactivarDias: 21, vigenciaDias: 3,
@@ -16190,6 +16190,68 @@ function _fidNuevoHtml() {
 
 function _fidKpi(cls, val, lbl) { return `<div class="met-kpi-card ${cls}"><span class="met-kpi-val">${val}</span><span class="met-kpi-lbl">${lbl}</span></div>`; }
 
+// ── "Tu 2026 en ROAL" (Wrapped, 2026-12-04): Feedback → Campañas → Tu 2026. Genera los resúmenes de todos los clientes (adminWrapped),
+// muestra sus métricas y arma el enlace/mensaje de WhatsApp de un cliente. La página pública es /wrapped?t=TOKEN (wrapped.html).
+let _wrapMet = null;
+const _wrapNf = (n) => Number(n || 0).toLocaleString('es-CO');
+function _wrapKpis(m) {
+    if (!m) return '<p class="met-empty-note">Cargando métricas…</p>';
+    return `<div class="met-kpi-row">${_fidKpi('', _wrapNf(m.generados), 'Resúmenes generados')}${_fidKpi('met-kpi-card--green', `${_wrapNf(m.vistos)} (${m.aperturaPct}%)`, 'Clientes que lo abrieron')}${_fidKpi('', _wrapNf(m.guardadas), 'Imágenes guardadas')}${_fidKpi('', _wrapNf(m.compartidas), 'Compartidas')}</div>`;
+}
+function _wrapHtml() {
+    return `<article class="admin-card">
+        <div class="met-section-title">🎁 Tu 2026 en ROAL</div>
+        <p class="admin-hint">Resumen del año para cada cliente con 2 o más pedidos en 2026: cuántas veces pidió, su favorito, su día de antojos, cuánto menú probó y su perfil. Sin montos de dinero, sin puntos y sin regalo. «Generar» calcula todos los resúmenes con los pedidos reales (se puede repetir las veces que quieras: no borra las métricas). Cada cliente lo ve en roalburger.com/wrapped con su enlace personal, o desde la entrada del menú si tiene sesión.</p>
+        <div id="wrapKpis">${_wrapKpis(_wrapMet)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="section-action-btn primary" data-wr-generar>Generar resúmenes</button>
+            <button type="button" class="ghost-button" data-wr-metricas>Actualizar métricas</button>
+        </div>
+        <p id="wrapEstado" class="met-empty-note" style="margin-top:8px"></p>
+    </article>
+    <article class="admin-card">
+        <div class="met-section-title">🔗 Enlace de un cliente</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input id="wrapTel" type="tel" inputmode="numeric" placeholder="Celular del cliente (10 dígitos)" style="flex:1;min-width:200px">
+            <button type="button" class="ghost-button" data-wr-enlace="url">Copiar enlace</button>
+            <button type="button" class="section-action-btn primary" data-wr-enlace="msg">Copiar mensaje de WhatsApp</button>
+        </div>
+        <p id="wrapEnlaceEstado" class="met-empty-note" style="margin-top:8px"></p>
+    </article>`;
+}
+function _wrapBind(body) {
+    const fn = (accion, extra) => firebaseFunctions.httpsCallable('adminWrapped')({ accion, ...(extra || {}) }).then((r) => r.data);
+    const estado = (t) => { const e = document.getElementById('wrapEstado'); if (e) e.textContent = t; };
+    const pintar = () => { const k = document.getElementById('wrapKpis'); if (k) k.innerHTML = _wrapKpis(_wrapMet); };
+    const cargar = async () => { try { _wrapMet = await fn('metricas'); } catch (e) { estado(`No se pudieron leer las métricas: ${e.message || 'error'}`); } pintar(); };
+    if (!_wrapMet) cargar();
+    body.querySelector('[data-wr-metricas]')?.addEventListener('click', cargar);
+    body.querySelector('[data-wr-generar]')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget; b.disabled = true; estado('Generando resúmenes con los pedidos reales… puede tardar un minuto.');
+        try {
+            const r = await fn('generar');
+            estado(`Listo: ${_wrapNf(r.clientes)} resúmenes generados (${_wrapNf(r.pedidosLeidos)} pedidos leídos, ${_wrapNf(r.platosCatalogo)} productos del menú contados).`);
+            showNotice(`Tu 2026: ${r.clientes} resúmenes generados.`, 'ok'); await cargar();
+        } catch (e) { estado(`No se pudo generar: ${e.message || 'error'}`); showNotice('No se pudieron generar los resúmenes.', 'error'); }
+        b.disabled = false;
+    });
+    body.querySelectorAll('[data-wr-enlace]').forEach((btn) => btn.addEventListener('click', async () => {
+        const tel = String(document.getElementById('wrapTel')?.value || '').replace(/\D/g, '').slice(-10);
+        const out = document.getElementById('wrapEnlaceEstado');
+        if (tel.length < 10) { if (out) out.textContent = 'Escribe el celular completo (10 dígitos).'; return; }
+        try {
+            const r = await fn('enlace', { telefono: tel });
+            if (!r.existe) { if (out) out.textContent = 'Ese cliente no tiene resumen (necesita 2 o más pedidos en 2026, o falta pulsar «Generar resúmenes»).'; return; }
+            const cli = (typeof clientsState !== 'undefined' ? clientsState : []).find((c) => _sqPhoneKey(c.customerPhoneDigits || c.customerPhone) === _sqPhoneKey(tel));
+            const nombre = String((cli && (cli.customerName || cli.name || cli.nombre)) || '').trim().split(/\s+/)[0];
+            const texto = btn.dataset.wrEnlace === 'url' ? r.url : `¡Hola${nombre ? ' ' + nombre : ''}! 🍔 Tu 2026 en ROAL ya está listo. Míralo, guárdalo y compártelo 👉 ${r.url}`;
+            const ok = await _saludoCopiar(texto);
+            if (out) out.textContent = ok ? 'Copiado. Pégalo en el WhatsApp del cliente.' : 'No se pudo copiar. Enlace: ' + r.url;
+        } catch (e) { if (out) out.textContent = `No se pudo: ${e.message || 'error'}`; }
+    }));
+}
+
+
 // Cola del día de Reactivar: marca una entrada (pendiente | copiado | enviado | omitido). Transacción: el servidor también escribe el avisadoAt.
 function _fidColaMarcar(dia, k, estado) {
     if (!firebaseDb || !dia || !k) return;
@@ -16478,6 +16540,8 @@ function _fbRenderFid(body) {
         const vistas = [['cola', '🎯 Cola del día'], ['lista', '📋 Todos los inactivos']]
             .map(([v, l]) => `<button type="button" class="rango-btn${_fidReactVista === v ? ' active' : ''}" data-fid-vista="${v}">${l}</button>`).join('');
         html = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vistas}</div>${_fidReactVista === 'cola' ? `${tarjetaPend}${_fidColaHtml()}` : html}`;
+    } else if (_fbTipo === 'wrapped') {
+        html = _wrapHtml();
     } else if (_fbTipo === 'cupones') {
         const lista = _fidCupones.filter((k) => rangoEnRango('fid', _tsMs(k.creadoAt))
             && (_fidCupEstado === 'todos' || _fidEstadoCupon(k) === _fidCupEstado)
@@ -16554,6 +16618,7 @@ function _fbRenderFid(body) {
         <article class="admin-card"><button type="button" class="ghost-button" data-fb-tipo="config">⚙️ Cambiar metas y supuestos en Ajustes →</button></article>`;
     }
     body.innerHTML = _fbNavTipoHtml() + (FID_SUB_MOT[_fbTipo] ? _fidSubNavHtml(_fbTipo) : '') + `<span id="fidMarca" hidden data-clientes="${clientsState.length}" data-carga="${_clientsLoad.estado}"></span>` + html;
+    if (_fbTipo === 'wrapped') _wrapBind(body);
 }
 
 let _fidEnvHoyAbierto = false;

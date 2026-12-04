@@ -895,6 +895,11 @@ const TOOLS = [
         input_schema: { type: 'object', properties: { ...FECHAS } }
     },
     {
+        name: 'wrapped_2026',
+        description: 'Tu 2026 en ROAL (resumen del año para los clientes): cuántos resúmenes hay generados, cuántos clientes lo abrieron (% de apertura), cuántas imágenes guardaron y cuántas compartieron. Solo lectura. Se generan y se envían desde Feedback → Campañas → Tu 2026.',
+        input_schema: { type: 'object', properties: {} }
+    },
+    {
         name: 'estado_avisos_banco',
         description: 'Estado de los avisos del banco (Bancolombia): si hay una alerta de cobros del POS sin su aviso del banco, hace cuánto llegó el último aviso y si el programa de voz de cada computador está en línea. Úsala para "¿están llegando los avisos del banco?" o "¿por qué no sonó el pago?".',
         input_schema: { type: 'object', properties: {} }
@@ -1256,6 +1261,7 @@ async function ejecutarHerramienta(db, nombre, args = {}) {
         if (nombre === 'clientes_duplicados') return await require('./clientesUnir').clientesDuplicados(db);
         if (nombre === 'reels') return await require('./fodiReels').reels(db, args);
         if (nombre === 'velocidad_pedidos') return await require('./fodiVelocidad').velocidadPedidos(db, args);
+        if (nombre === 'wrapped_2026') return await require('./wrapped').metricas(db);
         if (nombre === 'estado_avisos_banco') return await require('./fodiVigilancia').estadoAvisosBanco(db, args);
         if (nombre === 'gasto_fodi') return await require('./fodiUso').gastoFodi(db, args);
         if (nombre === 'lecciones') return await require('./fodiLecciones').lecciones(db, args);
