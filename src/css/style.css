@@ -9637,28 +9637,29 @@ button[data-order-ticket-action="edit-field"] { -webkit-touch-callout: none; -we
 
 /* ===== Fondo del menú: naranja oficial ROAL #FE6B00 + filtro negro 16 % (regla 2026-12-04) =====
    Reemplaza el fondo oscuro con paisajes. Precios, descripciones y "+" se ajustan para leerse sobre el naranja. */
-html {
+/* Solo el menú cliente (body[data-theme='fodexa']); el admin NO lleva este fondo. */
+html:has(> body[data-theme='fodexa']) {
     background: linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)) fixed, #FE6B00 !important;
 }
-body, body[data-theme='fodexa'] {
-    background: transparent !important;
+body[data-theme='fodexa'] {
+    background: linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)) fixed, #FE6B00 !important;
 }
-body::after, body.bg-loaded::after, #bg-layer, body.bg-loaded #bg-layer {
+body[data-theme='fodexa']::after, body[data-theme='fodexa'].bg-loaded::after, body[data-theme='fodexa'] #bg-layer, body[data-theme='fodexa'].bg-loaded #bg-layer {
     background-image: none !important;
     opacity: 0 !important;
 }
-.menu-carousel-card-price {
+body[data-theme='fodexa'] .menu-carousel-card-price {
     color: #fff !important;
 }
-.pcm-description {
+body[data-theme='fodexa'] .pcm-description {
     color: rgba(255, 255, 255, 0.92) !important;
 }
-.pcm-add-btn {
+body[data-theme='fodexa'] .pcm-add-btn {
     background: #1b120b !important;
     color: #fff !important;
     border-color: #fff !important;
 }
-.pcm-add-btn * {
+body[data-theme='fodexa'] .pcm-add-btn * {
     color: #fff !important;
     fill: #fff !important;
 }
@@ -9673,7 +9674,7 @@ body::after, body.bg-loaded::after, #bg-layer, body.bg-loaded #bg-layer {
 }
 
 /* Chip de categoría activo: marrón oficial con texto blanco (sobre el fondo naranja un chip naranja no se vería) */
-.catalog-chip.is-active {
+body[data-theme='fodexa'] .catalog-chip.is-active {
     background: var(--roal-marron) !important;
     border-color: #fff !important;
     color: #fff !important;
@@ -9681,6 +9682,6 @@ body::after, body.bg-loaded::after, #bg-layer, body.bg-loaded #bg-layer {
 }
 
 /* Franja de título de sección: marrón oficial (antes negro 35 % que daba un café distinto) */
-.combos-section-title {
+body[data-theme='fodexa'] .combos-section-title {
     background: var(--roal-marron) !important;
 }
