@@ -1244,7 +1244,7 @@ function showConfirmModal({ icon = '⚠️', title, message = '', confirmText = 
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
                 <button type="button" data-fv="descartar" style="${bt}background:rgba(248,113,113,.15);border-color:rgba(248,113,113,.5)">Descartar cambios</button>
                 ${guardar ? `<button type="button" data-fv="guardar" style="${bt}background:#16a34a">Guardar</button>` : ''}
-                <button type="button" data-fv="seguir" style="${bt}background:#ff7a1a">Seguir editando</button></div></div>`;
+                <button type="button" data-fv="seguir" style="${bt}background:#FE6B00">Seguir editando</button></div></div>`;
         document.body.appendChild(ov);
         const fin = (acc) => { ov.remove(); resolve(acc); };
         ov.addEventListener('click', (e) => { const b = e.target.closest('[data-fv]'); if (b) fin(b.dataset.fv); else if (e.target === ov) fin('seguir'); });
@@ -9099,7 +9099,7 @@ function openBurgerClasicasPosModal(productId, productName) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.style.cssText = 'padding:12px 8px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;text-align:center;font-size:0.88rem;line-height:1.35;';
-        btn.innerHTML = `<strong style="display:block;font-size:0.9rem;">${escapeHtml(opt.label)}</strong><span style="color:var(--admin-accent,#e76f00);font-weight:700;">${formatMoney(opt.price)}</span>`;
+        btn.innerHTML = `<strong style="display:block;font-size:0.9rem;">${escapeHtml(opt.label)}</strong><span style="color:var(--admin-accent,#FE6B00);font-weight:700;">${formatMoney(opt.price)}</span>`;
         btn.addEventListener('click', () => {
             const note = [noteInput.value.trim(), extrasBar.state.sinText].filter(Boolean).join(' | ');
             const extrasElegidos = extrasBar.state.extras.slice();
@@ -9304,7 +9304,7 @@ function openProductVariantesModal(productId, productName, categoryName, variant
                     selectedSabores[slotIdx] = s;
                     slotBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.07)'; b.style.borderColor = 'rgba(255,255,255,0.14)'; });
                     sb.style.background = 'rgba(231,111,0,0.25)';
-                    sb.style.borderColor = 'var(--admin-accent,#e76f00)';
+                    sb.style.borderColor = 'var(--admin-accent,#FE6B00)';
                     refreshConfirm();
                 });
                 slotBtns.push(sb);
@@ -9324,13 +9324,13 @@ function openProductVariantesModal(productId, productName, categoryName, variant
         const bebidaLine = v.con_bebida && v.bebida_nombre
             ? `<span style="display:block;font-size:0.72rem;color:rgba(200,200,220,0.65);margin-top:2px;">🥤 ${escapeHtml(v.bebida_nombre)}${v.cantidad_bebidas > 1 ? ` ×${v.cantidad_bebidas}` : ''}</span>`
             : '';
-        btn.innerHTML = `<strong style="display:block;">${escapeHtml(v.nombre || 'Opción')}</strong><span style="color:var(--admin-accent,#e76f00);font-weight:700;">${formatMoney(v.precio || 0)}</span>${bebidaLine}`;
+        btn.innerHTML = `<strong style="display:block;">${escapeHtml(v.nombre || 'Opción')}</strong><span style="color:var(--admin-accent,#FE6B00);font-weight:700;">${formatMoney(v.precio || 0)}</span>${bebidaLine}`;
         btn.addEventListener('click', () => {
             selectedVariante = v;
             selectedSabores = [];
             varBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.07)'; b.style.borderColor = 'rgba(255,255,255,0.15)'; });
             btn.style.background = 'rgba(231,111,0,0.25)';
-            btn.style.borderColor = 'var(--admin-accent,#e76f00)';
+            btn.style.borderColor = 'var(--admin-accent,#FE6B00)';
             renderSaborSection(v);
             refreshConfirm();
         });
@@ -9452,7 +9452,7 @@ function openPosBebidaModal(productId, productName, productPrice, bebidaConfig, 
                 selectedSabores[slotIdx] = s;
                 slotBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.07)'; b.style.borderColor = 'rgba(255,255,255,0.14)'; });
                 sb.style.background = 'rgba(231,111,0,0.25)';
-                sb.style.borderColor = 'var(--admin-accent,#e76f00)';
+                sb.style.borderColor = 'var(--admin-accent,#FE6B00)';
                 refreshConfirm();
             });
             slotBtns.push(sb);
@@ -12013,11 +12013,11 @@ function _renderCarouselPanel() {
     panel.innerHTML = `
         <div class="upgrades-detail-topbar">
             <span class="upgrades-detail-topbar-title" style="display:flex;align-items:center;gap:8px;"><span>🎠</span> Carrusel del menú digital</span>
-            <span style="background:rgba(255,122,26,0.25);color:#ff9a50;padding:4px 12px;border-radius:8px;font-size:0.75rem;font-weight:600;flex-shrink:0;">${carouselCount} activo${carouselCount !== 1 ? 's' : ''}</span>
+            <span style="background:rgba(255,122,26,0.25);color:#FE6B00;padding:4px 12px;border-radius:8px;font-size:0.75rem;font-weight:600;flex-shrink:0;">${carouselCount} activo${carouselCount !== 1 ? 's' : ''}</span>
         </div>
         <div class="upgrades-detail-body" style="padding-top:10px;">
             <div style="background:rgba(255,122,26,0.07);border:1.5px solid rgba(255,122,26,0.22);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-                <p style="font-size:0.72rem;font-weight:700;color:#ff9a50;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 7px;">Título de sección</p>
+                <p style="font-size:0.72rem;font-weight:700;color:#FE6B00;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 7px;">Título de sección</p>
                 <div style="display:flex;gap:8px;align-items:center;">
                     <input id="carouselTitleInput" type="text" value="${currentCarouselTitle.replace(/"/g, '&quot;')}" placeholder="Ej: Combos Futboleros" style="flex:1;background:rgba(0,0,0,0.30);border:1.5px solid rgba(255,122,26,0.30);border-radius:8px;padding:8px 12px;color:#eef4ff;font-size:0.85rem;outline:none;" maxlength="60">
                     <button id="carouselTitleSaveBtn" type="button" class="informes-action-btn informes-action-btn--primary">Guardar</button>
@@ -12033,7 +12033,7 @@ function _renderCarouselPanel() {
                         <button type="button" data-action="toggle-group" data-gidx="${idx}" style="width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(${catActive > 0 ? '255,122,26,0.07' : '0,0,0,0.18'});border:none;cursor:pointer;color:#eef4ff;text-align:left;">
                             <span style="flex:1;font-size:0.82rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${cat}</span>
                             ${catActive
-                                ? `<span style="background:rgba(255,122,26,0.22);color:#ff9a50;padding:2px 8px;border-radius:6px;font-size:0.68rem;flex-shrink:0;">${catActive} en carrusel</span>`
+                                ? `<span style="background:rgba(255,122,26,0.22);color:#FE6B00;padding:2px 8px;border-radius:6px;font-size:0.68rem;flex-shrink:0;">${catActive} en carrusel</span>`
                                 : `<span style="font-size:0.68rem;color:var(--admin-muted);flex-shrink:0;">${prods.length} prod.</span>`}
                             <span data-arrow="${idx}" style="font-size:0.65rem;color:var(--admin-muted);flex-shrink:0;display:inline-block;transform:${expanded ? 'rotate(0deg)' : 'rotate(-90deg)'};">▼</span>
                         </button>
@@ -12051,8 +12051,8 @@ function _renderCarouselPanel() {
                                         ${isPaused ? `<span style="font-size:0.62rem;color:#ff6b6b;">Pausado · no aparece en carrusel</span>` : ''}
                                     </div>
                                     <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;">
-                                        <span style="font-size:0.68rem;color:${inCarousel ? '#ff9a50' : 'var(--admin-muted)'};">${inCarousel ? 'Activo' : 'Activar'}</span>
-                                        <input type="checkbox" data-action="toggle-carousel" data-product-id="${p.id}" ${inCarousel ? 'checked' : ''} style="width:16px;height:16px;accent-color:#ff7a1a;cursor:pointer;">
+                                        <span style="font-size:0.68rem;color:${inCarousel ? '#FE6B00' : 'var(--admin-muted)'};">${inCarousel ? 'Activo' : 'Activar'}</span>
+                                        <input type="checkbox" data-action="toggle-carousel" data-product-id="${p.id}" ${inCarousel ? 'checked' : ''} style="width:16px;height:16px;accent-color:#FE6B00;cursor:pointer;">
                                     </label>
                                 </div>`;
                             }).join('')}
@@ -13575,12 +13575,12 @@ function renderMetricasSabe() {
             <div class="met-section-title">Clientes que pidieron la Trifásica <small style="font-size:0.72rem;opacity:0.55;font-weight:400">· ${nf(customers.length)}</small></div>
             <div class="metrics-users-list">${custRows || '<p class="met-empty-note">Aún no hay clientes registrados.</p>'}</div>
         </article>`;
-    _renderBarChart('sqDayChart', dayData, '#ff7a1a');
+    _renderBarChart('sqDayChart', dayData, '#FE6B00');
     _renderBarChart('sqHourChart', hourData, '#60a5fa');
     _renderBarChart('sqHourMesaChart', horasDe('mesa'), '#f472b6');
     _renderBarChart('sqHourDomChart', horasDe('domicilio'), '#34d399');
     _renderBarChart('sqHourLlevarChart', horasDe('retiro'), '#fbbf24');
-    _renderBarChart('sqSemChart', semData, '#ff7a1a');
+    _renderBarChart('sqSemChart', semData, '#FE6B00');
     _renderBarChart('sqCanalChart', canalData, '#a78bfa');
     _renderBarChart('sqTipoChart', tipoData, '#4ade80');
     _renderBarChart('sqPromoChart', promoData, '#fbbf24');
@@ -14148,7 +14148,7 @@ function _fbRecompra() {
 
 // Etiquetas del cuestionario de la cuponera (los valores los fija functions/feedbackTipo.js).
 const FB_CUP = {
-    sistema: ['¿Qué les pareció el sistema de cupones?', { muy_bueno: ['🤩', 'Muy bueno'], bueno: ['👍', 'Bueno'], regular: ['😐', 'Regular'], malo: ['👎', 'Malo'] }, '#ff7a1a'],
+    sistema: ['¿Qué les pareció el sistema de cupones?', { muy_bueno: ['🤩', 'Muy bueno'], bueno: ['👍', 'Bueno'], regular: ['😐', 'Regular'], malo: ['👎', 'Malo'] }, '#FE6B00'],
     sinCupon: ['¿Habrían pedido sin la cuponera?', { si: ['✅', 'Sí, igual pedían'], no: ['🎟️', 'No, fue por la cuponera'], no_conocia: ['🆕', 'No nos conocían'] }, '#a78bfa'],
     recompra: ['¿Comprarían otra cuponera?', { seguro: ['💯', 'Seguro'], tal_vez: ['🤔', 'Tal vez'], no: ['🚫', 'No'] }, '#4ade80'],
     precio: ['¿Cuánto pagarían por una así?', { menos: ['⬇️', 'Menos'], igual: ['🟰', 'Igual'], mas: ['⬆️', 'Más'] }, '#60a5fa']
@@ -14218,7 +14218,7 @@ function _fbRenderCuponera(body) {
         </article>
         ${sugLista('q4', 'Qué les gustaría que incluyera', '💡')}
         ${sugLista('q5', 'Qué cambiarían o quitarían', '🔧')}`;
-    _renderBarChart('fbQ1Chart', _fbCount(rows, 'q1', FB_Q1).map((c) => ({ label: `${FB_Q1[c.val][0]} ${FB_Q1[c.val][1]} · ${_fbPct(c.n, total)}%`, val: c.n })), '#ff7a1a');
+    _renderBarChart('fbQ1Chart', _fbCount(rows, 'q1', FB_Q1).map((c) => ({ label: `${FB_Q1[c.val][0]} ${FB_Q1[c.val][1]} · ${_fbPct(c.n, total)}%`, val: c.n })), '#FE6B00');
     Object.keys(FB_CUP).forEach((k) => _renderBarChart(`fbCup_${k}`, cuenta((r) => r.cup && r.cup[k], FB_CUP[k][1]), FB_CUP[k][2]));
     _renderBarChart('fbDayChart', dayData, '#34d399');
     // Dos pestañas (como las demás campañas): Métricas (resumen y gráficos) · Respuestas (quién respondió qué).
@@ -14369,7 +14369,7 @@ function renderMetricasFeedback() {
         </article>`;
     body.innerHTML = nav + rangoSelectorHtml('fb') + ({ seguimiento: secSeguimiento, metricas: secMetricas, respuestas: secRespuestas, descargas: secDescargas })[tab];
     if (tab === 'metricas') {
-        _renderBarChart('fbQ1Chart', chartData('q1', FB_Q1), '#ff7a1a');
+        _renderBarChart('fbQ1Chart', chartData('q1', FB_Q1), '#FE6B00');
         _renderBarChart('fbQ2Chart', chartData('q2', M.q2), '#a78bfa');
         if (_fbTipo === 'general') {
             const multi = (key, labels, base) => _fbCountMulti(base, key, labels).sort((a, b) => b.n - a.n).map((c) => ({ label: `${labels[c.val][0]} ${labels[c.val][1]} · ${_fbPct(c.n, base.length)}%`, val: c.n }));
@@ -18816,7 +18816,7 @@ function buildThermalTicketMarkup(order, options = {}) {
         : null;
 
     const barrioEspecialLine = order.barrioEspecial
-        ? `<div class="ticket-address-text" style="color:#f59e0b;font-weight:700;">⚠️ Barrio ${escapeHtml(order.barrioEspecial)} — el domiciliario no entra, el cliente SALE A RECIBIR</div>`
+        ? `<div class="ticket-address-text" style="color:#F2C500;font-weight:700;">⚠️ Barrio ${escapeHtml(order.barrioEspecial)} — el domiciliario no entra, el cliente SALE A RECIBIR</div>`
         : '';
     const addressLines = barrioEspecialLine + (order.orderType === 'domicilio'
         ? `<div class="ticket-address-text">${buildTicketEditFieldButton(order, 'deliveryAddress', order.deliveryAddress || 'Sin direccion registrada', printMode || _locked)}</div>`
@@ -23170,7 +23170,7 @@ function buildOrderPrintDocumentHtml(order) {
         '.ticket-promo-title{font-weight:700;font-size:7pt;text-transform:uppercase}',
         '.ticket-promo-label{font-size:7.5pt}',
         '.ticket-print-row,.ticket-print-btn,.ticket-action-btn,.ticket-cobrar-btn,.ticket-contact-btn,.ticket-wa-btn,.ticket-kitchen-btn,.ticket-bt-bar,.state-pill{display:none!important}',
-        '._ph-btn{display:block;width:100%;margin:16px 0 8px;padding:12px;background:#ff7a1a;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-align:center}',
+        '._ph-btn{display:block;width:100%;margin:16px 0 8px;padding:12px;background:#FE6B00;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-align:center}',
         '@media print{._ph-btn{display:none!important}}',
     ].join('');
 
@@ -23384,7 +23384,7 @@ function buildCuentaCobroHtml(ordenes, d) {
         + 'th{font-size:9pt;text-transform:uppercase;color:#555;border-bottom:1.5px solid #111}td.r,th.r{text-align:right;white-space:nowrap}td.c,th.c{text-align:center;width:36px}'
         + 'small{display:block;color:#555;font-size:9pt}.tot{font-size:13pt;font-weight:700}.letras{font-weight:700;text-transform:uppercase}'
         + '.firma{margin-top:46px;width:60%;border-top:1px solid #111;padding-top:4px;font-size:10pt}.ley{font-size:10pt;margin:10px 0}'
-        + '.btn{display:block;margin:18px 0;padding:12px;width:100%;background:#ff7a1a;color:#fff;border:0;font-size:15px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}';
+        + '.btn{display:block;margin:18px 0;padding:12px;width:100%;background:#FE6B00;color:#fff;border:0;font-size:15px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}';
     const titularLinea = [d.titularDoc ? `NIT / C.C. ${esc(d.titularDoc)}` : '', esc(brandingState.address || ''), brandingState.whatsappNumber ? `Tel. ${esc(brandingState.whatsappNumber)}` : ''].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cuenta de cobro ${numero}</title><style>${css}</style></head><body>`
         + `<div class="top"><div><h1>CUENTA DE COBRO</h1><div class="sm">${esc(d.ciudad)}, ${esc(hoy)}</div></div><div class="num">N.º ${numero}<div class="sm">${refPedido}</div></div></div>`
@@ -28804,7 +28804,7 @@ async function _ptsSuggestDeliveryFee(addressText) {
 
     _ptsSetZoneBadge(
         geocodeFailed ? '❓ Dirección no encontrada — ingresa el valor manualmente' : '⚠️ Fuera de cobertura — ingresa el valor manualmente',
-        geocodeFailed ? '#ff9a50' : '#fca5a5'
+        geocodeFailed ? '#FE6B00' : '#fca5a5'
     );
 }
 
@@ -33134,7 +33134,7 @@ function _updateGastoSplitStatus() {
     const { total, falta } = _gastoSplitResumen();
     if (!total) { el.style.color = 'var(--admin-muted, #9ca3af)'; el.textContent = 'Escribe primero el monto total.'; }
     else if (falta === 0) { el.style.color = '#22c55e'; el.textContent = `✓ Cuadra: ${formatMoney(total)}`; }
-    else if (falta > 0) { el.style.color = '#f59e0b'; el.textContent = `Faltan ${formatMoney(falta)} por asignar`; }
+    else if (falta > 0) { el.style.color = '#F2C500'; el.textContent = `Faltan ${formatMoney(falta)} por asignar`; }
     else { el.style.color = '#ef4444'; el.textContent = `Te pasaste por ${formatMoney(-falta)}`; }
 }
 
@@ -35477,7 +35477,7 @@ function _showFeedbackCierreGate(orders, onDone) {
                 <div style="color:#fff;font-weight:700;font-size:0.9rem;">${escapeHtml(getOrderDisplayCustomerName(order))} <span style="opacity:0.5;font-weight:400;">· ${escapeHtml(order.code)}</span> <span style="font-size:0.7rem;font-weight:600;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.75);">${{ quindio: '🏆 Quindío', cuponera: '🎟️ Cuponera' }[feedbackTipoOrden(order)] || '💛 Fidelización'}</span></div>
                 <button type="button" data-fbc-phone="${escapeHtml(phone)}" title="Tocar para copiar el número" style="margin-top:3px;padding:3px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#fbbf24;font-size:0.82rem;cursor:pointer;">📋 ${escapeHtml(phone)}</button>
             </div>
-            <button type="button" data-fbc-send="${escapeHtml(order.id)}" style="padding:9px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#ff7a1a,#e8420a);color:#fff;font-weight:700;font-size:0.82rem;cursor:pointer;white-space:nowrap;">Copiar mensaje</button>
+            <button type="button" data-fbc-send="${escapeHtml(order.id)}" style="padding:9px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#FE6B00,#e8420a);color:#fff;font-weight:700;font-size:0.82rem;cursor:pointer;white-space:nowrap;">Copiar mensaje</button>
         </div>`;
     }).join('');
     overlay.innerHTML = `
@@ -43226,7 +43226,7 @@ function rdSeriesHtml() {
     if (!v) return '<p class="cd-muted">Cargando las series…</p>';
     const opciones = (sel) => `<option value="">Ninguna</option>${v.series.map((s) => `<option value="${escapeHtml(s.id)}" ${sel === s.id ? 'selected' : ''}>${escapeHtml(s.nombre)}${s.activa ? '' : ' (en pausa)'}</option>`).join('')}`;
     const avisos = (v.avisos || []).length
-        ? `<article class="admin-card" style="border-left:4px solid #f59e0b"><strong>⚠️ Días en los que no saldrá nada</strong><ul style="margin:6px 0 0 18px">${v.avisos.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul></article>`
+        ? `<article class="admin-card" style="border-left:4px solid #F2C500"><strong>⚠️ Días en los que no saldrá nada</strong><ul style="margin:6px 0 0 18px">${v.avisos.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul></article>`
         : '';
     const semana = `<article class="admin-card" style="margin-bottom:12px">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><h4 style="margin:0">📆 Semana fija</h4>
@@ -43243,7 +43243,7 @@ function rdSeriesHtml() {
         ? `<article class="admin-card" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
             <label style="flex:1;min-width:200px">Nombre de la serie<input data-sn="nombre" type="text" maxlength="80" style="${RD_REEL_CAMPO}"></label>
             <label>Hora diaria<input data-sn="hora" type="time" value="18:00" style="${RD_REEL_CAMPO};width:auto"></label>
-            <label>Color<input data-sn="color" type="color" value="${['#e11d48', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'][v.series.length % 6]}" style="${RD_REEL_CAMPO};width:56px;padding:2px"></label>
+            <label>Color<input data-sn="color" type="color" value="${['#e11d48', '#0ea5e9', '#F2C500', '#10b981', '#8b5cf6', '#ec4899'][v.series.length % 6]}" style="${RD_REEL_CAMPO};width:56px;padding:2px"></label>
             <button type="button" class="section-action-btn primary" data-rs="crear-serie">Crear serie</button>
             <button type="button" class="cd-btn" data-rs="cancelar-nueva">Cancelar</button></div></article>`
         : '';
@@ -44748,7 +44748,7 @@ function _costosRender() {
         html += `</tbody></table></div>${lista.length ? '' : '<p class="cs-muted">Nada por aquí.</p>'}`;
     } else if (_costosVista === 'insumos') {
         if (alzas.length) {
-            html += `<div class="cs-muted" style="border:1px solid #f59e0b;border-radius:10px;padding:8px 12px;margin-bottom:8px"><strong>📈 Subieron de precio (últimos 30 días)</strong><ul style="margin:6px 0 0 18px">${alzas.map((a) => `<li><strong>${escapeHtml(a.nombre)}</strong>: ${money(a.desde)} → ${money(a.hasta)} (+${a.pct}%)${a.platos.length ? ` · afecta: ${escapeHtml(a.platos.slice(0, 6).join(', '))}${a.platos.length > 6 ? ` y ${a.platos.length - 6} más` : ''}` : ''}</li>`).join('')}</ul></div>`;
+            html += `<div class="cs-muted" style="border:1px solid #F2C500;border-radius:10px;padding:8px 12px;margin-bottom:8px"><strong>📈 Subieron de precio (últimos 30 días)</strong><ul style="margin:6px 0 0 18px">${alzas.map((a) => `<li><strong>${escapeHtml(a.nombre)}</strong>: ${money(a.desde)} → ${money(a.hasta)} (+${a.pct}%)${a.platos.length ? ` · afecta: ${escapeHtml(a.platos.slice(0, 6).join(', '))}${a.platos.length > 6 ? ` y ${a.platos.length - 6} más` : ''}` : ''}</li>`).join('')}</ul></div>`;
         }
         html += `<p class="cs-muted">Cambia el precio de compra y la merma real; todo se recalcula. El historial de precios se guarda solo.</p><div class="cs-scroll"><table class="cs-tbl"><thead><tr><th>Insumo</th><th>Unidad</th><th>Precio compra</th><th>Peso empaque</th><th>Merma %</th><th>Costo/unid</th><th>Con colchón ${_costos.cfg.colchonPct}%</th></tr></thead><tbody>`;
         filtra(_costos.insumos).forEach((i) => {
@@ -45566,7 +45566,7 @@ function _fodiBasePintar(r) {
     _fodiBaseDocs = r.docs || [];
     const lista = document.getElementById('fodiBaseLista'), sin = document.getElementById('fodiBaseSin');
     if (lista) lista.innerHTML = _fodiBaseDocs.length ? _fodiBaseDocs.map((d) => `<div class="fb-item" data-id="${escapeHtml(d.id)}" style="margin:6px 0;padding:8px;border-radius:10px;background:rgba(255,255,255,.06)"><strong>${escapeHtml(d.titulo)}</strong>${d.categoria ? ` <small>· ${escapeHtml(d.categoria)}</small>` : ''} <small>(${d.texto.length} car.)</small><br><small>${escapeHtml(d.texto.slice(0, 140))}…</small><div style="margin-top:4px;display:flex;gap:6px"><button type="button" class="section-action-btn fb-edit">Editar</button><button type="button" class="section-action-btn fb-del">Borrar</button></div></div>`).join('') : '<p class="empty-state">Aún no hay documentos propios. Agrega el primero abajo.</p>';
-    if (sin) sin.innerHTML = (r.sinResultado || []).length ? `<div style="margin:6px 0;padding:8px;border-radius:10px;border:1px solid #f59e0b"><strong>⚠️ Cosas que FODI buscó y no encontró</strong> <small>(documéntalas para que las sepa)</small>${r.sinResultado.map((x) => `<div class="fb-sin" data-id="${escapeHtml(x.id)}" style="margin-top:4px">• ${escapeHtml(x.consulta)} <small>(${x.veces}×)</small> <button type="button" class="section-action-btn fb-sin-x" style="padding:0 8px">✕</button></div>`).join('')}</div>` : '';
+    if (sin) sin.innerHTML = (r.sinResultado || []).length ? `<div style="margin:6px 0;padding:8px;border-radius:10px;border:1px solid #F2C500"><strong>⚠️ Cosas que FODI buscó y no encontró</strong> <small>(documéntalas para que las sepa)</small>${r.sinResultado.map((x) => `<div class="fb-sin" data-id="${escapeHtml(x.id)}" style="margin-top:4px">• ${escapeHtml(x.consulta)} <small>(${x.veces}×)</small> <button type="button" class="section-action-btn fb-sin-x" style="padding:0 8px">✕</button></div>`).join('')}</div>` : '';
 }
 async function _fodiBaseCargar() {
     if (_meseroSession || !document.getElementById('fodiBaseLista')) return;
@@ -45912,7 +45912,7 @@ function _qpPintar() {
         document.body.appendChild(p); _qrHacerMovible(p, 'parcial');
     }
     p.hidden = false;
-    p.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:#ffd479">⚠️ Falta cobrar el resto</div>' + l.map((i) => `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b>${escapeHtml(i.codigo ? '#' + i.codigo : 'Pedido')}${i.cliente ? ' · ' + escapeHtml(i.cliente) : ''}</b><br><span style="opacity:.85;font-size:13px">Ya pagó ${formatMoney(i.pagado)} por transferencia · resta <b>${formatMoney(i.pedidoTotal - i.pagado)}</b></span><div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-qp="abrir" data-id="${i.pedidoId}" style="flex:1;border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#2e7d32">Cobrar el resto</button><button type="button" data-qp="x" data-id="${i.pedidoId}" title="Quitar de la lista" style="border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#555">✕</button></div></div>`).join('');
+    p.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:#F2C500">⚠️ Falta cobrar el resto</div>' + l.map((i) => `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b>${escapeHtml(i.codigo ? '#' + i.codigo : 'Pedido')}${i.cliente ? ' · ' + escapeHtml(i.cliente) : ''}</b><br><span style="opacity:.85;font-size:13px">Ya pagó ${formatMoney(i.pagado)} por transferencia · resta <b>${formatMoney(i.pedidoTotal - i.pagado)}</b></span><div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-qp="abrir" data-id="${i.pedidoId}" style="flex:1;border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#2e7d32">Cobrar el resto</button><button type="button" data-qp="x" data-id="${i.pedidoId}" title="Quitar de la lista" style="border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#555">✕</button></div></div>`).join('');
 }
 setInterval(() => { try { if (typeof ordersState !== 'undefined' && !_meseroSession) _qpPintar(); } catch (_) { /* aún no cargó */ } }, 3000);
 function _cqTarjeta() {
@@ -45939,11 +45939,11 @@ function _cqPintar() {
     } else if (st.pagoSuelto) {
         const p = st.pagoSuelto, ped = Number(x.pedidoTotal) || Number(x.total);
         const rel = p.monto < ped ? `es menos del total del pedido (${formatMoney(ped)}): quedaría como pago parcial` : (p.monto > ped ? `es más del total del pedido (${formatMoney(ped)}): se registra el total` : 'es el total del pedido');
-        c.innerHTML = `<div style="font-weight:800;color:#ffd479;">💬 Llegó un pago distinto</div><div style="margin:4px 0 10px;">${formatMoney(p.monto)}${p.nombre ? ' de ' + escapeHtml(p.nombre) : ''}<br><span style="opacity:.8;font-size:12px;">El cobro era de ${formatMoney(x.total)}; ${rel}. ¿Es de este cliente?</span></div><div style="display:flex;gap:8px;">${btn('cqAceptarBtn', '✓ Sí, aplicarlo', '#2e7d32')}${btn('cqIgnorarBtn', 'No', '#555')}</div>`;
+        c.innerHTML = `<div style="font-weight:800;color:#F2C500;">💬 Llegó un pago distinto</div><div style="margin:4px 0 10px;">${formatMoney(p.monto)}${p.nombre ? ' de ' + escapeHtml(p.nombre) : ''}<br><span style="opacity:.8;font-size:12px;">El cobro era de ${formatMoney(x.total)}; ${rel}. ¿Es de este cliente?</span></div><div style="display:flex;gap:8px;">${btn('cqAceptarBtn', '✓ Sí, aplicarlo', '#2e7d32')}${btn('cqIgnorarBtn', 'No', '#555')}</div>`;
         document.getElementById('cqAceptarBtn')?.addEventListener('click', _cqAceptarPagoSuelto);
         document.getElementById('cqIgnorarBtn')?.addEventListener('click', () => { _cqEstado().pagoSuelto = null; _cqPintar(); });
     } else {
-        c.innerHTML = `<div style="font-weight:800;">📲 Esperando pago · ${reloj}</div><div style="margin:4px 0 10px;">${formatMoney(x.total)}${quien}<br><span style="opacity:.75;font-size:12px;">${x.origen === 'transferencia' ? 'Pedido por transferencia: cuando llegue este valor exacto de Bancolombia se cobra e imprime solo.' : 'El cliente escanea el QR de la TV y paga este valor exacto.'}</span>${x.parcial && x.pedidoTotal ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,212,121,.15);color:#ffd479;font-weight:700;">Resta ${formatMoney(Number(x.pedidoTotal) - Number(x.total))} por pagar en efectivo u otro método</div>` : ''}</div><div style="display:flex;gap:8px;">${btn('cqYaPagoBtn', '✓ Ya pagó', '#2e7d32')}${btn('cqCancelarBtn', 'Cancelar', '#c62828')}</div>`;
+        c.innerHTML = `<div style="font-weight:800;">📲 Esperando pago · ${reloj}</div><div style="margin:4px 0 10px;">${formatMoney(x.total)}${quien}<br><span style="opacity:.75;font-size:12px;">${x.origen === 'transferencia' ? 'Pedido por transferencia: cuando llegue este valor exacto de Bancolombia se cobra e imprime solo.' : 'El cliente escanea el QR de la TV y paga este valor exacto.'}</span>${x.parcial && x.pedidoTotal ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,212,121,.15);color:#F2C500;font-weight:700;">Resta ${formatMoney(Number(x.pedidoTotal) - Number(x.total))} por pagar en efectivo u otro método</div>` : ''}</div><div style="display:flex;gap:8px;">${btn('cqYaPagoBtn', '✓ Ya pagó', '#2e7d32')}${btn('cqCancelarBtn', 'Cancelar', '#c62828')}</div>`;
         document.getElementById('cqYaPagoBtn')?.addEventListener('click', _cqConfirmarManual);
         document.getElementById('cqCancelarBtn')?.addEventListener('click', () => _cqCancelar('cancelado'));
     }
@@ -46110,7 +46110,7 @@ function _cqPedirMonto(total, cliente, titulo = '📲 Cobrar con QR') {
             <div style="text-align:center;opacity:.7;margin:12px 0 8px;">o cobrar otro monto (el cliente paga solo una parte)</div>
             <div style="display:flex;gap:8px;">
                 <input type="text" id="cqmOtro" inputmode="numeric" autocomplete="off" placeholder="Monto" style="flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:18px;font-weight:700;padding:11px 12px;">
-                <button type="button" id="cqmOtroBtn" style="${boton}background:#ff7a1a;">Cobrar</button>
+                <button type="button" id="cqmOtroBtn" style="${boton}background:#FE6B00;">Cobrar</button>
             </div>
             <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" id="cqmMitad" style="${boton}flex:1;background:rgba(255,255,255,.14);font-size:14px;padding:9px;">Mitad · ${fmt(Math.round(total / 2))}</button></div>
             <div id="cqmError" style="color:#ff9c9c;min-height:20px;margin-top:8px;font-size:13px;"></div>
@@ -46245,7 +46245,7 @@ async function _tfImagenBlob(urlQr, c) {
     g.fillStyle = fondo; g.fillRect(0, 0, W, H);
     const brillo = g.createRadialGradient(W / 2, 120, 20, W / 2, 120, 700); brillo.addColorStop(0, 'rgba(255,122,26,0.28)'); brillo.addColorStop(1, 'rgba(255,122,26,0)');
     g.fillStyle = brillo; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#ff7a1a'; g.fillRect(0, 0, W, 14); g.fillRect(0, H - 14, W, 14);
+    g.fillStyle = '#FE6B00'; g.fillRect(0, 0, W, 14); g.fillRect(0, H - 14, W, 14);
     g.textAlign = 'center';
     if (logo) { const lw = 460, lh = lw * (logo.height / logo.width); g.drawImage(logo, (W - lw) / 2, 52, lw, lh); }
     g.fillStyle = '#ffd6aa'; g.font = `600 40px ${FUENTE}`; g.fillText('Paga tu pedido desde la app de tu banco', W / 2, 262);
@@ -46254,7 +46254,7 @@ async function _tfImagenBlob(urlQr, c) {
     g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
     g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(cx, cy, cw, ch, 36); g.fill();
     g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
-    g.strokeStyle = '#ff7a1a'; g.lineWidth = 8; g.beginPath(); g.roundRect(cx, cy, cw, ch, 36); g.stroke();
+    g.strokeStyle = '#FE6B00'; g.lineWidth = 8; g.beginPath(); g.roundRect(cx, cy, cw, ch, 36); g.stroke();
     g.imageSmoothingEnabled = false; g.drawImage(qr, cx + 45, cy + 45, cw - 90, ch - 90);
     g.imageSmoothingEnabled = true;
     g.fillStyle = '#ff9a3d'; g.font = `800 130px ${FUENTE}`; g.fillText(formatMoney(c.total), W / 2, 1105);
@@ -46340,7 +46340,7 @@ function _tfPintar() {
         const c = it.datos, min = Math.max(0, Math.floor((Date.now() - (c.creadoMs || Date.now())) / 60000));
         const quien = `${escapeHtml(c.codigo ? '#' + c.codigo : '')}${c.cliente ? ' · ' + escapeHtml(c.cliente) : ''}`;
         if (c.estado === 'pagado') return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b style="color:#7ee2a8">✅ Pago recibido${c.pagador ? ' de ' + escapeHtml(c.pagador) : ''}</b><br>${quien} · ${formatMoney(c.total)} · registrando el cobro…</div>`;
-        return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><div><b>${quien}</b> · ${formatMoney(c.total)}${c.parcial ? ` <small style="opacity:.8">(parte de ${formatMoney(c.pedidoTotal)})</small>` : ''}</div>${c.parcial ? `<div style="color:#ffd479;font-weight:700;font-size:12px;margin-top:2px">Resta ${formatMoney(Number(c.pedidoTotal) - Number(c.total))} en efectivo u otro método</div>` : ''}<div style="opacity:.7;font-size:12px;margin:2px 0 6px">hace ${min} min</div><div style="display:flex;gap:6px"><button type="button" data-tf="datos" data-id="${it.id}" style="${BT}flex:1;background:#1565c0">QR / llave</button><button type="button" data-tf="img" data-id="${it.id}" title="Copiar imagen del QR" style="${BT}background:#6a1b9a">🖼️ Copiar</button><button type="button" data-tf="ya" data-id="${it.id}" style="${BT}flex:1;background:#2e7d32">✓ Ya pagó</button><button type="button" data-tf="x" data-id="${it.id}" style="${BT}background:#c62828">✕</button></div></div>`;
+        return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><div><b>${quien}</b> · ${formatMoney(c.total)}${c.parcial ? ` <small style="opacity:.8">(parte de ${formatMoney(c.pedidoTotal)})</small>` : ''}</div>${c.parcial ? `<div style="color:#F2C500;font-weight:700;font-size:12px;margin-top:2px">Resta ${formatMoney(Number(c.pedidoTotal) - Number(c.total))} en efectivo u otro método</div>` : ''}<div style="opacity:.7;font-size:12px;margin:2px 0 6px">hace ${min} min</div><div style="display:flex;gap:6px"><button type="button" data-tf="datos" data-id="${it.id}" style="${BT}flex:1;background:#1565c0">QR / llave</button><button type="button" data-tf="img" data-id="${it.id}" title="Copiar imagen del QR" style="${BT}background:#6a1b9a">🖼️ Copiar</button><button type="button" data-tf="ya" data-id="${it.id}" style="${BT}flex:1;background:#2e7d32">✓ Ya pagó</button><button type="button" data-tf="x" data-id="${it.id}" style="${BT}background:#c62828">✕</button></div></div>`;
     }).join('');
     if (html !== st.html) { st.html = html; p.innerHTML = html; } // no se repinta si nada cambió: evita que un clic se pierda
     p.hidden = false;
@@ -46705,11 +46705,11 @@ async function _bancoConciliar() {
         const lista = (titulo, color, items, fila) => items.length ? `<div style="margin-top:10px;"><div style="font-weight:800;color:${color};">${titulo} (${items.length})</div>${items.map((x) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid rgba(128,128,128,.2);"><span>${fila(x)}</span><strong style="white-space:nowrap;">${$(x.monto)}</strong></div>`).join('')}</div>` : '';
         const cab = r.cuadra
             ? `<div style="font-weight:800;color:#7ee2a8;">✅ Cuadra: ${r.emparejados.length} pago${r.emparejados.length === 1 ? '' : 's'} del banco, todos con su pedido · ${$(r.totales.emparejados.monto)}</div>`
-            : `<div style="font-weight:800;color:#ffd479;">⚠️ Hay diferencias · banco ${$(r.totales.banco.monto)} (${r.totales.banco.pagos}) vs POS ${$(r.totales.pos.monto)} (${r.totales.pos.pagos}) · diferencia ${$(r.totales.diferencia)}</div>`;
+            : `<div style="font-weight:800;color:#F2C500;">⚠️ Hay diferencias · banco ${$(r.totales.banco.monto)} (${r.totales.banco.pagos}) vs POS ${$(r.totales.pos.monto)} (${r.totales.pos.pagos}) · diferencia ${$(r.totales.diferencia)}</div>`;
         out.innerHTML = cab
             + lista('💸 Entró plata al banco SIN pedido', '#ff9c9c', r.banco_sin_pedido, (x) => `${hora(x.ms)} · ${escapeHtml(x.nombre || 'sin nombre')}`)
             + lista('🧾 Pedido cobrado como Bancolombia SIN pago del banco', '#ff9c9c', r.pos_sin_banco, (x) => `${hora(x.ms)} · ${escapeHtml(x.cliente || 'sin cliente')} · pedido ${escapeHtml(String(x.pedidoId).slice(0, 8))}`)
-            + lista('🔎 Por revisar (parte Bancolombia de un pago dividido: no se sabe si fue transferencia o tarjeta)', '#ffd479', r.pos_por_revisar, (x) => `${hora(x.ms)} · ${escapeHtml(x.cliente || 'sin cliente')}`)
+            + lista('🔎 Por revisar (parte Bancolombia de un pago dividido: no se sabe si fue transferencia o tarjeta)', '#F2C500', r.pos_por_revisar, (x) => `${hora(x.ms)} · ${escapeHtml(x.cliente || 'sin cliente')}`)
             + (tarjeta ? `<div style="margin-top:10px;opacity:.75;font-size:0.82rem;">ℹ️ ${tarjeta} cobro${tarjeta === 1 ? '' : 's'} con tarjeta de Bancolombia (${$(tarjetaMonto)}): no generan correo de pago, por eso no se concilian.</div>` : '');
     } catch (e) {
         out.textContent = `No se pudo conciliar: ${(e && e.message) || e}`;

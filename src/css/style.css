@@ -40,28 +40,28 @@
        Ver [[project_auditoria_6_especialistas]]. */
     --brand-orange: #FE6B00;
     --brand-orange-dark: #FE6B00;
-    --brand-orange-light: #ff9944;
+    --brand-orange-light: #FE6B00;
     --brand-orange-rgb: 254, 107, 0;
     /* Fase 2d (2026-08-24): companion rgb de --brand-orange-dark -- ya existía el hex pero faltaba
        su variante rgb para las 5 rgba(255, 90, 0, X) sueltas que quedaban escritas a mano, mismo
        criterio de siempre (coincidencia EXACTA, cero cambio visual). */
-    --brand-orange-dark-rgb: 255, 90, 0;
+    --brand-orange-dark-rgb: 254, 107, 0;
     /* Fase 1b: rgba(255,96,0,*) es, con diferencia, el valor de naranja MAS repetido de todo el
        archivo (48 apariciones, 17 alfas distintos) -- su propia familia bien establecida para
        glows/pulsos/sombras, un triplete RGB distinto al solido --brand-orange-rgb (96 vs 122 en
        el canal verde). Mismo criterio que la fase 1: coincidencia EXACTA, cero cambio visual. */
-    --brand-orange-glow-rgb: 255, 96, 0;
+    --brand-orange-glow-rgb: 254, 107, 0;
     /* Fase 1c: mismos 3 valores, mismo criterio -- consistentemente usados con un rol propio
        (no son variantes accidentales de --brand-orange), coincidencia EXACTA solamente. */
-    --brand-orange-red: #ff5200;       /* 14x: gradiente/acento "urgente" (título de sección, etc.) */
-    --brand-orange-red-dark: #ff2800;  /* 6x: stop oscuro mas comun de --brand-orange-red */
+    --brand-orange-red: #FE6B00;       /* 14x: gradiente/acento "urgente" (título de sección, etc.) */
+    --brand-orange-red-dark: #FE6B00;  /* 6x: stop oscuro mas comun de --brand-orange-red */
     --price-orange: #FE6B00;           /* 9x: color de precios/descuentos en texto */
     --brand-orange-alt: #FE6B00;       /* 7x: bordes/scrollbar/highlight -- venía en mayúscula y
                                            minúscula mezcladas (#FE6B00/#FE6B00), ya normalizado */
     /* Fase 1d: mismo criterio, dos clusters mas con rol propio y bien definido. */
-    --brand-orange-select: #f97316;      /* 5x: estado seleccionado/activo (paso de registro,
+    --brand-orange-select: #FE6B00;      /* 5x: estado seleccionado/activo (paso de registro,
                                              tarjeta de dirección elegida, check de confirmación) */
-    --brand-orange-select-rgb: 249, 115, 22;
+    --brand-orange-select-rgb: 254, 107, 0;
     --brand-orange-accent: #FE6B00;      /* 4x: acento (radio, gradiente, texto) -- valor propio,
                                              visualmente muy cercano a --brand-orange pero no
                                              idéntico, no se fusiona por el mismo criterio */
@@ -1635,7 +1635,7 @@ body.is-offline #menuScreen {
 }
 
 .info-text p a {
-    color: #8a3f00;
+    color: #1B120B;
     font-weight: 700;
     text-decoration: underline;
 }
@@ -2622,7 +2622,7 @@ body.has-guest-register-banner #ayudaScreen {
     border: 1px solid rgba(90, 58, 27, 0.14);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.94);
-    color: #8a3f00;
+    color: #1B120B;
     cursor: pointer;
 }
 
@@ -3575,7 +3575,7 @@ body.has-consent-doc-open .guest-register-banner {
 
 .support-check a,
 .footer a {
-    color: #8a3f00;
+    color: #1B120B;
     font-weight: 700;
     text-decoration: underline;
 }
@@ -4342,7 +4342,7 @@ body.has-consent-doc-open .guest-register-banner {
 .cie-save-btn {
     width: 100%;
     padding: 14px;
-    background: linear-gradient(135deg, var(--brand-orange-red), #e83000);
+    background: linear-gradient(135deg, var(--brand-orange-red), #FE6B00);
     border: none;
     border-radius: 14px;
     color: #fff;
@@ -5404,7 +5404,7 @@ body.has-consent-doc-open .guest-register-banner {
 }
 
 .promo-reg-btn--register {
-    background: linear-gradient(135deg, var(--brand-orange-red), #e83000);
+    background: linear-gradient(135deg, var(--brand-orange-red), #FE6B00);
     color: #ffffff;
     box-shadow: 0 8px 26px rgba(220, 55, 0, 0.58), 0 3px 8px rgba(180, 10, 0, 0.35);
 }
@@ -8440,7 +8440,7 @@ a,
 }
 #closedHoursBanner strong {
     font-weight: 700;
-    color: #8a3f00;
+    color: #1B120B;
 }
 #closedHoursBanner.is-visible {
     display: block;
@@ -8807,7 +8807,7 @@ a,
     height: 18px;
     padding: 0 4px;
     border-radius: 999px;
-    background: linear-gradient(135deg, var(--brand-orange-red), #e83000);
+    background: linear-gradient(135deg, var(--brand-orange-red), #FE6B00);
     color: #fff;
     font-family: 'Roboto', sans-serif;
     font-size: 0.68rem;
@@ -9670,4 +9670,17 @@ body::after, body.bg-loaded::after, #bg-layer, body.bg-loaded #bg-layer {
     --roal-amarillo: #F2C500;
     --roal-blanco: #FFFFFF;
     --roal-filtro-negro: rgba(0, 0, 0, 0.16);
+}
+
+/* Chip de categoría activo: marrón oficial con texto blanco (sobre el fondo naranja un chip naranja no se vería) */
+.catalog-chip.is-active {
+    background: var(--roal-marron) !important;
+    border-color: #fff !important;
+    color: #fff !important;
+    box-shadow: none !important;
+}
+
+/* Franja de título de sección: marrón oficial (antes negro 35 % que daba un café distinto) */
+.combos-section-title {
+    background: var(--roal-marron) !important;
 }
