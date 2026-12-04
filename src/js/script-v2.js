@@ -695,7 +695,7 @@ function showWelcomeGreeting(profile) {
         left: 50%;
         transform: translateX(-50%) translateY(-130%);
         z-index: 999999;
-        background: linear-gradient(135deg, #FE6B00, #ff5a00);
+        background: linear-gradient(135deg, #FE6B00, #FE6B00);
         color: #fff7ef;
         padding: 13px 24px;
         border-radius: 40px;
@@ -4277,7 +4277,7 @@ function openCustomerAuthModal() {
                             <span class="cp-menu-icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
                             </span>
-                            <span class="cp-menu-label">Tratamiento de datos${!hasConsent ? ' <span style="color:#f59e0b;font-size:0.72rem;font-weight:700;">● Pendiente</span>' : ''}</span>
+                            <span class="cp-menu-label">Tratamiento de datos${!hasConsent ? ' <span style="color:#F2C500;font-size:0.72rem;font-weight:700;">● Pendiente</span>' : ''}</span>
                             ${_chevron}
                         </button>
                         <button type="button" class="cp-menu-item" id="customerGoogleLinkButton">
@@ -7764,7 +7764,7 @@ function createOrderCommentField() {
 
     const title = document.createElement('span');
     title.textContent = 'Comentario para tu pedido';
-    title.style.color = '#5a3a1b';
+    title.style.color = '#1B120B';
     title.style.fontFamily = 'Oswald, sans-serif';
     title.style.fontSize = '0.98rem';
 
@@ -7776,7 +7776,7 @@ function createOrderCommentField() {
     textarea.style.borderRadius = '12px';
     textarea.style.border = '1px solid rgba(140, 90, 44, 0.24)';
     textarea.style.background = '#fffdfa';
-    textarea.style.color = '#4f311d';
+    textarea.style.color = '#1B120B';
     textarea.style.fontSize = '0.96rem';
     textarea.style.fontFamily = 'Roboto, sans-serif';
     textarea.style.resize = 'vertical';
@@ -7836,7 +7836,7 @@ function openImageOptionModal(productName, categoryName, buttonId, extraOptions 
     closeButton.style.border = 'none';
     closeButton.style.borderRadius = '999px';
     closeButton.style.background = 'rgba(90, 58, 27, 0.14)';
-    closeButton.style.color = '#5a3a1b';
+    closeButton.style.color = '#1B120B';
     closeButton.style.fontSize = '1.7rem';
     closeButton.style.cursor = 'pointer';
     closeButton.addEventListener('click', closeComboChoiceModal);
@@ -7849,14 +7849,14 @@ function openImageOptionModal(productName, categoryName, buttonId, extraOptions 
     title.style.fontSize = '1.85rem';
     title.style.lineHeight = '1';
     title.style.textTransform = 'uppercase';
-    title.style.color = '#5a3a1b';
+    title.style.color = '#1B120B';
 
     const description = document.createElement('p');
     description.textContent = modalConfig.description || 'Selecciona la opcion que quieres agregar a tu carrito.';
     description.style.margin = '0';
     description.style.textAlign = 'center';
     description.style.lineHeight = '1.45';
-    description.style.color = '#4f311d';
+    description.style.color = '#1B120B';
 
     const optionButtons = document.createElement('div');
     optionButtons.style.display = 'grid';
@@ -7874,7 +7874,7 @@ function openImageOptionModal(productName, categoryName, buttonId, extraOptions 
         button.style.borderRadius = '12px';
         button.style.border = '1px solid rgba(140, 90, 44, 0.24)';
         button.style.background = 'rgba(255, 247, 235, 0.92)';
-        button.style.color = '#5a3a1b';
+        button.style.color = '#1B120B';
         button.style.fontFamily = 'Oswald, sans-serif';
         button.style.fontSize = '0.95rem';
         button.style.lineHeight = '1.2';
@@ -7949,7 +7949,7 @@ function openProductCommentModal(productName, categoryName, buttonId, extraOptio
     closeButton.style.border = 'none';
     closeButton.style.borderRadius = '999px';
     closeButton.style.background = 'rgba(90, 58, 27, 0.14)';
-    closeButton.style.color = '#5a3a1b';
+    closeButton.style.color = '#1B120B';
     closeButton.style.fontSize = '1.7rem';
     closeButton.style.cursor = 'pointer';
     closeButton.addEventListener('click', closeComboChoiceModal);
@@ -7962,7 +7962,7 @@ function openProductCommentModal(productName, categoryName, buttonId, extraOptio
     title.style.fontSize = '1.85rem';
     title.style.lineHeight = '1';
     title.style.textTransform = 'uppercase';
-    title.style.color = '#5a3a1b';
+    title.style.color = '#1B120B';
 
     const category = document.createElement('p');
     category.textContent = categoryName;
@@ -7979,7 +7979,7 @@ function openProductCommentModal(productName, categoryName, buttonId, extraOptio
     description.style.margin = '0';
     description.style.textAlign = 'center';
     description.style.lineHeight = '1.45';
-    description.style.color = '#4f311d';
+    description.style.color = '#1B120B';
 
     const commentField = createOrderCommentField();
 
@@ -7989,7 +7989,7 @@ function openProductCommentModal(productName, categoryName, buttonId, extraOptio
     confirmButton.style.minHeight = '52px';
     confirmButton.style.borderRadius = '14px';
     confirmButton.style.border = 'none';
-    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #ff5a00)';
+    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #FE6B00)';
     confirmButton.style.color = '#fff7ef';
     confirmButton.style.fontFamily = 'Oswald, sans-serif';
     confirmButton.style.fontSize = '1.02rem';
@@ -8155,7 +8155,7 @@ function openBebidasYAdicionalesOptionsModal(productName, categoryName, buttonId
     closeButton.style.border = 'none';
     closeButton.style.borderRadius = '999px';
     closeButton.style.background = 'rgba(90, 58, 27, 0.14)';
-    closeButton.style.color = '#5a3a1b';
+    closeButton.style.color = '#1B120B';
     closeButton.style.fontSize = '1.7rem';
     closeButton.style.cursor = 'pointer';
     closeButton.addEventListener('click', closeComboChoiceModal);
@@ -8168,14 +8168,14 @@ function openBebidasYAdicionalesOptionsModal(productName, categoryName, buttonId
     title.style.fontSize = '1.85rem';
     title.style.lineHeight = '1';
     title.style.textTransform = 'uppercase';
-    title.style.color = '#5a3a1b';
+    title.style.color = '#1B120B';
 
     const description = document.createElement('p');
     description.textContent = 'Selecciona la opcion que quieres agregar a tu carrito.';
     description.style.margin = '0';
     description.style.textAlign = 'center';
     description.style.lineHeight = '1.45';
-    description.style.color = '#4f311d';
+    description.style.color = '#1B120B';
 
     const optionButtons = document.createElement('div');
     optionButtons.style.display = 'grid';
@@ -8203,7 +8203,7 @@ function openBebidasYAdicionalesOptionsModal(productName, categoryName, buttonId
         button.style.borderRadius = '12px';
         button.style.border = '1px solid rgba(140, 90, 44, 0.24)';
         button.style.background = 'rgba(255, 247, 235, 0.92)';
-        button.style.color = '#5a3a1b';
+        button.style.color = '#1B120B';
         button.style.fontFamily = 'Oswald, sans-serif';
         button.style.fontSize = '0.95rem';
         button.style.lineHeight = '1.2';
@@ -8313,7 +8313,7 @@ function openEntradasOptionsModal(productName, categoryName, buttonId, extraOpti
     closeButton.style.border = 'none';
     closeButton.style.borderRadius = '999px';
     closeButton.style.background = 'rgba(90, 58, 27, 0.14)';
-    closeButton.style.color = '#5a3a1b';
+    closeButton.style.color = '#1B120B';
     closeButton.style.fontSize = '1.7rem';
     closeButton.style.cursor = 'pointer';
     closeButton.addEventListener('click', closeComboChoiceModal);
@@ -8326,14 +8326,14 @@ function openEntradasOptionsModal(productName, categoryName, buttonId, extraOpti
     title.style.fontSize = '1.85rem';
     title.style.lineHeight = '1';
     title.style.textTransform = 'uppercase';
-    title.style.color = '#5a3a1b';
+    title.style.color = '#1B120B';
 
     const description = document.createElement('p');
     description.textContent = 'Selecciona la opcion que quieres agregar a tu carrito.';
     description.style.margin = '0';
     description.style.textAlign = 'center';
     description.style.lineHeight = '1.45';
-    description.style.color = '#4f311d';
+    description.style.color = '#1B120B';
 
     const optionButtons = document.createElement('div');
     optionButtons.style.display = 'grid';
@@ -8351,7 +8351,7 @@ function openEntradasOptionsModal(productName, categoryName, buttonId, extraOpti
         button.style.borderRadius = '12px';
         button.style.border = '1px solid rgba(140, 90, 44, 0.24)';
         button.style.background = 'rgba(255, 247, 235, 0.92)';
-        button.style.color = '#5a3a1b';
+        button.style.color = '#1B120B';
         button.style.fontFamily = 'Oswald, sans-serif';
         button.style.fontSize = '0.95rem';
         button.style.lineHeight = '1.2';
@@ -8425,7 +8425,7 @@ function openCombosMixtosModal(productName, categoryName, buttonId, extraOptions
     closeButton.style.border = 'none';
     closeButton.style.borderRadius = '999px';
     closeButton.style.background = 'rgba(90, 58, 27, 0.14)';
-    closeButton.style.color = '#5a3a1b';
+    closeButton.style.color = '#1B120B';
     closeButton.style.fontSize = '1.7rem';
     closeButton.style.cursor = 'pointer';
     closeButton.addEventListener('click', closeComboChoiceModal);
@@ -8438,7 +8438,7 @@ function openCombosMixtosModal(productName, categoryName, buttonId, extraOptions
     title.style.fontSize = '1.85rem';
     title.style.lineHeight = '1';
     title.style.textTransform = 'uppercase';
-    title.style.color = '#5a3a1b';
+    title.style.color = '#1B120B';
 
     const category = document.createElement('p');
     category.textContent = categoryName;
@@ -8455,7 +8455,7 @@ function openCombosMixtosModal(productName, categoryName, buttonId, extraOptions
     description.style.margin = '0';
     description.style.textAlign = 'center';
     description.style.lineHeight = '1.45';
-    description.style.color = '#4f311d';
+    description.style.color = '#1B120B';
 
     const drinkSelect = document.createElement('select');
     drinkSelect.style.minHeight = '48px';
@@ -8463,7 +8463,7 @@ function openCombosMixtosModal(productName, categoryName, buttonId, extraOptions
     drinkSelect.style.borderRadius = '12px';
     drinkSelect.style.border = '1px solid rgba(140, 90, 44, 0.24)';
     drinkSelect.style.background = '#fffdfa';
-    drinkSelect.style.color = '#4f311d';
+    drinkSelect.style.color = '#1B120B';
     drinkSelect.style.fontSize = '0.98rem';
 
     const placeholder = document.createElement('option');
@@ -8487,7 +8487,7 @@ function openCombosMixtosModal(productName, categoryName, buttonId, extraOptions
     confirmButton.style.minHeight = '52px';
     confirmButton.style.borderRadius = '14px';
     confirmButton.style.border = 'none';
-    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #ff5a00)';
+    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #FE6B00)';
     confirmButton.style.color = '#fff7ef';
     confirmButton.style.fontFamily = 'Oswald, sans-serif';
     confirmButton.style.fontSize = '1.02rem';
@@ -8577,7 +8577,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
     closeButton.style.border = 'none';
     closeButton.style.borderRadius = '999px';
     closeButton.style.background = 'rgba(90, 58, 27, 0.14)';
-    closeButton.style.color = '#5a3a1b';
+    closeButton.style.color = '#1B120B';
     closeButton.style.fontSize = '1.7rem';
     closeButton.style.cursor = 'pointer';
     closeButton.addEventListener('click', closeComboChoiceModal);
@@ -8590,7 +8590,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
     title.style.fontSize = '1.85rem';
     title.style.lineHeight = '1';
     title.style.textTransform = 'uppercase';
-    title.style.color = '#5a3a1b';
+    title.style.color = '#1B120B';
 
     const category = document.createElement('p');
     category.textContent = categoryName;
@@ -8607,12 +8607,12 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
     topNote.style.margin = '0';
     topNote.style.textAlign = 'center';
     topNote.style.lineHeight = '1.45';
-    topNote.style.color = '#4f311d';
+    topNote.style.color = '#1B120B';
     topNote.style.fontWeight = '700';
 
     const peopleLabel = document.createElement('label');
     peopleLabel.textContent = 'Para cuantas personas';
-    peopleLabel.style.color = '#5a3a1b';
+    peopleLabel.style.color = '#1B120B';
     peopleLabel.style.fontFamily = 'Oswald, sans-serif';
     peopleLabel.style.fontSize = '1rem';
 
@@ -8628,8 +8628,8 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
         selectedPeopleCount = Number(nextCount || 0);
         peopleButtons.forEach(({ count, button }) => {
             const isActive = count === selectedPeopleCount;
-            button.style.background = isActive ? 'linear-gradient(135deg, #FE6B00, #ff5a00)' : 'rgba(255, 247, 235, 0.92)';
-            button.style.color = isActive ? '#fff7ef' : '#5a3a1b';
+            button.style.background = isActive ? 'linear-gradient(135deg, #FE6B00, #FE6B00)' : 'rgba(255, 247, 235, 0.92)';
+            button.style.color = isActive ? '#fff7ef' : '#1B120B';
             button.style.borderColor = isActive ? 'transparent' : 'rgba(140, 90, 44, 0.24)';
             button.style.boxShadow = isActive ? '0 12px 28px rgba(200, 75, 0, 0.18)' : 'none';
         });
@@ -8654,7 +8654,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
         button.style.borderRadius = '12px';
         button.style.border = '1px solid rgba(140, 90, 44, 0.24)';
         button.style.background = 'rgba(255, 247, 235, 0.92)';
-        button.style.color = '#5a3a1b';
+        button.style.color = '#1B120B';
         button.style.fontFamily = 'Oswald, sans-serif';
         button.style.fontSize = '0.95rem';
         button.style.lineHeight = '1.2';
@@ -8678,7 +8678,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
 
     const drinksTitle = document.createElement('p');
     drinksTitle.style.margin = '0';
-    drinksTitle.style.color = '#5a3a1b';
+    drinksTitle.style.color = '#1B120B';
     drinksTitle.style.fontFamily = 'Oswald, sans-serif';
     drinksTitle.style.fontSize = '0.98rem';
 
@@ -8696,7 +8696,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
     confirmButton.style.minHeight = '52px';
     confirmButton.style.borderRadius = '14px';
     confirmButton.style.border = 'none';
-    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #ff5a00)';
+    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #FE6B00)';
     confirmButton.style.color = '#fff7ef';
     confirmButton.style.fontFamily = 'Oswald, sans-serif';
     confirmButton.style.fontSize = '1.02rem';
@@ -8731,7 +8731,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
             select.style.borderRadius = '12px';
             select.style.border = '1px solid rgba(140, 90, 44, 0.24)';
             select.style.background = '#fffdfa';
-            select.style.color = '#4f311d';
+            select.style.color = '#1B120B';
             select.style.fontSize = '0.98rem';
 
             const placeholder = document.createElement('option');
@@ -11802,7 +11802,7 @@ function _playRedeemEffect(btn) {
     setTimeout(() => stamp.remove(), 1200);
 
     // Partículas
-    const colors = ['#ff8c00', '#ffb830', '#ff5500', '#fff700', '#ffffff', '#22c55e', '#ff3d3d'];
+    const colors = ['#FE6B00', '#ffb830', '#ff5500', '#fff700', '#ffffff', '#22c55e', '#ff3d3d'];
     const count  = 16;
     for (let i = 0; i < count; i++) {
         const angle  = (360 / count) * i + Math.random() * 15;
@@ -11993,7 +11993,7 @@ function openImageLightbox(src, alt, extra) {
     if (extra?.price) {
         priceEl = document.createElement('p');
         priceEl.textContent = extra.price;
-        priceEl.style.cssText = 'color:#ff8c3c;font-family:Oswald,sans-serif;font-size:1.15rem;' +
+        priceEl.style.cssText = 'color:#FE6B00;font-family:Oswald,sans-serif;font-size:1.15rem;' +
             'font-weight:700;margin-top:10px;text-align:center;pointer-events:none;';
     }
     if (typeof extra?.onAdd === 'function') {
@@ -13682,7 +13682,7 @@ function openPublicBebidaModal(productName, categoryName, buttonId, bebidaConfig
 
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
-    confirmBtn.style.cssText = 'width:100%;padding:13px;border-radius:12px;border:none;background:var(--accent,#e76f00);color:#fff;font-weight:700;font-size:0.95rem;cursor:pointer;transition:opacity .15s;';
+    confirmBtn.style.cssText = 'width:100%;padding:13px;border-radius:12px;border:none;background:var(--accent,#FE6B00);color:#fff;font-weight:700;font-size:0.95rem;cursor:pointer;transition:opacity .15s;';
     confirmBtn.disabled = true;
     confirmBtn.style.opacity = '0.45';
     confirmBtn.textContent = cant > 1 ? `Selecciona sabores (0/${cant})` : 'Selecciona el sabor';
@@ -13717,7 +13717,7 @@ function openPublicBebidaModal(productName, categoryName, buttonId, bebidaConfig
                 selectedSabores[slotIdx] = s;
                 slotBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.07)'; b.style.borderColor = 'rgba(255,255,255,0.14)'; });
                 sb.style.background = 'rgba(231,111,0,0.28)';
-                sb.style.borderColor = 'var(--accent,#e76f00)';
+                sb.style.borderColor = 'var(--accent,#FE6B00)';
                 refreshConfirm();
             });
             slotBtns.push(sb);
