@@ -81,7 +81,7 @@ const defaultButtons = [
         actionType: 'menu-modal',
         link: '',
         buttonType: 'neon',
-        color: '#ff6000',
+        color: '#FE6B00',
         size: 'xl',
         soundEnabled: true,
         volume: 0.1,
@@ -4057,7 +4057,7 @@ function normalizeButton(raw) {
         actionType: raw.actionType === 'menu-modal' ? 'menu-modal' : 'external',
         link: String(raw.link || '').trim(),
         buttonType: ['neon', 'solid', 'glass', 'minimal'].includes(raw.buttonType) ? raw.buttonType : 'neon',
-        color: String(raw.color || '#ff6000'),
+        color: String(raw.color || '#FE6B00'),
         size: ['sm', 'md', 'lg', 'xl'].includes(raw.size) ? raw.size : 'md',
         soundEnabled: raw.soundEnabled !== false,
         volume: Number.isFinite(Number(raw.volume)) ? Math.max(0, Math.min(1, Number(raw.volume))) : 0.1,
@@ -6143,7 +6143,7 @@ function _posFbRespuestaReact(envioId) {
         <div style="margin:8px 0"><b style="color:#34d399">Pidió: ${escapeHtml(fh(ped.ts))}</b> · ${escapeHtml(_fidDurTxt(ped.ts - enviadoMs))} después</div>
         <div>🍔 ${escapeHtml(nombres || 'sin detalle')} · <b>${escapeHtml(formatMoney(ped.total))}</b></div>
         <div style="margin-top:6px;font-size:13px">${mismo === true ? '🎯 Pidió lo mismo de siempre' : (mismo === false ? '🔀 Pidió otra cosa' : '')}${regalo ? ' · 🎁 usó el regalo' : ''}${cupon && cupon.estado === 'canjeado' ? ' · 🎟️ canjeó el cupón' : ''}</div>
-        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" data-msg style="${B}border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff">👁 Ver mensaje enviado</button><button type="button" data-met style="${B}border:0;background:#ff6a00;color:#fff">📈 Ir a Métricas</button></div></div>`;
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" data-msg style="${B}border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff">👁 Ver mensaje enviado</button><button type="button" data-met style="${B}border:0;background:#FE6B00;color:#fff">📈 Ir a Métricas</button></div></div>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', (ev) => {
         if (ev.target === ov || ev.target.closest('[data-x]')) { ov.remove(); return; }
@@ -25317,7 +25317,7 @@ const HISTORIA_CD = Object.freeze({
     LIMITE_ABAJO: 1650,
     STICKER: Object.freeze({ x: 240, y: 1650, w: 600, h: 150 }),
     CREMA: '#F5EBDD',
-    NARANJA: '#FF6B00',
+    NARANJA: '#FE6B00',
     DISPLAY: "'Anton', 'Bebas Neue', 'Oswald', Impact, sans-serif",
     TEXTO: "'Montserrat', 'Plus Jakarta Sans', 'Roboto', Arial, sans-serif"
 });
@@ -30874,7 +30874,7 @@ if (buttonConfigForm) {
             actionType: String(formData.get('buttonActionType') || 'external').trim(),
             link: String(formData.get('buttonLink') || '').trim(),
             buttonType: String(formData.get('buttonType') || 'neon').trim(),
-            color: String(formData.get('buttonColor') || '#ff6000').trim(),
+            color: String(formData.get('buttonColor') || '#FE6B00').trim(),
             size: String(formData.get('buttonSize') || 'md').trim(),
             soundEnabled: formData.get('buttonSoundEnabled') === 'on',
             volume: Number(formData.get('buttonVolume') || 0.1),
@@ -43943,7 +43943,7 @@ function _asistAcciones(msg, acciones) {
         const BTN = 'cursor:pointer;border:0;border-radius:10px;padding:10px 16px;min-height:40px;font:700 .9rem system-ui,sans-serif;touch-action:manipulation;';
         const conTransf = a.tipo === 'crear_pedido' && (a.resumen || {}).entrega !== 'mesa';
         card.innerHTML = `<span style="flex:1 1 100%;min-width:160px">${txt}</span>`
-            + `<button type="button" data-acc="ok" style="${BTN}background:#ff6a00;color:#fff">${btn}</button>`
+            + `<button type="button" data-acc="ok" style="${BTN}background:#FE6B00;color:#fff">${btn}</button>`
             + (conTransf ? `<button type="button" data-acc="transf" style="${BTN}background:#1565c0;color:#fff">🏦 Por transferencia</button>` : '')
             + (soloAbre ? '' : `<button type="button" data-acc="no" style="${BTN}background:rgba(255,255,255,.16);color:inherit">Descartar</button>`)
             + `<span data-acc="estado" role="status" style="flex:1 1 100%;font-weight:600"></span>`;
@@ -45239,7 +45239,7 @@ function _fodiFlotInit() {
         if (!abierto) { hola.textContent = n > 1 ? `📦 ${n} pedidos nuevos` : '📦 Pedido nuevo'; hola.classList.add('on'); clearTimeout(ocultaHola); ocultaHola = setTimeout(() => hola.classList.remove('on'), 6000); set('surprised', 1500, 'happy'); }
         if (log.querySelector('.ff-pedido-nuevo')) return;
         const b = document.createElement('button'); b.type = 'button'; b.className = 'ff-pedido-nuevo'; b.textContent = '📦 Ver qué pidió el pedido nuevo';
-        b.style.cssText = 'align-self:flex-start;cursor:pointer;border:0;border-radius:999px;padding:9px 14px;background:#ff6a00;color:#fff;font:700 .85rem system-ui,sans-serif;touch-action:manipulation';
+        b.style.cssText = 'align-self:flex-start;cursor:pointer;border:0;border-radius:999px;padding:9px 14px;background:#FE6B00;color:#fff;font:700 .85rem system-ui,sans-serif;touch-action:manipulation';
         b.addEventListener('click', () => { b.remove(); raiz.classList.add('abierto'); enviar('Entró un pedido nuevo. Revísalo y dime qué pidió el cliente, la entrega, la dirección, el domicilio y el pago, y si ves algo raro.'); });
         log.appendChild(b); log.scrollTop = log.scrollHeight;
     };

@@ -549,7 +549,7 @@ function wireFotoTicket() {
 
 const CANDADO_SVG = `<svg viewBox="0 0 92 110" aria-hidden="true">
     <path class="cp-arco" d="M26 52V36a20 20 0 0 1 40 0v16" fill="none" stroke="#F5EBDD" stroke-width="9" stroke-linecap="round"/>
-    <rect x="12" y="48" width="68" height="58" rx="12" fill="#FF6B00"/>
+    <rect x="12" y="48" width="68" height="58" rx="12" fill="#FE6B00"/>
     <circle cx="46" cy="72" r="7" fill="#141414"/><rect x="43" y="74" width="6" height="15" rx="3" fill="#141414"/>
 </svg>`;
 
@@ -1079,7 +1079,7 @@ async function downloadPng(r) {
     ctx.clip();
     ctx.fillStyle = '#F5EBDD';
     ctx.fillRect(X, top, TW, fin - top);
-    ctx.fillStyle = '#FF6B00';
+    ctx.fillStyle = '#FE6B00';
     ctx.fillRect(X, top, TW, 18);
     ctx.restore();
     ctx.fillStyle = '#141414';
@@ -1204,7 +1204,7 @@ async function generarHistoria(r) {
     ctx.save();
     ctx.translate(90, yYa - 190);
     ctx.rotate(-0.035);
-    ctx.fillStyle = '#FF6B00';
+    ctx.fillStyle = '#FE6B00';
     roundRect(ctx, 0, 0, 470, 82, 14);
     ctx.fill();
     ctx.fillStyle = '#141414';

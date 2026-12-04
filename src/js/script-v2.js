@@ -695,7 +695,7 @@ function showWelcomeGreeting(profile) {
         left: 50%;
         transform: translateX(-50%) translateY(-130%);
         z-index: 999999;
-        background: linear-gradient(135deg, #ff7a00, #ff5a00);
+        background: linear-gradient(135deg, #FE6B00, #ff5a00);
         color: #fff7ef;
         padding: 13px 24px;
         border-radius: 40px;
@@ -7989,7 +7989,7 @@ function openProductCommentModal(productName, categoryName, buttonId, extraOptio
     confirmButton.style.minHeight = '52px';
     confirmButton.style.borderRadius = '14px';
     confirmButton.style.border = 'none';
-    confirmButton.style.background = 'linear-gradient(135deg, #ff7a00, #ff5a00)';
+    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #ff5a00)';
     confirmButton.style.color = '#fff7ef';
     confirmButton.style.fontFamily = 'Oswald, sans-serif';
     confirmButton.style.fontSize = '1.02rem';
@@ -8487,7 +8487,7 @@ function openCombosMixtosModal(productName, categoryName, buttonId, extraOptions
     confirmButton.style.minHeight = '52px';
     confirmButton.style.borderRadius = '14px';
     confirmButton.style.border = 'none';
-    confirmButton.style.background = 'linear-gradient(135deg, #ff7a00, #ff5a00)';
+    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #ff5a00)';
     confirmButton.style.color = '#fff7ef';
     confirmButton.style.fontFamily = 'Oswald, sans-serif';
     confirmButton.style.fontSize = '1.02rem';
@@ -8628,7 +8628,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
         selectedPeopleCount = Number(nextCount || 0);
         peopleButtons.forEach(({ count, button }) => {
             const isActive = count === selectedPeopleCount;
-            button.style.background = isActive ? 'linear-gradient(135deg, #ff7a00, #ff5a00)' : 'rgba(255, 247, 235, 0.92)';
+            button.style.background = isActive ? 'linear-gradient(135deg, #FE6B00, #ff5a00)' : 'rgba(255, 247, 235, 0.92)';
             button.style.color = isActive ? '#fff7ef' : '#5a3a1b';
             button.style.borderColor = isActive ? 'transparent' : 'rgba(140, 90, 44, 0.24)';
             button.style.boxShadow = isActive ? '0 12px 28px rgba(200, 75, 0, 0.18)' : 'none';
@@ -8696,7 +8696,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
     confirmButton.style.minHeight = '52px';
     confirmButton.style.borderRadius = '14px';
     confirmButton.style.border = 'none';
-    confirmButton.style.background = 'linear-gradient(135deg, #ff7a00, #ff5a00)';
+    confirmButton.style.background = 'linear-gradient(135deg, #FE6B00, #ff5a00)';
     confirmButton.style.color = '#fff7ef';
     confirmButton.style.fontFamily = 'Oswald, sans-serif';
     confirmButton.style.fontSize = '1.02rem';
@@ -8920,7 +8920,7 @@ const DEFAULT_PUBLIC_BUTTONS = {
         actionType: 'menu-modal',
         link: '',
         buttonType: 'neon',
-        color: '#ff6000',
+        color: '#FE6B00',
         size: 'xl',
         soundEnabled: true,
         volume: 0.1,
@@ -9138,7 +9138,7 @@ function normalizeButtonConfig(raw, id) {
         actionType: raw.actionType === 'menu-modal' ? 'menu-modal' : 'external',
         link: String(raw.link || '').trim(),
         buttonType: ['neon', 'solid', 'glass', 'minimal'].includes(raw.buttonType) ? raw.buttonType : 'neon',
-        color: String(raw.color || '#ff6000').trim(),
+        color: String(raw.color || '#FE6B00').trim(),
         size: ['sm', 'md', 'lg', 'xl'].includes(raw.size) ? raw.size : 'md',
         soundEnabled: raw.soundEnabled !== false,
         volume: Number.isFinite(Number(raw.volume)) ? Math.max(0, Math.min(1, Number(raw.volume))) : 0.1,
@@ -9641,7 +9641,7 @@ function applyButtonStyles(button, cfg) {
     button.classList.add(`btn-type-${cfg.buttonType}`);
     button.classList.add(`btn-size-${cfg.size}`);
 
-    button.style.setProperty('--btn-custom-color', cfg.color || '#ff6000');
+    button.style.setProperty('--btn-custom-color', cfg.color || '#FE6B00');
     button.style.opacity = cfg.estado === 'paused' ? '0.45' : '1';
 
     const iconEl = button.querySelector('.button-icon');
@@ -13548,7 +13548,7 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
         const total = selectedSabores.length;
         const ready = !sabores.length || filled === total;
         confirmBtn.disabled = !ready;
-        confirmBtn.style.background = ready ? 'linear-gradient(135deg,#ff7a00,#e05000)' : 'rgba(200,100,20,0.35)';
+        confirmBtn.style.background = ready ? 'linear-gradient(135deg,#FE6B00,#e05000)' : 'rgba(200,100,20,0.35)';
         confirmBtn.style.color = ready ? '#fff7ef' : 'rgba(255,255,255,0.4)';
         confirmBtn.style.cursor = ready ? 'pointer' : 'not-allowed';
         confirmBtn.textContent = ready
@@ -13584,8 +13584,8 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
                 sb.addEventListener('click', () => {
                     selectedSabores[slotIdx] = s;
                     slotBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.07)'; b.style.borderColor = 'rgba(255,255,255,0.15)'; b.style.color = '#fff7ef'; });
-                    sb.style.background = 'rgba(255,122,0,0.3)';
-                    sb.style.borderColor = '#ff7a00';
+                    sb.style.background = 'rgba(254,107,0,0.3)';
+                    sb.style.borderColor = '#FE6B00';
                     sb.style.color = '#ffcc88';
                     refreshConfirm();
                 });
@@ -13611,8 +13611,8 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
             selectedVariante = v;
             selectedSabores = [];
             varBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.06)'; b.style.borderColor = 'rgba(255,255,255,0.12)'; });
-            btn.style.background = 'rgba(255,122,0,0.22)';
-            btn.style.borderColor = '#ff7a00';
+            btn.style.background = 'rgba(254,107,0,0.22)';
+            btn.style.borderColor = '#FE6B00';
             renderSabores(v);
             refreshConfirm();
         });

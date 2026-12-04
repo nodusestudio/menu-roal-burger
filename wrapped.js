@@ -72,7 +72,7 @@
         const partido = palabras.length > 1 && s.n.length > 9 ? palabras : [s.n]; // nombres largos en dos renglones, nunca cortando una palabra
         let pxN = 345; ctx.letterSpacing = '4px';
         partido.forEach((ln) => { pxN = Math.min(pxN, ajustar(ln, (p) => `400 ${p}px Anton, Impact, sans-serif`, 345, 80, ancho)); });
-        bloques.push({ lineas: partido, font: `400 ${pxN}px Anton, Impact, sans-serif`, color: '#ff7a00', lh: pxN * 1.0, gap: 0, ls: '4px' });
+        bloques.push({ lineas: partido, font: `400 ${pxN}px Anton, Impact, sans-serif`, color: '#FE6B00', lh: pxN * 1.0, gap: 0, ls: '4px' });
         if (s.t) { ctx.letterSpacing = '3px'; const pxT = ajustar(s.t, (p) => `400 ${p}px Anton, Impact, sans-serif`, 184, 60, ancho); bloques.push({ lineas: [s.t], font: `400 ${pxT}px Anton, Impact, sans-serif`, color: '#ffffff', lh: pxT * 1.05, gap: 11, ls: '3px' }); }
         ctx.letterSpacing = '0px'; ctx.font = '400 73px Poppins, sans-serif';
         bloques.push({ lineas: envolver(s.s, ancho), font: '400 73px Poppins, sans-serif', color: 'rgba(255,255,255,.92)', lh: 102, gap: 32, ls: '0px' });

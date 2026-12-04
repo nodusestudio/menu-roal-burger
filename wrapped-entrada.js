@@ -20,19 +20,19 @@
         if (!document.getElementById('wrCss')) {
         const css = document.createElement('style'); css.id = 'wrCss';
         css.textContent = `
-#wrEntrada{position:fixed;inset:0;z-index:2147482000;background:#ff7a00;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;padding:16px 14px max(18px,env(safe-area-inset-bottom));font-family:'Poppins',system-ui,sans-serif;color:#f3ece0}
+#wrEntrada{position:fixed;inset:0;z-index:2147482000;background:#FE6B00;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;padding:16px 14px max(18px,env(safe-area-inset-bottom));font-family:'Poppins',system-ui,sans-serif;color:#f3ece0}
 #wrEntrada *{box-sizing:border-box}
 #wrEntrada .wr-col{width:100%;max-width:420px;margin:auto 0;display:flex;flex-direction:column;gap:12px}
 #wrEntrada .wr-logo{height:44px;width:auto;display:block;margin:0 auto}
 #wrEntrada .wr-ban{position:relative;border:2px solid #fff;border-radius:9px;overflow:hidden;padding:22px 18px 18px;min-height:420px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;background:#1b120b center/cover no-repeat}
 #wrEntrada .wr-ban:before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.78) 50%,rgba(0,0,0,.45) 100%)}
 #wrEntrada .wr-ban>*{position:relative}
-#wrEntrada .wr-tag{font:600 11px 'Poppins',sans-serif;letter-spacing:.18em;color:#ff7a00;text-transform:uppercase}
+#wrEntrada .wr-tag{font:600 11px 'Poppins',sans-serif;letter-spacing:.18em;color:#FE6B00;text-transform:uppercase}
 #wrEntrada .wr-tit{font:400 clamp(44px,15vw,60px)/1 'Anton',Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:8px 0 10px}
 #wrEntrada .wr-sub{font:400 13px/1.45 'Poppins',sans-serif;max-width:250px;opacity:.92}
 #wrEntrada .wr-fan{position:relative;width:200px;height:140px;margin:16px 0 14px;flex:none}
 #wrEntrada .wr-fan i{position:absolute;top:0;width:84px;height:140px;border:2px solid #fff;border-radius:9px;background:center/cover}
-#wrEntrada .wr-cta{margin-top:auto;width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;padding:6px 10px;background:#ff7a00;color:#f3ece0;border:2px solid #fff;border-radius:9px;font:400 19px 'Anton',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+#wrEntrada .wr-cta{margin-top:auto;width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;padding:6px 10px;background:#FE6B00;color:#f3ece0;border:2px solid #fff;border-radius:9px;font:400 19px 'Anton',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 #wrEntrada .wr-nota{margin-top:auto;width:100%;font:400 13px/1.4 'Poppins',sans-serif;padding:10px;border:2px solid #fff;border-radius:9px;background:rgba(255,255,255,.12)}
 #wrEntrada .wr-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 #wrEntrada .wr-btn{min-height:50px;display:flex;align-items:center;justify-content:center;padding:6px 10px;border:2px solid #fff;border-radius:9px;font:400 17px 'Anton',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f3ece0;background:rgba(255,255,255,.14);cursor:pointer;text-decoration:none}
@@ -99,7 +99,7 @@
         if (!document.getElementById('wrBarraWrap')) {
             const st = document.createElement('style');
             st.textContent = `#wrBarraWrap{position:fixed;left:0;right:0;bottom:0;z-index:900;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(20,12,6,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.35)}
-#wrBarra{display:block;width:100%;max-width:520px;margin:0 auto;min-height:48px;padding:6px 10px;border:1px solid #fff;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;font:400 clamp(15px,5.4vw,21px) 'Anton',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#ff8a2a 0%,#ff7a00 55%,#e05a00 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 #a34100;-webkit-tap-highlight-color:transparent}
+#wrBarra{display:block;width:100%;max-width:520px;margin:0 auto;min-height:48px;padding:6px 10px;border:1px solid #fff;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;font:400 clamp(15px,5.4vw,21px) 'Anton',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#ff8a2a 0%,#FE6B00 55%,#e05a00 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 #a34100;-webkit-tap-highlight-color:transparent}
 #wrBarra:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 1px 0 #a34100}
 html.wr-bar #menuCarouselScreen{bottom:var(--wr-bar-h,64px)!important}`;
             document.head.appendChild(st);

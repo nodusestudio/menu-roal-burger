@@ -258,7 +258,7 @@ function celebrar() {
         <a class="en-btn" href="${GOOGLE_RESENA_URL}" target="_blank" rel="noopener" style="margin-bottom:10px">⭐ Calificanos en Google (opcional)</a>
         <a class="en-sub" href="https://roalburger.com/" style="text-decoration:underline">Volver al menú</a>
     </div>`);
-    const colores = ['#FF6B00', '#F5EBDD', '#FF9A3C', '#34d399', '#ffffff'];
+    const colores = ['#FE6B00', '#F5EBDD', '#FF9A3C', '#34d399', '#ffffff'];
     const caja = document.createElement('div');
     caja.className = 'en-confeti';
     caja.setAttribute('aria-hidden', 'true');
