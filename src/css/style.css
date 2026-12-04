@@ -9662,3 +9662,12 @@ body::after, body.bg-loaded::after, #bg-layer, body.bg-loaded #bg-layer {
     color: #fff !important;
     fill: #fff !important;
 }
+
+/* ===== Paleta oficial ROAL (ver docs/colores-oficiales.md) ===== */
+:root {
+    --roal-naranja: #FE6B00;
+    --roal-marron: #1B120B;
+    --roal-amarillo: #F2C500;
+    --roal-blanco: #FFFFFF;
+    --roal-filtro-negro: rgba(0, 0, 0, 0.16);
+}
