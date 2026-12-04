@@ -8,12 +8,17 @@
         const qs = new URLSearchParams(location.search);
         const forzar = qs.get('wrapped') === '1';
         const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-        if (!forzar && !(hoy >= '2026-12-04' && hoy <= '2026-12-31')) { document.documentElement.classList.remove('wr-pre'); return; }
-        if (qs.get('menu') === '1') { document.documentElement.classList.remove('wr-pre'); return; }
+        const enVentana = forzar || (hoy >= '2026-12-04' && hoy <= '2026-12-31');
+        if (!enVentana) { document.documentElement.classList.remove('wr-pre'); return; }
         const LLAVE = 'roalWrappedVisto';
-        try { if (!forzar && sessionStorage.getItem(LLAVE) === '1') { document.documentElement.classList.remove('wr-pre'); return; } } catch (_) { /* sin sessionStorage: se muestra */ }
+        let auto = qs.get('menu') !== '1';
+        try { if (!forzar && sessionStorage.getItem(LLAVE) === '1') auto = false; } catch (_) { /* sin sessionStorage: se muestra */ }
+        if (!auto) document.documentElement.classList.remove('wr-pre');
 
-        const css = document.createElement('style');
+        function abrir() {
+        if (document.getElementById('wrEntrada')) return;
+        if (!document.getElementById('wrCss')) {
+        const css = document.createElement('style'); css.id = 'wrCss';
         css.textContent = `
 #wrEntrada{position:fixed;inset:0;z-index:2147482000;background:#ff7a00;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;padding:16px 14px max(18px,env(safe-area-inset-bottom));font-family:'Poppins',system-ui,sans-serif;color:#f3ece0}
 #wrEntrada *{box-sizing:border-box}
@@ -33,10 +38,8 @@
 #wrEntrada .wr-btn{min-height:50px;display:flex;align-items:center;justify-content:center;padding:6px 10px;border:2px solid #fff;border-radius:9px;font:400 17px 'Anton',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f3ece0;background:rgba(255,255,255,.14);cursor:pointer;text-decoration:none}
 #wrEntrada .wr-btn.menu{background:#1b120b}`;
         document.head.appendChild(css);
-
-        const fonts = document.createElement('link'); fonts.rel = 'stylesheet';
-        fonts.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap';
-        document.head.appendChild(fonts);
+        }
+        if (!document.getElementById('wrFonts')) { const fonts = document.createElement('link'); fonts.id = 'wrFonts'; fonts.rel = 'stylesheet'; fonts.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap'; document.head.appendChild(fonts); }
 
         const ov = document.createElement('div');
         ov.id = 'wrEntrada'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Tu 2026 en ROAL');
@@ -45,7 +48,7 @@
             <div class="wr-ban" style="background-image:url(postales-img/p01.webp)">
                 <div class="wr-tag" id="wrTag">NUEVO · 2026</div>
                 <div class="wr-tit">Tu año<br>en ROAL</div>
-                <div class="wr-sub">7 tarjetas con tu historia, listas para guardar y compartir</div>
+                <div class="wr-sub">Tu resumen del año, listo para guardar y compartir</div>
                 <div class="wr-fan"><i style="left:0;top:10px;transform:rotate(-9deg);background-image:url(postales-img/p01.webp)"></i><i style="left:58px;top:0;transform:rotate(-1deg);background-image:url(postales-img/p17.webp)"></i><i style="left:116px;top:10px;transform:rotate(8deg);background-image:url(postales-img/p25.webp)"></i></div>
                 <button type="button" class="wr-cta" id="wrCta">Ver mi resumen</button>
             </div>
@@ -84,11 +87,30 @@
                     } else {
                         estado = 'sinResumen';
                         const nota = document.createElement('div'); nota.className = 'wr-nota';
-                        nota.textContent = 'Tu resumen aparece cuando tengas 2 pedidos o más en 2026. ¡Pide y míralo pronto!';
+                        nota.textContent = 'Tu resumen aparece cuando hagas tu primer pedido en 2026. ¡Pide y míralo pronto!';
                         cta.replaceWith(nota);
                     }
                 } catch (_) { estado = 'visitante'; }
             });
         }, 300);
+        }
+
+        // Barra fija inferior del menú: para volver a ver "Tu 2026" aunque se haya cerrado la pantalla de entrada.
+        if (!document.getElementById('wrBarraWrap')) {
+            const st = document.createElement('style');
+            st.textContent = `#wrBarraWrap{position:fixed;left:0;right:0;bottom:0;z-index:900;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(20,12,6,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.35)}
+#wrBarra{display:block;width:100%;max-width:520px;margin:0 auto;min-height:48px;padding:6px 10px;border:1px solid #fff;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;font:400 clamp(15px,5.4vw,21px) 'Anton',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#ff8a2a 0%,#ff7a00 55%,#e05a00 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 #a34100;-webkit-tap-highlight-color:transparent}
+#wrBarra:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 1px 0 #a34100}
+html.wr-bar #menuCarouselScreen{bottom:var(--wr-bar-h,64px)!important}`;
+            document.head.appendChild(st);
+            const w = document.createElement('div'); w.id = 'wrBarraWrap';
+            w.innerHTML = '<button type="button" id="wrBarra">Ver mi Tu 2026 en ROAL</button>';
+            document.body.appendChild(w);
+            const fijar = () => { const h = Math.ceil(w.getBoundingClientRect().height) || 64; document.documentElement.style.setProperty('--wr-bar-h', h + 'px'); };
+            fijar(); window.addEventListener('resize', fijar);
+            document.documentElement.classList.add('wr-bar');
+            w.querySelector('#wrBarra').addEventListener('click', abrir);
+        }
+        if (auto) abrir();
     } catch (e) { try { console.warn('[wrapped-entrada]', e); } catch (_) { /* nada */ } }
 })();

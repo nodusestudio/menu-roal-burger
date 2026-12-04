@@ -27,6 +27,11 @@
     // ── Contenido de las 7 tarjetas (sin dinero, sin puntos, sin regalo). Se omiten las que no aplican (sin favorito / sin día). ──
     function armarSlides(d) {
         const L = [];
+        if (d.pedidos === 1) { // un solo pedido: un resumen completo en una sola tarjeta
+            const f = d.favorito && d.favorito.nombre;
+            L.push({ k: d.nombre ? `${d.nombre}, tu 2026 en ROAL` : 'Tu 2026 en ROAL', n: f ? String(d.favorito.nombre).toUpperCase() : '1 PEDIDO', t: d.primerPedido ? `EL ${d.primerPedido.texto}` : '', s: f ? 'Así empezó tu historia con nosotros. ¡Todavía te falta mucho menú por probar!' : 'Así empezó tu historia con nosotros. ¡Todavía te falta mucho menú por probar!', foto: (d.favorito && d.favorito.foto) || 'postales-img/p01.webp' });
+            return L;
+        }
         L.push({ k: d.nombre ? `${d.nombre}, esto fue` : 'Esto fue', n: 'TU 2026', t: 'EN ROAL', s: 'Así nos comimos el año', foto: 'postales-img/p01.webp' });
         L.push({ k: 'Este año nos pediste', n: String(d.pedidos), t: d.pedidos === 1 ? 'VEZ' : 'VECES', s: `Top ${d.topPct} % de nuestros clientes`, foto: 'postales-img/p07.webp' });
         if (d.favorito && d.favorito.nombre) L.push({ k: 'Tu favorito', n: String(d.favorito.nombre).toUpperCase(), t: '', s: `Lo has pedido ${d.favorito.veces} ${d.favorito.veces === 1 ? 'vez' : 'veces'} este año`, foto: d.favorito.foto || 'postales-img/p17.webp' });

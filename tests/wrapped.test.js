@@ -33,9 +33,11 @@ test('cuenta pedidos del año, favorito, día y amistad desde el primer pedido (
     assert.deepEqual(r.arquetipo, { titulo: 'PEPITERO', sub: 'FIEL' });
 });
 
-test('con menos de 2 pedidos en el año no hay Wrapped', () => {
+test('con 1 pedido en el año hay Wrapped de una sola tarjeta (pedidos = 1)', () => {
     const r = w.calcularWrapped([ped('a', '3002223344', '2026-05-01T20:00:00-05:00', [burger])], { ahora: AHORA, catalogo: CAT });
-    assert.equal(r.size, 0);
+    assert.equal(r.size, 1);
+    assert.equal([...r.values()][0].pedidos, 1);
+    assert.equal(w.calcularWrapped([], { ahora: AHORA, catalogo: CAT }).size, 0); // sin pedidos: nada
 });
 
 test('top %: el que más pide queda en el primer lugar; empates comparten', () => {
@@ -64,7 +66,7 @@ test('anulados no cuentan; pedido repetido por id cuenta una vez', () => {
         ped('a', '3009990000', '2026-02-01T20:00:00-05:00', [burger]),
         { ...ped('b', '3009990000', '2026-02-08T20:00:00-05:00', [burger]), anulado: true }
     ];
-    assert.equal(w.calcularWrapped(peds, { ahora: AHORA, catalogo: CAT }).size, 0); // queda 1 pedido válido
+    assert.equal(w.calcularWrapped(peds, { ahora: AHORA, catalogo: CAT }).get('3009990000').pedidos, 1); // anulado y repetido no cuentan: queda 1 pedido válido
 });
 
 test('día de la semana en hora Bogotá (a las 11 pm sigue siendo el mismo día)', () => {

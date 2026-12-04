@@ -16,59 +16,51 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://roalburger.com/og-temporada.jpg?v=20261201b">
     <meta name="description" content="Síguenos en Instagram, TikTok y Facebook, y déjanos tu reseña en Google.">
-    <meta name="theme-color" content="#f3e9d8">
+    <meta name="theme-color" content="#ff7a00">
     <link rel="icon" type="image/png" href="isotipo.png">
     <link rel="apple-touch-icon" href="isotipo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <style>
+        /* Modelo de landing ROAL (igual a la pantalla de Tu 2026): fondo naranja, logo blanco, tarjeta con foto y botones. */
         * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 18px;
-            background: #f3e9d8;
-            color: #2a1b12;
-            font-family: 'Roboto', sans-serif;
-        }
-        .redes { width: 100%; max-width: 420px; text-align: center; }
-        .redes img { width: 190px; max-width: 60%; height: auto; margin-bottom: 8px; }
-        .redes h1 { margin: 0 0 6px; font-family: 'Oswald', sans-serif; font-size: 1.7rem; letter-spacing: .02em; }
-        .redes p { margin: 0 0 22px; color: #6b5444; }
-        .redes a.btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            width: 100%;
-            margin-bottom: 12px;
-            padding: 16px 14px;
-            border: 1px solid rgba(42, 27, 18, .25);
-            border-radius: 9px;
-            background: #fff8ec;
-            color: #2a1b12;
-            font-family: 'Oswald', sans-serif;
-            font-size: 1.1rem;
-            letter-spacing: .03em;
-            text-decoration: none;
-        }
-        .redes a.btn:active { transform: scale(.98); }
-        .redes a.google { background: #2a1b12; color: #fff8ec; border-color: #2a1b12; }
+        html, body { margin: 0; min-height: 100dvh; background: #ff7a00; color: #f3ece0; font-family: 'Poppins', system-ui, sans-serif; }
+        body { display: flex; justify-content: center; padding: 16px 14px max(18px, env(safe-area-inset-bottom)); }
+        .col { width: 100%; max-width: 420px; margin: auto 0; display: flex; flex-direction: column; gap: 12px; }
+        .logo { height: 44px; width: auto; display: block; margin: 0 auto; }
+        .ban { position: relative; border: 2px solid #fff; border-radius: 9px; overflow: hidden; padding: 22px 18px 18px; min-height: 420px; display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; background: #1b120b center/cover no-repeat; }
+        .ban:before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.95) 0%, rgba(0,0,0,.78) 50%, rgba(0,0,0,.45) 100%); }
+        .ban > * { position: relative; }
+        .tag { font: 600 11px 'Poppins', sans-serif; letter-spacing: .18em; color: #ff7a00; text-transform: uppercase; }
+        .tit { font: 400 clamp(44px, 15vw, 60px)/1 'Anton', Impact, sans-serif; text-transform: uppercase; letter-spacing: .02em; margin: 8px 0 10px; }
+        .sub { font: 400 13px/1.45 'Poppins', sans-serif; max-width: 250px; opacity: .92; }
+        .fan { position: relative; width: 200px; height: 140px; margin: 16px 0 14px; flex: none; }
+        .fan i { position: absolute; top: 0; width: 84px; height: 140px; border: 2px solid #fff; border-radius: 9px; background: center/cover; }
+        .btn { min-height: 50px; display: flex; align-items: center; justify-content: center; padding: 6px 10px; border: 2px solid #fff; border-radius: 9px; font: 400 17px 'Anton', Impact, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #f3ece0; background: rgba(255,255,255,.14); cursor: pointer; text-decoration: none; text-align: center; -webkit-tap-highlight-color: transparent; }
+        .btn:active { transform: scale(.98); }
+        .btn.cta { margin-top: auto; width: 100%; background: #ff7a00; font-size: 19px; letter-spacing: .08em; }
+        .btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+        .btn.full { grid-column: 1 / -1; }
+        .btn.menu { background: #1b120b; }
     </style>
 </head>
 <body>
-    <main class="redes">
-        <img src="branding/logo/roal-logo-horizontal-negro.webp" alt="ROAL BURGER">
-        <h1>¡Síguenos!</h1>
-        <p>Promos y novedades en nuestras redes.</p>
-        <a class="btn" href="https://instagram.com/roalburger" target="_blank" rel="noopener">📸 Instagram</a>
-        <a class="btn" href="https://tiktok.com/@roalburger" target="_blank" rel="noopener">🎵 TikTok</a>
-        <a class="btn" href="https://facebook.com/roalburger" target="_blank" rel="noopener">👍 Facebook</a>
-        <a class="btn google" href="https://g.page/r/CWR7IKp8khuOEAE/review" target="_blank" rel="noopener">⭐ Déjanos tu reseña en Google</a>
+    <main class="col">
+        <img class="logo" src="branding/logo/roal-logo-horizontal-blanco.webp" alt="ROAL BURGER">
+        <div class="ban" style="background-image:url(postales-img/p01.webp)">
+            <div class="tag">ROAL BURGER</div>
+            <div class="tit">¡Síguenos<br>en redes!</div>
+            <div class="sub">Promos y novedades todos los días</div>
+            <div class="fan"><i style="left:0;top:10px;transform:rotate(-9deg);background-image:url(postales-img/p01.webp)"></i><i style="left:58px;top:0;transform:rotate(-1deg);background-image:url(postales-img/p17.webp)"></i><i style="left:116px;top:10px;transform:rotate(8deg);background-image:url(postales-img/p25.webp)"></i></div>
+            <a class="btn cta" href="https://instagram.com/roalburger" target="_blank" rel="noopener">Instagram</a>
+        </div>
+        <div class="btns">
+            <a class="btn" href="https://tiktok.com/@roalburger" target="_blank" rel="noopener">TikTok</a>
+            <a class="btn" href="https://facebook.com/roalburger" target="_blank" rel="noopener">Facebook</a>
+            <a class="btn full" href="https://g.page/r/CWR7IKp8khuOEAE/review" target="_blank" rel="noopener">Déjanos tu reseña en Google</a>
+            <a class="btn full menu" href="/?menu=1">Ir al menú</a>
+        </div>
     </main>
 </body>
 </html>

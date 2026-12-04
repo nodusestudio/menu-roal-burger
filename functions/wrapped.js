@@ -10,7 +10,7 @@ const { agruparClientes } = require('./reactivarCola');
 const DIA_MS = 86400000;
 const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : (t instanceof Date ? t.getTime() : Number(t) || 0));
 const DIAS = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
-const MIN_PEDIDOS = 2; // con menos de 2 pedidos en el año no hay "resumen" que contar
+const MIN_PEDIDOS = 1; // 1 pedido = resumen de una sola tarjeta; 2 o más = las 7 tarjetas (decide la página)
 
 // Día de la semana en Bogotá (UTC-5, sin horario de verano).
 const diaSemanaBogota = (t) => new Date(t - 5 * 3600000).getUTCDay();
