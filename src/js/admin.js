@@ -16196,7 +16196,7 @@ let _wrapMet = null;
 const _wrapNf = (n) => Number(n || 0).toLocaleString('es-CO');
 function _wrapKpis(m) {
     if (!m) return '<p class="met-empty-note">Cargando métricas…</p>';
-    return `<div class="met-kpi-row">${_fidKpi('', _wrapNf(m.generados), 'Resúmenes generados')}${_fidKpi('met-kpi-card--green', `${_wrapNf(m.vistos)} (${m.aperturaPct}%)`, 'Clientes que lo abrieron')}${_fidKpi('', `${_wrapNf(m.guardaron)} (${_wrapNf(m.guardadas)} imágenes)`, 'Clientes que guardaron')}${_fidKpi('', `${_wrapNf(m.compartieron)} (${_wrapNf(m.compartidas)} veces)`, 'Clientes que compartieron')}</div>${_wrapQuien(m)}`;
+    return `<div class="met-kpi-row">${_fidKpi('', _wrapNf(m.generados), 'Resúmenes generados')}${_fidKpi('', _wrapNf(m.unPedido), 'De 1 pedido (1 tarjeta)')}${_fidKpi('', _wrapNf(m.dosOMas), 'De 2 o más pedidos (7 tarjetas)')}</div><div class="met-kpi-row" style="margin-top:10px">${_fidKpi('met-kpi-card--green', `${_wrapNf(m.vistos)} (${m.aperturaPct}%)`, 'Clientes que lo abrieron')}${_fidKpi('', `${_wrapNf(m.guardaron)} (${_wrapNf(m.guardadas)} imágenes)`, 'Clientes que guardaron')}${_fidKpi('', `${_wrapNf(m.compartieron)} (${_wrapNf(m.compartidas)} veces)`, 'Clientes que compartieron')}</div>${_wrapQuien(m)}`;
 }
 function _wrapQuien(m) {
     const q = (m && m.quien) || [];
@@ -16219,7 +16219,7 @@ function _wrapHtml() {
     <article class="admin-card">
         <div class="met-section-title">🔗 Enlace de un cliente</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <input id="wrapTel" type="tel" inputmode="numeric" placeholder="Celular del cliente (10 dígitos)" style="flex:1;min-width:200px">
+            <input id="wrapTel" class="admin-input" type="tel" inputmode="numeric" placeholder="Celular del cliente (10 dígitos)" style="flex:1;min-width:200px">
             <button type="button" class="ghost-button" data-wr-enlace="url">Copiar enlace</button>
             <button type="button" class="section-action-btn primary" data-wr-enlace="msg">Copiar mensaje de WhatsApp</button>
         </div>
@@ -16230,7 +16230,7 @@ function _wrapBind(body) {
     const fn = (accion, extra) => firebaseFunctions.httpsCallable('adminWrapped')({ accion, ...(extra || {}) }).then((r) => r.data);
     const estado = (t) => { const e = document.getElementById('wrapEstado'); if (e) e.textContent = t; };
     const pintar = () => { const k = document.getElementById('wrapKpis'); if (k) k.innerHTML = _wrapKpis(_wrapMet); };
-    const cargar = async () => { try { _wrapMet = await fn('metricas'); } catch (e) { estado(`No se pudieron leer las métricas: ${e.message || 'error'}`); } pintar(); };
+    const cargar = async () => { estado('Actualizando métricas…'); try { _wrapMet = await fn('metricas'); estado(`Métricas actualizadas a las ${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota' })}.`); } catch (e) { estado(`No se pudieron leer las métricas: ${e.message || 'error'}`); } pintar(); };
     if (!_wrapMet) cargar();
     body.querySelector('[data-wr-metricas]')?.addEventListener('click', cargar);
     body.querySelector('[data-wr-generar]')?.addEventListener('click', async (ev) => {

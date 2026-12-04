@@ -130,10 +130,10 @@ async function generar(db, FieldValue, ahora = Date.now()) {
 
 async function metricas(db) {
     const snap = await db.collection(COL).get();
-    let generados = 0, vistos = 0, vistas = 0, guardadas = 0, compartidas = 0, guardaron = 0, compartieron = 0;
+    let unPedido = 0, dosOMas = 0, generados = 0, vistos = 0, vistas = 0, guardadas = 0, compartidas = 0, guardaron = 0, compartieron = 0;
     const activos = new Map(); // token → datos de quien abrió, guardó o compartió
     snap.forEach((d) => {
-        const x = d.data(); generados++; const v = Number(x.vistas) || 0, g = Number(x.guardadas) || 0, c = Number(x.compartidas) || 0;
+        const x = d.data(); generados++; if ((Number(x.pedidos) || 0) === 1) unPedido++; else dosOMas++; const v = Number(x.vistas) || 0, g = Number(x.guardadas) || 0, c = Number(x.compartidas) || 0;
         if (v > 0) vistos++; if (g > 0) guardaron++; if (c > 0) compartieron++;
         vistas += v; guardadas += g; compartidas += c;
         if (v > 0 || g > 0 || c > 0) activos.set(d.id, { nombre: x.nombre || '', telefono: '', pedidos: Number(x.pedidos) || 0, vistas: v, guardadas: g, compartidas: c, ultimaVista: x.ultimaVista && x.ultimaVista.toMillis ? x.ultimaVista.toMillis() : 0 });
@@ -152,7 +152,7 @@ async function metricas(db) {
         }
     } catch (e) { console.warn('wrapped metricas quien:', e && e.message); }
     const quien = [...activos.values()].sort((p, q) => q.ultimaVista - p.ultimaVista).slice(0, 200);
-    return { generados, vistos, vistas, guardadas, compartidas, guardaron, compartieron, aperturaPct: generados ? Math.round((vistos / generados) * 100) : 0, quien };
+    return { generados, unPedido, dosOMas, vistos, vistas, guardadas, compartidas, guardaron, compartieron, aperturaPct: generados ? Math.round((vistos / generados) * 100) : 0, quien };
 }
 
 function registrar(exp, { onCall, HttpsError, ALLOWED_ORIGINS, getFirestore, FieldValue, ensureAdmin }) {
