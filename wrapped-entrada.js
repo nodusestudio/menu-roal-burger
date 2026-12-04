@@ -8,10 +8,10 @@
         const qs = new URLSearchParams(location.search);
         const forzar = qs.get('wrapped') === '1';
         const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-        if (!forzar && !(hoy >= '2026-12-04' && hoy <= '2026-12-31')) return;
-        if (qs.get('menu') === '1') return;
+        if (!forzar && !(hoy >= '2026-12-04' && hoy <= '2026-12-31')) { document.documentElement.classList.remove('wr-pre'); return; }
+        if (qs.get('menu') === '1') { document.documentElement.classList.remove('wr-pre'); return; }
         const LLAVE = 'roalWrappedVisto';
-        try { if (!forzar && sessionStorage.getItem(LLAVE) === '1') return; } catch (_) { /* sin sessionStorage: se muestra */ }
+        try { if (!forzar && sessionStorage.getItem(LLAVE) === '1') { document.documentElement.classList.remove('wr-pre'); return; } } catch (_) { /* sin sessionStorage: se muestra */ }
 
         const css = document.createElement('style');
         css.textContent = `
@@ -56,14 +56,14 @@
         document.body.appendChild(ov);
         const prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
 
-        const cerrar = () => { ov.remove(); document.body.style.overflow = prevOverflow; try { sessionStorage.setItem(LLAVE, '1'); } catch (_) { /* nada */ } };
+        const cerrar = () => { document.documentElement.classList.remove('wr-pre'); ov.remove(); document.body.style.overflow = prevOverflow; try { sessionStorage.setItem(LLAVE, '1'); } catch (_) { /* nada */ } };
         let token = '', estado = 'espera'; // espera → (visitante | conResumen | sinResumen)
         const cta = ov.querySelector('#wrCta');
         ov.querySelector('#wrMenu').addEventListener('click', cerrar);
         cta.addEventListener('click', () => {
             if (token) { location.href = `/wrapped?t=${token}`; return; }
             if (estado === 'visitante' || estado === 'espera') { // sin sesión: se cierra esta pantalla y se abre el inicio de sesión del menú
-                ov.remove(); document.body.style.overflow = prevOverflow; // sin marcar "visto": al recargar con su sesión vuelve esta pantalla con su resumen
+                document.documentElement.classList.remove('wr-pre'); ov.remove(); document.body.style.overflow = prevOverflow; // sin marcar "visto": al recargar con su sesión vuelve esta pantalla con su resumen
                 const b = document.getElementById('customerSessionButton'); if (b) b.click(); return;
             }
         });
