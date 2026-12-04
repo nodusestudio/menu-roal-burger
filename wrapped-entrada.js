@@ -1,4 +1,4 @@
-/* Entrada "Tu 2026 en ROAL": pantalla de bienvenida que se muestra al abrir el menú del 15 al 31 de diciembre de 2026 (hora Colombia).
+/* Entrada "Tu 2026 en ROAL": pantalla de bienvenida que se muestra al abrir el menú del 4 al 31 de diciembre de 2026 (hora Colombia).
  * Diseño aprobado 2026-12-04: fondo naranja liso, logo blanco, banner paisaje con capa negra, "Ver mi resumen" y debajo "Ir al menú" y "Ver redes".
  * Archivo estático e independiente: si algo falla aquí NO se rompe el menú (todo va dentro de try/catch y el menú no depende de este archivo).
  * Pruebas: ?wrapped=1 la fuerza fuera de fechas; ?menu=1 la salta. "Ir al menú" la oculta el resto de la sesión. */
@@ -8,7 +8,7 @@
         const qs = new URLSearchParams(location.search);
         const forzar = qs.get('wrapped') === '1';
         const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-        if (!forzar && !(hoy >= '2026-12-15' && hoy <= '2026-12-31')) return;
+        if (!forzar && !(hoy >= '2026-12-04' && hoy <= '2026-12-31')) return;
         if (qs.get('menu') === '1') return;
         const LLAVE = 'roalWrappedVisto';
         try { if (!forzar && sessionStorage.getItem(LLAVE) === '1') return; } catch (_) { /* sin sessionStorage: se muestra */ }
