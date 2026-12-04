@@ -511,6 +511,7 @@ service cloud.firestore {
     // (para el historial de ajustes por cliente); la escritura es EXCLUSIVA del Admin SDK dentro
     // de esa Cloud Function, nunca desde el navegador (ni siquiera un admin autenticado).
     // Block ROAL (minijuego): sesiones, partidas y canjes los escribe solo el servidor; el admin los lee para las métricas.
+    match /wrapped_2026/{doc} { allow read, write: if false; }
     match /juego_sesiones/{doc} { allow read, write: if false; }
     match /juego_partidas/{doc} { allow read: if isAdmin(); allow write: if false; }
     match /juego_canjes/{doc} { allow read: if isAdmin(); allow write: if false; }

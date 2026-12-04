@@ -4483,5 +4483,8 @@ exports.obtenerCostosRoal = onCall(
     }
 );
 
+// "Tu 2026 en ROAL" (Wrapped): adminWrapped (generar / enlace / métricas), wrappedMio (token del cliente con sesión) y wrappedVer (página pública). Lógica en functions/wrapped.js.
+require('./wrapped').registrar(exports, { onCall, HttpsError, ALLOWED_ORIGINS, getFirestore, FieldValue, ensureAdmin: (db, request) => cuponPana.ensureAdmin(db, request) });
+
 // Block ROAL (minijuego): juegoEstado / juegoIniciar / juegoEnviarPuntaje. Validación, rachas y créditos en functions/juego.js.
 juego.registrar(exports, { onCall, onSchedule, HttpsError, ALLOWED_ORIGINS, getFirestore, FieldValue, avisarAdmin: (title, body) => require('./pushAdmin').enviarPush(getFirestore(), { title, body, tag: 'juego-presupuesto', tipo: 'juego', url: '/fodexa' }) });
