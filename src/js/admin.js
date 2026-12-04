@@ -16196,12 +16196,19 @@ let _wrapMet = null;
 const _wrapNf = (n) => Number(n || 0).toLocaleString('es-CO');
 function _wrapKpis(m) {
     if (!m) return '<p class="met-empty-note">Cargando métricas…</p>';
-    return `<div class="met-kpi-row">${_fidKpi('', _wrapNf(m.generados), 'Resúmenes generados')}${_fidKpi('met-kpi-card--green', `${_wrapNf(m.vistos)} (${m.aperturaPct}%)`, 'Clientes que lo abrieron')}${_fidKpi('', _wrapNf(m.guardadas), 'Imágenes guardadas')}${_fidKpi('', _wrapNf(m.compartidas), 'Compartidas')}</div>`;
+    return `<div class="met-kpi-row">${_fidKpi('', _wrapNf(m.generados), 'Resúmenes generados')}${_fidKpi('met-kpi-card--green', `${_wrapNf(m.vistos)} (${m.aperturaPct}%)`, 'Clientes que lo abrieron')}${_fidKpi('', `${_wrapNf(m.guardaron)} (${_wrapNf(m.guardadas)} imágenes)`, 'Clientes que guardaron')}${_fidKpi('', `${_wrapNf(m.compartieron)} (${_wrapNf(m.compartidas)} veces)`, 'Clientes que compartieron')}</div>${_wrapQuien(m)}`;
+}
+function _wrapQuien(m) {
+    const q = (m && m.quien) || [];
+    if (!q.length) return '<p class="met-empty-note" style="margin-top:10px">Todavía nadie ha abierto su resumen.</p>';
+    const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const cuando = (ms) => (ms ? new Date(ms).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota' }) : '—');
+    return `<div style="overflow-x:auto;margin-top:12px"><table class="cs-tbl"><thead><tr><th>Cliente</th><th>Celular</th><th>Pedidos</th><th>Lo abrió</th><th>Guardó</th><th>Compartió</th><th>Última vez</th></tr></thead><tbody>${q.map((r) => `<tr><td>${esc(r.nombre) || '—'}</td><td>${esc(r.telefono) || '—'}</td><td>${r.pedidos}</td><td>${r.vistas}</td><td>${r.guardadas ? '✅ ' + r.guardadas : '—'}</td><td>${r.compartidas ? '✅ ' + r.compartidas : '—'}</td><td>${cuando(r.ultimaVista)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function _wrapHtml() {
     return `<article class="admin-card">
         <div class="met-section-title">🎁 Tu 2026 en ROAL</div>
-        <p class="admin-hint">Resumen del año para cada cliente con 2 o más pedidos en 2026: cuántas veces pidió, su favorito, su día de antojos, cuánto menú probó y su perfil. Sin montos de dinero, sin puntos y sin regalo. «Generar» calcula todos los resúmenes con los pedidos reales (se puede repetir las veces que quieras: no borra las métricas). Cada cliente lo ve en roalburger.com/wrapped con su enlace personal, o desde la entrada del menú si tiene sesión.</p>
+        <p class="admin-hint">Resumen del año para cada cliente con 1 o más pedidos en 2026 (con 1 pedido, una sola tarjeta; con 2 o más, las 7 tarjetas): cuántas veces pidió, su favorito, su día de antojos, cuánto menú probó y su perfil. Sin montos de dinero, sin puntos y sin regalo. «Generar» calcula todos los resúmenes con los pedidos reales (se puede repetir las veces que quieras: no borra las métricas). Cada cliente lo ve en roalburger.com/wrapped con su enlace personal, o desde la entrada del menú si tiene sesión.</p>
         <div id="wrapKpis">${_wrapKpis(_wrapMet)}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
             <button type="button" class="section-action-btn primary" data-wr-generar>Generar resúmenes</button>
@@ -16241,7 +16248,7 @@ function _wrapBind(body) {
         if (tel.length < 10) { if (out) out.textContent = 'Escribe el celular completo (10 dígitos).'; return; }
         try {
             const r = await fn('enlace', { telefono: tel });
-            if (!r.existe) { if (out) out.textContent = 'Ese cliente no tiene resumen (necesita 2 o más pedidos en 2026, o falta pulsar «Generar resúmenes»).'; return; }
+            if (!r.existe) { if (out) out.textContent = 'Ese cliente no tiene resumen (necesita 1 pedido o más en 2026, o falta pulsar «Generar resúmenes»).'; return; }
             const cli = (typeof clientsState !== 'undefined' ? clientsState : []).find((c) => _sqPhoneKey(c.customerPhoneDigits || c.customerPhone) === _sqPhoneKey(tel));
             const nombre = String((cli && (cli.customerName || cli.name || cli.nombre)) || '').trim().split(/\s+/)[0];
             const texto = btn.dataset.wrEnlace === 'url' ? r.url : `¡Hola${nombre ? ' ' + nombre : ''}! 🍔 Tu 2026 en ROAL ya está listo. Míralo, guárdalo y compártelo 👉 ${r.url}`;

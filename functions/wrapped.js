@@ -130,9 +130,29 @@ async function generar(db, FieldValue, ahora = Date.now()) {
 
 async function metricas(db) {
     const snap = await db.collection(COL).get();
-    let generados = 0, vistos = 0, vistas = 0, guardadas = 0, compartidas = 0;
-    snap.forEach((d) => { const x = d.data(); generados++; const v = Number(x.vistas) || 0; if (v > 0) vistos++; vistas += v; guardadas += Number(x.guardadas) || 0; compartidas += Number(x.compartidas) || 0; });
-    return { generados, vistos, vistas, guardadas, compartidas, aperturaPct: generados ? Math.round((vistos / generados) * 100) : 0 };
+    let generados = 0, vistos = 0, vistas = 0, guardadas = 0, compartidas = 0, guardaron = 0, compartieron = 0;
+    const activos = new Map(); // token → datos de quien abrió, guardó o compartió
+    snap.forEach((d) => {
+        const x = d.data(); generados++; const v = Number(x.vistas) || 0, g = Number(x.guardadas) || 0, c = Number(x.compartidas) || 0;
+        if (v > 0) vistos++; if (g > 0) guardaron++; if (c > 0) compartieron++;
+        vistas += v; guardadas += g; compartidas += c;
+        if (v > 0 || g > 0 || c > 0) activos.set(d.id, { nombre: x.nombre || '', telefono: '', pedidos: Number(x.pedidos) || 0, vistas: v, guardadas: g, compartidas: c, ultimaVista: x.ultimaVista && x.ultimaVista.toMillis ? x.ultimaVista.toMillis() : 0 });
+    });
+    // Quién es cada uno: el documento no guarda el teléfono, así que se recalcula el token de cada cliente registrado (solo para el panel admin).
+    try {
+        const sal = await obtenerSal(db, false);
+        if (sal && activos.size) {
+            const cli = await db.collection('clientes').get();
+            cli.forEach((d) => {
+                const x = d.data() || {}; const k = llave10(x.customerPhoneDigits || x.customerPhone || x.telefono || x.phone || d.id);
+                if (k.length < 10) return;
+                const a = activos.get(tokenDe(sal, k)); if (!a) return;
+                a.telefono = k; a.nombre = String(x.customerName || x.name || x.nombre || a.nombre || '').trim();
+            });
+        }
+    } catch (e) { console.warn('wrapped metricas quien:', e && e.message); }
+    const quien = [...activos.values()].sort((p, q) => q.ultimaVista - p.ultimaVista).slice(0, 200);
+    return { generados, vistos, vistas, guardadas, compartidas, guardaron, compartieron, aperturaPct: generados ? Math.round((vistos / generados) * 100) : 0, quien };
 }
 
 function registrar(exp, { onCall, HttpsError, ALLOWED_ORIGINS, getFirestore, FieldValue, ensureAdmin }) {
