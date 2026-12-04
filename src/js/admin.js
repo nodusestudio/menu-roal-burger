@@ -670,10 +670,11 @@ const PosCart = {
             }
             return item.origOrderOptions || null;
         };
+        const _claves = new Set(internalOrderItems.map((i) => i.itemKey));
         return internalOrderItems.map((item, index) => ({
             index: index + 1,
             itemKey: item.itemKey,
-            parentItemKey: item.parentKey || null,
+            parentItemKey: item.parentKey && _claves.has(item.parentKey) ? item.parentKey : null,
             productId: item.productId,
             productName: item.productName,
             categoryName: item.categoryName,
@@ -9767,6 +9768,10 @@ function renderPosOrderItems() {
         return;
     }
 
+    // Un hijo cuyo padre ya no está en el carrito se muestra como línea propia (antes quedaba invisible pero se
+    // guardaba y salía en el ticket, sin poder quitarlo).
+    const _clavesCarrito = new Set(internalOrderItems.map((i) => i.itemKey));
+    internalOrderItems.forEach((i) => { if (i.parentKey && !_clavesCarrito.has(i.parentKey)) i.parentKey = null; });
     const topItems = internalOrderItems.filter((i) => !i.parentKey);
     const subItemsOf = (key) => internalOrderItems.filter((i) => i.parentKey === key);
 
@@ -11069,6 +11074,25 @@ async function _saveAdminOrderQuickImpl(config = {}, opts = {}) {
 // (el comentario del cliente). El carrito solo tiene un campo de nota, así que ese optionLabel
 // se guarda aparte (optionLabelOrig) y se reescribe tal cual en toOrderPayload; si no, editar
 // el pedido borraba el combo/sabor. Igual con orderOptions (imagePath, tipo, cupón...).
+// Pedidos viejos del menú web NO guardaban parentItemKey (solo el itemKey del hijo, que empieza por
+// `${itemKeyDelPadre}::`). Se reconstruye el vínculo para que adicionales/combos salgan SIEMPRE dentro del cuadro de
+// su producto (ticket, carrito, edición y repetir), sin adivinar. Un hijo cuyo padre no existe queda como línea propia.
+function _orderItemsConPadres(items) {
+    const lista = Array.isArray(items) ? items : [];
+    const claves = lista.map((i) => String((i && i.itemKey) || '')).filter(Boolean);
+    const existe = new Set(claves);
+    return lista.map((it) => {
+        if (!it) return it;
+        const actual = it.parentItemKey ? String(it.parentItemKey) : '';
+        if (actual) return existe.has(actual) ? it : { ...it, parentItemKey: null };
+        const k = String(it.itemKey || '');
+        if (!k.includes('::')) return it;
+        let mejor = '';
+        claves.forEach((c) => { if (c !== k && k.startsWith(c + '::') && c.length > mejor.length) mejor = c; });
+        return mejor ? { ...it, parentItemKey: mejor } : it;
+    });
+}
+
 function _orderItemToPosCartItem(item) {
     const optionLabel = String(item.optionLabel || '').trim();
     const noteRaw = String(item.note || '').trim();
@@ -11104,7 +11128,7 @@ function _orderItemToPosCartItem(item) {
 
 async function editAdminPosOrder(order) {
     try {
-        const posItems = (order.items || []).map(_orderItemToPosCartItem);
+        const posItems = _orderItemsConPadres(order.items).map(_orderItemToPosCartItem);
 
         _editingOrderData = {
             id: order.id,
@@ -11169,7 +11193,7 @@ async function editAdminPosOrder(order) {
 // status, paidAt, voided, source, etc.
 function openOrderItemsEditor(order) {
     try {
-        const posItems = (order.items || []).map(_orderItemToPosCartItem);
+        const posItems = _orderItemsConPadres(order.items).map(_orderItemToPosCartItem);
 
         _editingOrderData = null;
         _editingItemsOnlyOrderId = order.id;
@@ -17730,7 +17754,7 @@ function _repeatOrderInPos(pastItems) {
     // Tampoco los cobros extra / descuentos: exigen el PIN de supervisor cada vez, repetirlos sería saltárselo.
     const _esUnicaVez = (it) => it.cortesia === true || _posEsAjuste(it)
         || Object.keys(it.orderOptions && typeof it.orderOptions === 'object' ? it.orderOptions : {}).some((k) => /cupon|coupon|codigo|fidel/i.test(k));
-    const origen = pastItems.filter((it) => String(it.productName || it.nombre || '').trim());
+    const origen = _orderItemsConPadres(pastItems).filter((it) => String(it.productName || it.nombre || '').trim());
     const omitidos = origen.filter(_esUnicaVez);
     const keyMap = new Map();
     const convertidos = origen.filter((it) => !_esUnicaVez(it)).map((it, idx) => {
@@ -18285,6 +18309,7 @@ function buildCourierRequestMessage(order) {
 // quitar el combo de una unidad puntual sin afectar a las demas.
 function _groupOrderItemsForDisplay(items) {
     if (!Array.isArray(items) || !items.length) return [];
+    items = _orderItemsConPadres(items);
 
     const childSig = (item) => [item.productName, item.optionLabel, item.note, item.unitPrice].join('|');
 
@@ -23500,7 +23525,7 @@ function buildKitchenTicketHtml(order) {
     // ese producto, igual que se ve en el carrito del POS — si no, cocina no sabe a qué
     // hamburguesa pertenece el combo o la adición y quedan como líneas sueltas sin relación.
     // Cocina no prepara un cobro extra ni un descuento: esas líneas son solo de caja.
-    const items = (order.items || []).filter((i) => !_posEsAjuste(i));
+    const items = _orderItemsConPadres(order.items || []).filter((i) => !_posEsAjuste(i));
     const itemsByKey = new Map(items.map((i) => [i.itemKey, i]));
     // Si el padre referenciado no existe en el pedido (dato antiguo/incompleto), el ítem se
     // imprime igual como línea principal — nunca se debe perder un producto del ticket.

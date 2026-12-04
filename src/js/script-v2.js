@@ -5535,6 +5535,8 @@ function buildCartOrderItems() {
         return {
             index: index + 1,
             itemKey: item.itemKey,
+            // Vínculo adicional/combo → producto base: el ticket del admin lo usa para anidarlo en su cuadro.
+            parentItemKey: item.parentKey || null,
             productName: String(item.productName || '').trim(),
             categoryName: String(item.categoryName || '').trim(),
             quantity,
