@@ -621,7 +621,8 @@ exports.notifyOrderDelivered = onDocumentWritten(
             const db = getFirestore();
             const brandingDoc = await db.collection('configuracion').doc('config_landing').get();
             const restaurantName = String(brandingDoc.data()?.restaurantName || '').trim();
-            const message = buildDeliveredOrderWhatsAppMessage(after, restaurantName);
+            const bloqueWrapped = await require('./wrapped').bloqueMensaje(db, phoneDigits);
+            const message = buildDeliveredOrderWhatsAppMessage(after, restaurantName, bloqueWrapped);
 
             if (after.conversationKey) {
                 const closed = await closeConversationWithMessage(db, after.conversationKey, message);

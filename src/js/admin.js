@@ -18546,10 +18546,14 @@ function buildDeliveredOrderMessage(order) {
     // SYNC: mismo formato que buildDeliveredOrderWhatsAppMessage en functions/agent/orderLogic.js.
     // Redes + reseña de Google viven en UNA página (roalburger.com/redes), no en el mensaje.
     const g = String(getOrderGreetingName(order) || '').trim().split(/\s+/)[0];
+    // Campaña Tu 2026 (4–31 dic 2026, hora Colombia): el bot manda el enlace propio del cliente; este texto manual lleva la página general.
+    const hoyCO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    const bloque = (hoyCO >= '2026-12-04' && hoyCO <= '2026-12-31')
+        ? '\n━━━━━━━━━━━━━━\n🎁 *TU 2026 EN ROAL*\nMira tu hamburguesa favorita, tu día de antojo y cuántos días llevamos de amistad. Entra con tu cuenta y guárdalo o compártelo en Instagram 👇\nhttps://roalburger.com/wrapped\n━━━━━━━━━━━━━━\n' : '';
     return `${g ? `¡Listo ${g}! 🍔🔥` : '¡Listo! 🍔🔥'}
 
 ${buildDeliveredOrderStatusLine(order)}
-
+${bloque}
 Gracias por confiar en nosotros${g ? `, ${g}` : ''} 🙏 Cuando lo pruebes cuéntame qué tal te pareció, y aquí estamos para tu próximo antojo 🍔
 ⭐ Tu reseña nos ayuda muchísimo: https://roalburger.com/redes?v=58`;
 }

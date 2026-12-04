@@ -742,7 +742,7 @@ function buildDeliveredOrderStatusLine(order) {
     return 'Tu pedido ya está listo para que lo recojas en el local 🏃💨\n\nTe estamos esperando con él calientico 😋';
 }
 
-function buildDeliveredOrderWhatsAppMessage(order, restaurantName) {
+function buildDeliveredOrderWhatsAppMessage(order, restaurantName, bloqueExtra) {
     // SYNC con buildDeliveredOrderMessage (src/js/admin.js). Redes + reseña de Google viven en UNA
     // página (roalburger.com/redes), no en el mensaje.
     let customerName = String(order.customerName || '').trim().split(/\s+/)[0];
@@ -750,7 +750,7 @@ function buildDeliveredOrderWhatsAppMessage(order, restaurantName) {
     return `${customerName ? `¡Listo ${customerName}! 🍔🔥` : '¡Listo! 🍔🔥'}
 
 ${buildDeliveredOrderStatusLine(order)}
-
+${bloqueExtra ? `\n${bloqueExtra}\n` : ''}
 Gracias por confiar en nosotros${customerName ? `, ${customerName}` : ''} 🙏 Cuando lo pruebes cuéntame qué tal te pareció, y aquí estamos para tu próximo antojo 🍔
 ⭐ Tu reseña nos ayuda muchísimo: https://roalburger.com/redes?v=58`;
 }

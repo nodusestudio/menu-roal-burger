@@ -183,4 +183,25 @@ function registrar(exp, { onCall, HttpsError, ALLOWED_ORIGINS, getFirestore, Fie
     });
 }
 
-module.exports = { registrar, generar, metricas, tokenDe, vistaPublica, calcularWrapped, esPlato, platosDelCatalogo, arquetipo, diaSemanaBogota, fechaTexto, MIN_PEDIDOS };
+// Bloque para el mensaje de "tu pedido salió" (aprobado 2026-12-04, activo hasta el 31/12/2026 hora Colombia).
+// Cliente con resumen → enlace propio; sin resumen → invitación corta. Nunca lanza error: ante cualquier fallo devuelve ''.
+const BLOQUE_DESDE = '2026-12-04', BLOQUE_HASTA = '2026-12-31';
+async function bloqueMensaje(db, telefono, ahora = Date.now()) {
+    try {
+        const hoy = new Date(ahora).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        if (hoy < BLOQUE_DESDE || hoy > BLOQUE_HASTA) return '';
+        const k = llave10(telefono);
+        if (k.length < 10) return '';
+        const sal = await obtenerSal(db, false);
+        if (sal) {
+            const t = tokenDe(sal, k);
+            const snap = await db.collection(COL).doc(t).get();
+            if (snap.exists) {
+                return `━━━━━━━━━━━━━━\n🎁 *TU 2026 EN ROAL YA ESTÁ LISTO*\nMira tu hamburguesa favorita, tu día de antojo y cuántos días llevamos de amistad. Son 7 tarjetas para guardar y compartir en Instagram 👇\nhttps://roalburger.com/wrapped?t=${t}\n━━━━━━━━━━━━━━`;
+            }
+        }
+        return '🎁 Pide una vez más y desbloquea tu *Tu 2026 en ROAL*: tu favorita, tu día de antojo y más, en tarjetas para compartir.';
+    } catch (e) { console.error('bloqueMensaje wrapped:', e); return ''; }
+}
+
+module.exports = { bloqueMensaje, registrar, generar, metricas, tokenDe, vistaPublica, calcularWrapped, esPlato, platosDelCatalogo, arquetipo, diaSemanaBogota, fechaTexto, MIN_PEDIDOS };
