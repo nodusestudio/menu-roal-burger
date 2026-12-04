@@ -98,13 +98,13 @@
         // Barra fija inferior del menú: para volver a ver "Tu 2026" aunque se haya cerrado la pantalla de entrada.
         if (!document.getElementById('wrBarraWrap')) {
             const st = document.createElement('style');
-            st.textContent = `#wrBarraWrap{position:fixed;left:0;right:0;bottom:0;z-index:900;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(20,12,6,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.35)}
-#wrBarra{display:block;width:100%;max-width:520px;margin:0 auto;min-height:48px;padding:6px 10px;border:1px solid #fff;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;font:400 clamp(15px,5.4vw,21px) 'Anton',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#ff8a2a 0%,#FE6B00 55%,#e05a00 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 #a34100;-webkit-tap-highlight-color:transparent}
-#wrBarra:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 1px 0 #a34100}
+            st.textContent = `#wrBarraWrap{position:fixed;left:0;right:0;bottom:0;z-index:900;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:transparent}
+#wrBarra{display:block;width:100%;max-width:520px;margin:0 auto;min-height:48px;padding:6px 10px;border:1px solid #fff;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;font:400 clamp(15px,5vw,19px) 'Anton',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);background:linear-gradient(rgba(27,18,11,.16),rgba(27,18,11,.16)),url(postales-img/p01.webp) center/cover;box-shadow:0 4px 14px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent}
+#wrBarra:active{transform:scale(.98)}
 html.wr-bar #menuCarouselScreen{bottom:var(--wr-bar-h,64px)!important}`;
             document.head.appendChild(st);
             const w = document.createElement('div'); w.id = 'wrBarraWrap';
-            w.innerHTML = '<button type="button" id="wrBarra">Ver mi Tu 2026 en ROAL</button>';
+            w.innerHTML = '<button type="button" id="wrBarra">Ver mi resumen 2026</button>';
             document.body.appendChild(w);
             const fijar = () => { const h = Math.ceil(w.getBoundingClientRect().height) || 64; document.documentElement.style.setProperty('--wr-bar-h', h + 'px'); };
             fijar(); window.addEventListener('resize', fijar);
