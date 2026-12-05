@@ -28254,7 +28254,7 @@ function openPosTicketSetupModal(configOnly = false, presetType = null) {
     });
     // Con el POS abierto el tipo (Mesa/Recoger/Domicilio) ya se eligió en la barra de arriba: no se pregunta dos veces.
     const _ptsTypeSec = document.getElementById('ptsTypeSection');
-    if (_ptsTypeSec) _ptsTypeSec.hidden = !!(_ptsSelectedType && document.getElementById('posView')?.classList.contains('is-open'));
+    if (_ptsTypeSec) _ptsTypeSec.classList.toggle('is-preset', !!(_ptsSelectedType && document.getElementById('posView')?.classList.contains('is-open')));
     const mesaGrid = document.getElementById('ptsMesaGrid');
     if (mesaGrid) {
         if (_ptsSelectedType === 'mesa') mesaGrid.removeAttribute('hidden');

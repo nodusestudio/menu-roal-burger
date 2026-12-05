@@ -11527,7 +11527,8 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        #ptsTypeSection[hidden] { display: none; }
+        /* Tipo ya elegido arriba: se ocultan solo el rótulo y los 3 botones; el número de mesa y «Llamó / Llegó» siguen visibles */
+        #ptsTypeSection.is-preset > .pts-section-label, #ptsTypeSection.is-preset > .pts-type-row { display: none; }
         .pts-type-btn:hover {
             border-color: rgba(255, 149, 64, 0.38);
             background: rgba(255, 149, 64, 0.07);
