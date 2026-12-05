@@ -19711,6 +19711,11 @@ function renderOrders() {
             column.container.appendChild(grp);
         }
 
+        // Domicilios: el más viejo arriba, los más nuevos abajo (orden de llegada).
+        if (column.key === 'delivery') {
+            activeReady.sort((a, b) => (_tsMs(a.createdAt) || 0) - (_tsMs(b.createdAt) || 0));
+        }
+
         activeReady.forEach((order) => {
             column.container.appendChild(createOrderCard(order));
         });
