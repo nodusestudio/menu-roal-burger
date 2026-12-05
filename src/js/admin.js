@@ -5590,10 +5590,39 @@ function _renderPosProductCards(grid, products) {
             card.appendChild(btn);
         }
 
+        card.dataset.pid = String(product.id || '');
+        const qtyBadge = document.createElement('span');
+        qtyBadge.className = 'pos-product-qty';
+        qtyBadge.hidden = true;
+        card.appendChild(qtyBadge);
+
         card.addEventListener('click', () => {
             handlePosProductAdd(String(product.id || ''), String(product.nombre || ''), Number(product.precio || 0));
         });
         grid.appendChild(card);
+    });
+    updatePosProductQtyBadges();
+}
+
+// Contador en cada tarjeta de producto: cuántas unidades de ese producto lleva el pedido (como Toast / Square).
+function updatePosProductQtyBadges() {
+    const cards = document.querySelectorAll('#posProductGridV2 .pos-product-card[data-pid]');
+    if (!cards.length) return;
+    const porProducto = new Map();
+    (internalOrderItems || []).forEach((it) => {
+        if (it.parentKey) return; // adicionales/combos hijos no cuentan como el producto
+        const id = String(it.productId || '').split('::')[0];
+        porProducto.set(id, (porProducto.get(id) || 0) + Number(it.quantity || 0));
+    });
+    cards.forEach((card) => {
+        const badge = card.querySelector('.pos-product-qty');
+        if (!badge) return;
+        const n = porProducto.get(card.dataset.pid) || 0;
+        const prev = Number(badge.dataset.n || 0);
+        badge.dataset.n = String(n);
+        badge.hidden = n <= 0;
+        if (n > 0) badge.textContent = String(n);
+        if (n > prev) { badge.classList.remove('is-pop'); void badge.offsetWidth; badge.classList.add('is-pop'); }
     });
 }
 
@@ -9555,6 +9584,7 @@ function isPosDesktop() {
 }
 
 function renderPosBottomBar() {
+    try { updatePosProductQtyBadges(); } catch (_) { /* tarjetas aún no pintadas */ }
     const bottomBar = document.getElementById('posBottomBar');
     const qtyElem = document.getElementById('posBottomQty');
     const scrollArea = document.getElementById('posProductsScroll');

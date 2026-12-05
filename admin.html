@@ -5972,6 +5972,21 @@
         .pos-product-card .pos-product-btn {
             width: 100%;
         }
+        .pos-product-card { position: relative; }
+        /* Contador de unidades en la tarjeta: rectángulo con la misma curvatura que el resto, sin círculo */
+        .pos-product-qty {
+            position: absolute; top: 4px; left: 4px; z-index: 3;
+            min-width: 24px; height: 24px; padding: 0 7px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 9px; border: 1px solid rgba(255,255,255,0.07);
+            background: #e05a00; color: #fff;
+            font-family: 'Oswald', sans-serif; font-size: 0.85rem; font-weight: 700; line-height: 1;
+            pointer-events: none;
+        }
+        .pos-product-qty[hidden] { display: none; }
+        .pos-product-qty.is-pop { animation: posQtyPop 0.22s ease-out; }
+        @keyframes posQtyPop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { .pos-product-qty.is-pop { animation: none; } }
         .pos-product-label {
             display: flex;
             flex-direction: column;
