@@ -27869,6 +27869,22 @@ document.getElementById('posCartDrawerCloseBtn')?.addEventListener('click', () =
     if (drawer) drawer.hidden = true;
 });
 
+// ── POS celular: el selector Mesa/Recoger/Domicilio sube a la barra superior (en pantallas grandes vuelve a la fila del buscador) ──
+(function initPosTypeBarPlacement() {
+    const bar = document.getElementById('posTypeBar');
+    const top = document.querySelector('#posView .pos-topbar');
+    const center = top && top.querySelector('.pos-topbar-center');
+    const search = document.querySelector('#posView .pos-searchbar');
+    if (!bar || !top || !center || !search || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 760px)');
+    const place = () => {
+        if (mq.matches) { if (bar.parentNode !== top) top.insertBefore(bar, center); }
+        else if (bar.parentNode !== search) search.insertBefore(bar, search.firstChild);
+    };
+    place();
+    (mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place));
+})();
+
 // ── Tacto del POS en celular: vibración suave en cada botón + gestos de deslizar ──
 //  · Barra del carrito: deslizar hacia arriba lo abre. Hoja del carrito: deslizar hacia abajo la cierra.
 //  · Menú hamburguesa: deslizar a la izquierda lo cierra; deslizar a la derecha desde el borde lo abre.

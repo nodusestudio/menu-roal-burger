@@ -13758,6 +13758,21 @@
         .pos-typebar-btn { font-size: 0.8rem; padding: 0 12px; }
         @media (max-width: 760px) { .pos-searchbar { flex-wrap: wrap; } .pos-typebar { width: 100%; } .pos-typebar-btn { flex: 1; } }
 
+        /* ── POS celular, etapa 1: el tipo de pedido vive en la barra superior (JS lo mueve ahí) y el buscador queda en UNA sola fila ── */
+        @media (max-width: 760px) {
+            .pos-topbar { position: relative; }
+            .pos-topbar .pos-typebar { flex: 1; min-width: 0; width: auto; container-type: inline-size; gap: 4px; }
+            .pos-topbar .pos-typebar-btn, .pos-topbar .pos-typebar-mesa { min-height: 40px; overflow: hidden; white-space: nowrap; padding: 0 4px; }
+            .pos-topbar .pos-typebar-btn { flex: 1 1 0; min-width: 0; font-size: min(0.8rem, 4.6cqw); }
+            .pos-topbar .pos-typebar-mesa { flex: 0 0 auto; font-size: min(0.8rem, 4.6cqw); }
+            .pos-topbar .pos-topbar-title { display: none; }
+            .pos-topbar .pos-topbar-center { flex: 0 0 auto; }
+            .pos-searchbar { flex-wrap: nowrap; padding: 6px 8px; gap: 6px; }
+            .pos-searchbar .pos-act-lbl { display: none; }
+            .pos-searchbar .pos-cart-action-btn { padding: 0 12px; font-size: 1rem; }
+            .pos-searchbar .pos-product-search { flex: 1 1 0; min-width: 0; }
+        }
+
         /* ── POS: cabecera más compacta y productos con más espacio ── */
         .pos-trifasica-quick { margin: 0; padding: 6px 10px; background: #141922; }
         .pos-trifasica-quick .pos-trifasica-btn { padding: 7px 14px; border-radius: 10px; gap: 10px; justify-content: flex-start; box-shadow: 0 3px 10px rgba(255,106,0,0.35); }
