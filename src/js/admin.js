@@ -16212,7 +16212,7 @@ function _wrapHtml() {
     <article class="admin-card">
         <div class="met-section-title">🔗 Enlace de un cliente</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <input id="wrapTel" type="tel" inputmode="numeric" placeholder="Celular del cliente (10 dígitos)" style="flex:1;min-width:200px">
+            <input id="wrapTel" class="admin-input" type="tel" inputmode="numeric" placeholder="Celular del cliente (10 dígitos)" style="flex:1;min-width:200px">
             <button type="button" class="ghost-button" data-wr-enlace="url">Copiar enlace</button>
             <button type="button" class="section-action-btn primary" data-wr-enlace="msg">Copiar mensaje de WhatsApp</button>
         </div>
