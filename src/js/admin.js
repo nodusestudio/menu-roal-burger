@@ -9597,7 +9597,7 @@ function renderPosBottomBar() {
         if (scrollArea) scrollArea.style.paddingBottom = '';
     } else {
         if (bottomBar) bottomBar.hidden = totalQty === 0;
-        if (scrollArea) scrollArea.style.paddingBottom = totalQty > 0 ? '106px' : '10px';
+        if (scrollArea) scrollArea.style.paddingBottom = totalQty > 0 ? 'calc(90px + env(safe-area-inset-bottom, 0px))' : '10px';
     }
     if (qtyElem) qtyElem.textContent = `${totalQty} ${totalQty === 1 ? 'item' : 'items'}`;
     if (itemsCountBadge) {

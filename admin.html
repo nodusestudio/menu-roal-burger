@@ -4817,6 +4817,30 @@
             letter-spacing: 1px;
         }
 
+        /* ── Etapa 3: barra inferior en UNA fila — total a la izquierda, ENVIAR y COBRAR a la derecha ── */
+        .pos-bottom-bar {
+            flex-direction: row; align-items: stretch; gap: 8px;
+            padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+            background: #141922;
+            border-top: 1px solid rgba(255,255,255,0.07);
+            container-type: inline-size;
+        }
+        .pos-bottom-inner {
+            width: auto; flex: 1.15 1 0; min-width: 0; height: 48px;
+            border-radius: 9px; padding: 0 10px; overflow: hidden;
+            text-align: left;
+        }
+        .pos-bottom-left { flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; }
+        .pos-bottom-qty { font-size: 0.7rem; line-height: 1.1; white-space: nowrap; }
+        .pos-bottom-total-amt { font-size: min(1.05rem, 5.2cqw); line-height: 1.15; white-space: nowrap; }
+        .pos-bottom-chevron { display: none; }
+        .pos-bottom-actions { display: contents; }
+        .pos-bottom-act-btn {
+            flex: 1 1 0; min-width: 0; height: 48px; padding: 0 4px; border-radius: 9px;
+            white-space: normal; line-height: 1.1; overflow: hidden;
+            font-size: min(0.85rem, 3.5cqw); letter-spacing: 0.3px;
+        }
+
         /* ── Drawer de carrito ── */
         .pos-drawer { position: absolute; inset: 0; z-index: 20; }
         .pos-drawer-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.55); }
@@ -10984,7 +11008,7 @@
 
             /* ── POS: espacio para que el scroll no quede tapado por la barra inferior ── */
             .pos-products-scroll {
-                padding-bottom: 130px !important; /* 46px bottom-inner + 70px actions (8+48+14) + margen */
+                padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important; /* barra de una fila: 8 + 48 + 10 + margen */
             }
 
             /* ── POS: grilla de productos — 3 columnas en mobile ── */
