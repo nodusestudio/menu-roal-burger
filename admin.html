@@ -17271,6 +17271,16 @@
     html body [data-modal-rol="cerrar"] { width: 32px !important; height: 32px !important; min-height: 0 !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 18px !important; line-height: 1; background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.14) !important; color: inherit !important; }
     /* REGLA: bordes mínimos (como la barra lateral): una línea fina y sin brillo interno que parezca un segundo borde */
     #salesDayBanner, .orders-workspace .orders-lane { border: 1px solid rgba(255,255,255,0.07); box-shadow: none; }
+    /* Recepción en celular: mismos márgenes laterales (10px) para jornada, botones, pestañas y listas */
+    @media (max-width: 768px) {
+        #salesDayBanner, #quickOrderBar, .orders-workspace { margin-left: 10px !important; margin-right: 10px !important; box-sizing: border-box; }
+        #quickOrderBar { margin-bottom: 10px !important; }
+        #ordersMobileTabs { margin: 0 0 8px 0 !important; padding: 5px 0 !important; border-bottom: none !important; background: transparent !important; }
+        #ordersMobileTabs .orders-mobile-tab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: min(0.72rem, 3.4vw) !important; min-height: 38px !important; border-radius: 9px !important; }
+        .orders-workspace .orders-lane { padding: 10px !important; border-radius: 9px !important; }
+        .orders-workspace .orders-lanes { min-height: 0 !important; }
+        .sales-day-chip { white-space: nowrap; flex-shrink: 0; }
+    }
     #orderTicketPanel { border: none; box-shadow: none; }
     #orderTicketBody { border: 1px solid rgba(255,255,255,0.07); }
     /* Tarjeta del ticket: un solo borde (el de .ticket-body); sin recuadro punteado interno */

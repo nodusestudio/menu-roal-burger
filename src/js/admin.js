@@ -1627,7 +1627,22 @@ function isMobileAdminViewport() {
 
 function applyMobileOrdersLane() {
     const validLanes = ['unread', 'mesa', 'domicilios', 'recoger'];
-    const nextLane = validLanes.includes(activeMobileOrdersLane) ? activeMobileOrdersLane : '';
+    const laneCount = (id) => parseInt(document.getElementById(id)?.textContent || '0', 10) || 0;
+    const counts = { domicilios: laneCount('ordersCountDelivery'), recoger: laneCount('ordersCountTakeaway'), mesa: laneCount('ordersCountMesa') };
+    let nextLane = validLanes.includes(activeMobileOrdersLane) ? activeMobileOrdersLane : '';
+    if (nextLane === '' && isMobileAdminViewport()) {
+        // Nunca dejar la pantalla en blanco: abrir la vista con más pedidos (o Mesa si no hay ninguno)
+        const best = ['domicilios', 'recoger', 'mesa'].reduce((a, b) => (counts[b] > counts[a] ? b : a), 'domicilios');
+        nextLane = counts[best] > 0 ? best : 'mesa';
+        activeMobileOrdersLane = nextLane;
+    }
+    const tabLabels = { mesa: 'Mesa', domicilios: 'Domicilios', recoger: 'Recoger' };
+    document.querySelectorAll('[data-mobile-orders-tab]').forEach((tab) => {
+        const k = String(tab.getAttribute('data-mobile-orders-tab') || '').trim();
+        if (!tabLabels[k]) return;
+        const txt = counts[k] > 0 ? `${tabLabels[k]} (${counts[k]})` : tabLabels[k];
+        if (tab.textContent !== txt) tab.textContent = txt;
+    });
 
     document.querySelectorAll('.orders-lane[data-mobile-lane]').forEach((lane) => {
         const laneKey = String(lane.getAttribute('data-mobile-lane') || '').trim();
@@ -29612,7 +29627,7 @@ if (ordersMobileTabs) {
         }
 
         const tapped = String(tab.dataset.mobileOrdersTab || '').trim();
-        activeMobileOrdersLane = activeMobileOrdersLane === tapped ? '' : tapped;
+        activeMobileOrdersLane = tapped;
         applyMobileOrdersLane();
     });
 }
