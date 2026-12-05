@@ -9542,6 +9542,8 @@ function addProductToPosOrder(productId, productName, productPrice, note = '', o
         return;
     }
     if (!PosCart.addItem(productId, productName, productPrice, note, originalUnitPrice, opts)) return;
+    // Confirmación táctil en el celular (donde se soporte): el mesero siente que el ítem entró.
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
 
     renderPosOrderItems();
     renderPosTotals();
@@ -27866,6 +27868,88 @@ document.getElementById('posCartDrawerCloseBtn')?.addEventListener('click', () =
     const drawer = document.getElementById('posCartDrawer');
     if (drawer) drawer.hidden = true;
 });
+
+// ── Tacto del POS en celular: vibración suave en cada botón + gestos de deslizar ──
+//  · Barra del carrito: deslizar hacia arriba lo abre. Hoja del carrito: deslizar hacia abajo la cierra.
+//  · Menú hamburguesa: deslizar a la izquierda lo cierra; deslizar a la derecha desde el borde lo abre.
+(function initPosTouchFeel() {
+    const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) { /* sin vibración */ } };
+
+    document.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'touch') return;
+        const b = e.target.closest && e.target.closest('#posView button:not(:disabled)');
+        if (b) buzz(8);
+    }, { passive: true });
+
+    // Gesto genérico: llama a onEnd({dx, dy}) al soltar si el movimiento fue claro y mayoritariamente en un eje.
+    const swipe = (el, { onMove, onEnd }) => {
+        if (!el) return;
+        let st = null;
+        el.addEventListener('touchstart', (e) => {
+            st = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, dy: 0 } : null;
+        }, { passive: true });
+        el.addEventListener('touchmove', (e) => {
+            if (!st) return;
+            st.dx = e.touches[0].clientX - st.x;
+            st.dy = e.touches[0].clientY - st.y;
+            if (onMove) onMove(st);
+        }, { passive: true });
+        const fin = () => { const s = st; st = null; if (s) onEnd(s); };
+        el.addEventListener('touchend', fin, { passive: true });
+        el.addEventListener('touchcancel', () => { const s = st; st = null; if (s && onMove) onEnd({ ...s, dx: 0, dy: 0 }); }, { passive: true });
+    };
+
+    // Barra del carrito → deslizar arriba abre el cajón.
+    swipe(document.getElementById('posCartToggleBtn'), {
+        onEnd: (s) => {
+            if (s.dy < -30 && Math.abs(s.dy) > Math.abs(s.dx)) {
+                const drawer = document.getElementById('posCartDrawer');
+                if (drawer && drawer.hidden) { drawer.hidden = false; buzz(10); }
+            }
+        }
+    });
+
+    // Cajón del carrito → arrastrar la manija/encabezado hacia abajo lo cierra.
+    const drawer = document.getElementById('posCartDrawer');
+    const sheet = drawer && drawer.querySelector('.pos-drawer-sheet');
+    const grip = (el) => swipe(el, {
+        onMove: (s) => {
+            if (!sheet || s.dy <= 0) return;
+            sheet.classList.add('is-dragging');
+            sheet.style.transform = `translateY(${s.dy}px)`;
+        },
+        onEnd: (s) => {
+            if (!sheet) return;
+            sheet.classList.remove('is-dragging');
+            sheet.style.transform = '';
+            if (s.dy > 70 && Math.abs(s.dy) > Math.abs(s.dx)) { drawer.hidden = true; buzz(10); }
+        }
+    });
+    if (sheet) { grip(sheet.querySelector('.pos-drawer-handle')); grip(sheet.querySelector('.pos-drawer-head')); }
+
+    // Menú hamburguesa (solo cuando el botón está visible, o sea en celular/tablet).
+    const hamb = document.getElementById('adminNavToggleBtn');
+    const sidebar = document.querySelector('.admin-sidebar');
+    if (hamb && sidebar) {
+        const navOpen = () => sidebar.classList.contains('nav-open');
+        const hambVisible = () => hamb.offsetParent !== null;
+        swipe(sidebar, {
+            onEnd: (s) => { if (navOpen() && s.dx < -60 && Math.abs(s.dx) > Math.abs(s.dy) * 1.5) hamb.click(); }
+        });
+        let edge = null;
+        document.addEventListener('touchstart', (e) => {
+            edge = (e.touches.length === 1 && e.touches[0].clientX <= 18 && hambVisible() && !navOpen() && !document.getElementById('posView')?.classList.contains('is-open'))
+                ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+        }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            const s = edge; edge = null;
+            if (!s || !e.changedTouches.length) return;
+            const dx = e.changedTouches[0].clientX - s.x;
+            const dy = e.changedTouches[0].clientY - s.y;
+            if (dx > 70 && Math.abs(dx) > Math.abs(dy) * 1.5 && !navOpen()) { hamb.click(); buzz(10); }
+        }, { passive: true });
+    }
+})();
 
 // Acceso rápido: Personalizar ticket desde el carrito (solo guarda config, no envía)
 document.getElementById('posCartCustomizeBtn')?.addEventListener('click', () => {

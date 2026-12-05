@@ -4713,6 +4713,23 @@
             box-shadow: inset 0 0 0 2px rgba(var(--cc-rgb, 255,123,69), 0.4);
         }
         .pos-product-btn:active { transform: scale(0.93); }
+
+        /* ── Respuesta táctil uniforme en el POS: todo botón "se hunde" al tocarlo ── */
+        #posView button:not(.pos-product-btn) {
+            transition: transform 0.1s ease, filter 0.1s ease, background-color 0.12s ease;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        #posView button:not(.pos-product-btn):not(:disabled):active {
+            transform: scale(0.96);
+            filter: brightness(1.18);
+        }
+        /* Cajón del carrito: la hoja sigue al dedo al deslizar hacia abajo */
+        .pos-drawer-sheet.is-dragging { transition: none !important; }
+        .pos-drawer-handle, .pos-drawer-head { touch-action: none; }
+        @media (prefers-reduced-motion: reduce) {
+            #posView button:not(.pos-product-btn):not(:disabled):active { transform: none; }
+        }
         .pos-product-btn:hover { filter: brightness(1.12); }
         .pos-product-btn-img {
             position: absolute;
@@ -4756,7 +4773,7 @@
             z-index: 3; display: flex; flex-direction: column;
         }
         .pos-bottom-inner {
-            width: 100%; height: 50px;
+            width: 100%; height: 46px;
             background: linear-gradient(135deg, #e05a00, #ff7a1a);
             border: none; cursor: pointer;
             display: flex; align-items: center; justify-content: space-between;
@@ -4774,7 +4791,7 @@
         .pos-bottom-actions {
             display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
             /* margen inferior generoso: en el celular la barra de gestos / esquinas redondeadas se comían el botón */
-            padding: 10px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+            padding: 8px 12px calc(14px + env(safe-area-inset-bottom, 0px));
             background: #141922;
             border-top: 1px solid rgba(255,255,255,0.08);
             flex-shrink: 0;
@@ -4783,7 +4800,7 @@
             border: none; cursor: pointer;
             font-family: 'Oswald', sans-serif;
             font-size: 0.9rem; letter-spacing: 0.5px;
-            text-transform: uppercase; height: 54px; border-radius: 12px;
+            text-transform: uppercase; height: 48px; border-radius: 12px;
             transition: filter 0.13s;
         }
         .pos-bottom-save-btn {
@@ -10952,7 +10969,7 @@
 
             /* ── POS: espacio para que el scroll no quede tapado por la barra inferior ── */
             .pos-products-scroll {
-                padding-bottom: 108px !important; /* 50px bottom-inner + 48px actions + 10px extra */
+                padding-bottom: 130px !important; /* 46px bottom-inner + 70px actions (8+48+14) + margen */
             }
 
             /* ── POS: grilla de productos — 3 columnas en mobile ── */
@@ -10964,11 +10981,11 @@
                 padding: 12px 4px 5px !important;
             }
             .pos-product-btn-name {
-                font-size: 0.65rem !important;
+                font-size: 0.82rem !important;
                 line-height: 1.15 !important;
             }
             .pos-product-btn-price {
-                font-size: 0.6rem !important;
+                font-size: 0.75rem !important;
             }
 
             /* ── POS: tarjetas de promociones — 3 columnas en mobile ── */
