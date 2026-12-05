@@ -45911,7 +45911,7 @@ function _bancoEquiposUI() {
     if (btn) return btn;
     btn = document.createElement('button'); btn.type = 'button'; btn.id = 'bancoSilencioBtn';
     btn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9998;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.92);color:#fff;font-size:21px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);padding:0';
-    btn.textContent = '🔊'; btn.dataset.tip = 'Voz de pagos (silenciar / activar)'; btn.setAttribute('aria-label', 'Voz de pagos: silenciar o activar cada computador');
+    btn.textContent = '💳'; btn.dataset.tip = 'Voz de pagos (silenciar / activar)'; btn.setAttribute('aria-label', 'Voz de pagos: silenciar o activar cada computador');
     const caja = document.createElement('div'); caja.id = 'bancoSilencioCaja'; caja.hidden = true;
     caja.style.cssText = 'position:fixed;right:14px;bottom:68px;z-index:9998;width:min(330px,calc(100vw - 28px));max-height:60vh;overflow:auto;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
     btn.addEventListener('click', () => { caja.hidden = !caja.hidden; });
@@ -45926,7 +45926,7 @@ function _bancoPintarEquipos(docs) {
     const ahora = Date.now();
     const equipos = docs.map((d) => ({ id: d.id, ...d.data() }));
     const hayMudo = equipos.some((e) => e.silenciado);
-    btn.textContent = hayMudo ? '🔇' : '🔊';
+    btn.textContent = hayMudo ? '🔕' : '💳';
     btn.style.background = hayMudo ? '#c62828' : 'rgba(20,23,42,.92)';
     const fila = (e) => {
         const t = e.visto && e.visto.toMillis ? e.visto.toMillis() : 0;

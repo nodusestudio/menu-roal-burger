@@ -17279,6 +17279,8 @@
         #ordersMobileTabs .orders-mobile-tab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: min(0.72rem, 3.4vw) !important; min-height: 38px !important; border-radius: 9px !important; }
         .orders-workspace .orders-lane { padding: 10px !important; border-radius: 9px !important; }
         .orders-workspace .orders-lanes { min-height: 0 !important; }
+        /* los títulos de lista dejan de ser botones (ya existen NUEVA MESA / RECOGER / DOMICILIO arriba) */
+        .orders-workspace button.orders-lane-quick-btn { pointer-events: none; cursor: default; }
         .sales-day-chip { white-space: nowrap; flex-shrink: 0; }
     }
     #orderTicketPanel { border: none; box-shadow: none; }
