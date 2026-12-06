@@ -14726,6 +14726,7 @@
                             <button type="button" class="quick-order-btn" data-new-order="retiro" title="Nuevo pedido para recoger"><span class="qo-ico">🥡</span><span>Recoger</span></button>
                             <button type="button" class="quick-order-btn" data-new-order="domicilio" title="Nuevo pedido a domicilio"><span class="qo-ico">🛵</span><span>Domicilio</span></button>
                         </div>
+                        <button type="button" id="quickOrderFab" style="display:none" title="Nuevo pedido según la pestaña activa"><span aria-hidden="true">＋</span><span id="quickOrderFabLabel">Nueva mesa</span></button>
                         <div class="orders-workspace">
                             <div class="orders-mobile-tabs" id="ordersMobileTabs" aria-label="Cambiar vista de pedidos en movil">
                                 <button type="button" class="orders-mobile-tab" data-mobile-orders-tab="unread" hidden style="display:none!important">Por Confirmar</button>
@@ -17275,12 +17276,19 @@
     @media (max-width: 768px) {
         #salesDayBanner, #quickOrderBar, .orders-workspace { margin-left: 10px !important; margin-right: 10px !important; box-sizing: border-box; }
         #quickOrderBar { margin-bottom: 10px !important; }
-        #ordersMobileTabs { margin: 0 0 8px 0 !important; padding: 5px 0 !important; border-bottom: none !important; background: transparent !important; }
-        #ordersMobileTabs .orders-mobile-tab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: min(0.72rem, 3.4vw) !important; min-height: 38px !important; border-radius: 9px !important; }
+        /* Estilo Loyverse/Toast: control segmentado (una sola barra, el activo relleno), sin cajas sueltas */
+        #ordersMobileTabs { margin: 0 0 10px 0 !important; padding: 3px !important; gap: 0 !important; border: 1px solid rgba(255,255,255,0.08) !important; border-radius: 12px !important; background: rgba(255,255,255,0.05) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        #ordersMobileTabs .orders-mobile-tab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: min(0.8rem, 3.8vw) !important; min-height: 42px !important; border-radius: 9px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: rgba(255,255,255,0.65) !important; }
+        #ordersMobileTabs .orders-mobile-tab.active { background: #ff7b45 !important; color: #1b120b !important; }
+        .orders-workspace .orders-lanes { margin-top: 0 !important; }
         .orders-workspace .orders-lane { padding: 10px !important; border-radius: 9px !important; }
         .orders-workspace .orders-lanes { min-height: 0 !important; }
-        /* los títulos de lista dejan de ser botones (ya existen NUEVA MESA / RECOGER / DOMICILIO arriba) */
+        /* Sin botones dobles: en celular las pestañas solo filtran y un único botón flotante "+ Nuevo pedido" crea según la pestaña activa */
+        #quickOrderBar { display: none !important; }
         .orders-workspace button.orders-lane-quick-btn { pointer-events: none; cursor: default; }
+        #quickOrderFab { display: inline-flex !important; position: fixed; left: 14px; bottom: 84px; z-index: 40; align-items: center; gap: 8px; height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: #ff7b45; color: #1b120b; font: inherit; font-weight: 700; font-size: 1rem; box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; }
+        #quickOrderFab[data-oculto="1"] { display: none !important; }
+        #quickOrderFab:active { transform: scale(.97); }
         .sales-day-chip { white-space: nowrap; flex-shrink: 0; }
     }
     #orderTicketPanel { border: none; box-shadow: none; }

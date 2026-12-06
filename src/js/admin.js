@@ -1636,6 +1636,7 @@ function applyMobileOrdersLane() {
         nextLane = counts[best] > 0 ? best : 'mesa';
         activeMobileOrdersLane = nextLane;
     }
+    if (typeof _fabActualizarEtiqueta === 'function') _fabActualizarEtiqueta();
     const tabLabels = { mesa: 'Mesa', domicilios: 'Domicilios', recoger: 'Recoger' };
     document.querySelectorAll('[data-mobile-orders-tab]').forEach((tab) => {
         const k = String(tab.getAttribute('data-mobile-orders-tab') || '').trim();
@@ -29354,6 +29355,22 @@ function startQuickOrder(type) {
         setTimeout(() => openPosTicketSetupModal(true, type), 60);
     }
 }
+
+// Botón flotante único (celular): crea el pedido del tipo de la pestaña activa (Mesa / Domicilios / Recoger)
+function _fabTipoActual() {
+    return activeMobileOrdersLane === 'domicilios' ? 'domicilio' : activeMobileOrdersLane === 'recoger' ? 'retiro' : 'mesa';
+}
+function _fabActualizarEtiqueta() {
+    const lbl = document.getElementById('quickOrderFabLabel');
+    const tipo = _fabTipoActual();
+    if (lbl) lbl.textContent = { mesa: 'Nueva mesa', domicilio: 'Nuevo domicilio', retiro: 'Nuevo para recoger' }[tipo];
+    // En Mesa no hace falta: se toca la mesa libre. Solo aparece en Domicilios y Recoger.
+    const fab = document.getElementById('quickOrderFab');
+    if (fab) fab.dataset.oculto = tipo === 'mesa' ? '1' : '';
+}
+document.getElementById('quickOrderFab')?.addEventListener('click', () => startQuickOrder(_fabTipoActual()));
+document.getElementById('ordersMobileTabs')?.addEventListener('click', () => setTimeout(_fabActualizarEtiqueta, 0));
+_fabActualizarEtiqueta();
 
 document.getElementById('quickOrderBar')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-new-order]');
