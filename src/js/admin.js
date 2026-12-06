@@ -19126,6 +19126,8 @@ function buildThermalTicketMarkup(order, options = {}) {
                     ${_ticketPaymentRows}
                 </section>
 
+                ${_orderPaid ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:3px 14px;font-size:17pt;font-weight:900;letter-spacing:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : ''}
+
                 <div class="ticket-footer-copy">
                     <span>Gracias por elegir ${restaurantName}</span>
                     <span>${escapeHtml(brandingState.address || '')}</span>
@@ -23097,8 +23099,17 @@ function buildESCPOSData(order) {
     }
     sep2();
 
-    // ── PIE DE PAGINA ───────────────────────────────────────────────────────
+    // ── SELLO PAGADO (grande, centrado, en negativo si la impresora lo soporta) ──
     pb(ESC, 0x61, 0x01);
+    if (isOrderPaidReal(order)) {
+        blank();
+        pb(GS, 0x42, 0x01, ESC, 0x45, 0x01, ESC, 0x21, 0x30);
+        wl(' PAGADO ');
+        pb(ESC, 0x21, 0x00, ESC, 0x45, 0x00, GS, 0x42, 0x00);
+        blank();
+    }
+
+    // ── PIE DE PAGINA ───────────────────────────────────────────────────────
     pb(ESC, 0x45, 0x01); wl('Gracias por elegirnos!'); pb(ESC, 0x45, 0x00);
     if (brandingState.address) wl(brandingState.address);
     pb(LF, LF, LF);
