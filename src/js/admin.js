@@ -47869,3 +47869,19 @@ padding:var(--modal-margen) var(--modal-margen) var(--modal-margen) calc(var(--m
     }
     if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
 })();
+
+// Teclado en el celular: el campo que se está escribiendo nunca queda tapado (modales y pantallas).
+// El meta viewport (interactive-widget=resizes-content) ya encoge el área visible; esto centra el campo enfocado
+// dentro de su ventana desplazable cuando el teclado termina de salir (Android) y al cambiar el área visible.
+(function () {
+    const esCampo = (el) => el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]), textarea, select, [contenteditable="true"]');
+    let t = null;
+    const centrar = () => {
+        const el = document.activeElement;
+        if (!esCampo(el)) return;
+        clearTimeout(t);
+        t = setTimeout(() => { try { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch (_) {} }, 280);
+    };
+    document.addEventListener('focusin', (e) => { if (esCampo(e.target)) centrar(); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', centrar);
+})();
