@@ -19126,7 +19126,7 @@ function buildThermalTicketMarkup(order, options = {}) {
                     ${_ticketPaymentRows}
                 </section>
 
-                ${_orderPaid ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px;font-size:24pt;font-weight:900;letter-spacing:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : ''}
+                ${_orderPaid ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px;font-size:24pt;font-weight:900;letter-spacing:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px;font-size:24pt;font-weight:900;letter-spacing:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${escapeHtml(formatMoney(getOrderDisplayTotal(order)))}</span><div style="font-size:11pt;font-weight:900;letter-spacing:1px;margin-top:3px;">COBRAR A CLIENTE</div></div>`}
 
                 <div class="ticket-footer-copy">
                     <span>Gracias por elegir ${restaurantName}</span>
@@ -23106,6 +23106,14 @@ function buildESCPOSData(order) {
         pb(GS, 0x42, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x22);
         wl(' PAGADO ');
         pb(GS, 0x21, 0x00, ESC, 0x45, 0x00, GS, 0x42, 0x00);
+        blank();
+    } else {
+        blank();
+        pb(GS, 0x42, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x22);
+        wl(' ' + formatMoney(getOrderDisplayTotal(order)) + ' ');
+        pb(GS, 0x21, 0x00, GS, 0x42, 0x00);
+        wl('COBRAR A CLIENTE');
+        pb(ESC, 0x45, 0x00);
         blank();
     }
 
