@@ -19126,7 +19126,7 @@ function buildThermalTicketMarkup(order, options = {}) {
                     ${_ticketPaymentRows}
                 </section>
 
-                ${_orderPaid ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px;font-size:24pt;font-weight:900;letter-spacing:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px;font-size:24pt;font-weight:900;letter-spacing:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${escapeHtml(formatMoney(getOrderDisplayTotal(order)))}</span><div style="font-size:11pt;font-weight:900;letter-spacing:1px;margin-top:3px;">COBRAR A CLIENTE</div></div>`}
+                ${_orderPaid && !montoACobrarDomi(order) ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px 4px 24px;font-size:24pt;font-weight:900;letter-spacing:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px 4px 22px;font-size:24pt;font-weight:900;letter-spacing:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${escapeHtml(formatMoney(montoACobrarDomi(order) || getOrderDisplayTotal(order)))}</span><div style="font-size:11pt;font-weight:900;letter-spacing:1px;margin-top:3px;">COBRAR A CLIENTE</div></div>`}
 
                 <div class="ticket-footer-copy">
                     <span>Gracias por elegir ${restaurantName}</span>
@@ -23101,7 +23101,8 @@ function buildESCPOSData(order) {
 
     // ── SELLO PAGADO (grande, centrado, en negativo si la impresora lo soporta) ──
     pb(ESC, 0x61, 0x01);
-    if (isOrderPaidReal(order)) {
+    const _domiCobra = montoACobrarDomi(order);
+    if (isOrderPaidReal(order) && !_domiCobra) {
         blank();
         pb(GS, 0x42, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x22);
         wl(' PAGADO ');
@@ -23110,7 +23111,7 @@ function buildESCPOSData(order) {
     } else {
         blank();
         pb(GS, 0x42, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x22);
-        wl(' ' + formatMoney(getOrderDisplayTotal(order)) + ' ');
+        wl(' ' + formatMoney(_domiCobra || getOrderDisplayTotal(order)) + ' ');
         pb(GS, 0x21, 0x00, GS, 0x42, 0x00);
         wl('COBRAR A CLIENTE');
         pb(ESC, 0x45, 0x00);
@@ -23377,6 +23378,17 @@ function esPorCobrar(order) {
 }
 
 // "Pagado de verdad": un pedido por cobrar está cerrado, pero la plata todavía no entró.
+// Monto en EFECTIVO que el domiciliario todavía tiene que cobrarle al cliente en la puerta (0 = no cobra nada: sello PAGADO).
+// Solo domicilios sin cerrar/cobrar: efectivo completo, o la parte en efectivo de un pago dividido.
+function montoACobrarDomi(order) {
+    if (!order || order.orderType !== 'domicilio' || order.paidAt || isOrderClosed(order)) return 0;
+    if (order.paymentMethod === 'efectivo') return getOrderDisplayTotal(order);
+    if (order.paymentMethod === 'split' && Array.isArray(order.paymentSplit)) {
+        return order.paymentSplit.filter((s) => s.method === 'efectivo').reduce((a, s) => a + Number(s.amount || 0), 0);
+    }
+    return 0;
+}
+
 function isOrderPaidReal(order) {
     return isOrderPaid(order) && !esPorCobrar(order);
 }
