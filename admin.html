@@ -10567,36 +10567,7 @@
                 gap: 14px;
             }
 
-            .orders-mobile-tabs {
-                display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 8px;
-                margin-bottom: 8px;
-                position: sticky;
-                top: 8px;
-                z-index: 4;
-            }
-
-            .orders-mobile-tab {
-                min-height: 46px;
-                border-radius: 14px;
-                border: 1px solid rgba(255, 255, 255, 0.12);
-                background: rgba(255, 255, 255, 0.08);
-                color: #fff;
-                font-family: 'Space Grotesk', sans-serif;
-                font-size: 0.76rem;
-                font-weight: 700;
-                letter-spacing: 0.5px;
-                text-transform: uppercase;
-                cursor: pointer;
-            }
-
-            .orders-mobile-tab.active {
-                background: linear-gradient(135deg, rgba(255, 123, 69, 0.92), rgba(255, 183, 96, 0.92));
-                color: #0d1117;
-                border-color: rgba(255, 255, 255, 0.24);
-            }
-
+            /* Pestañas Mesa / Domicilios / Recoger: definición única más abajo (bloque "Estilo Loyverse/Toast") */
             .orders-lanes {
                 display: grid;
                 grid-template-columns: 1fr;
@@ -11190,33 +11161,7 @@
                 margin-bottom: 4px !important;
             }
 
-            /* 4. Tabs: sticky justo bajo topbar (48px) */
-            .orders-mobile-tabs {
-                top: 48px !important;
-                z-index: 20 !important;
-                background: rgba(9, 13, 24, 0.98) !important;
-                -webkit-backdrop-filter: blur(14px) !important;
-                backdrop-filter: blur(14px) !important;
-                margin: 0 -10px 0 !important;
-                padding: 5px 8px !important;
-                border-bottom: 1px solid rgba(255,255,255,0.08);
-                grid-template-columns: repeat(3, 1fr) !important;
-                gap: 5px !important;
-            }
-            .orders-mobile-tab {
-                min-height: 32px !important;
-                border-radius: 8px !important;
-                font-size: 0.7rem !important;
-                font-weight: 700 !important;
-                letter-spacing: 0.6px !important;
-                padding: 0 4px !important;
-            }
-            .orders-mobile-tab.active {
-                background: rgba(255,123,69,0.18) !important;
-                border-color: rgba(255,123,69,0.5) !important;
-                color: #ff7b45 !important;
-                box-shadow: 0 2px 8px rgba(255,123,69,0.2) !important;
-            }
+            /* 4. Pestañas: ver definición única en el bloque "Estilo Loyverse/Toast" */
             .orders-lanes { margin-top: 6px; min-height: 52vh; }
 
             /* 5. Kanban cards más touch-friendly */
@@ -17277,8 +17222,8 @@
         #salesDayBanner, #quickOrderBar, .orders-workspace { margin-left: 10px !important; margin-right: 10px !important; box-sizing: border-box; }
         #quickOrderBar { margin-bottom: 10px !important; }
         /* Estilo Loyverse/Toast: control segmentado (una sola barra, el activo relleno), sin cajas sueltas */
-        #ordersMobileTabs { margin: 0 0 10px 0 !important; padding: 3px !important; gap: 0 !important; border: 1px solid rgba(255,255,255,0.08) !important; border-radius: 12px !important; background: rgba(255,255,255,0.05) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-        #ordersMobileTabs .orders-mobile-tab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: min(0.8rem, 3.8vw) !important; min-height: 42px !important; border-radius: 9px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: rgba(255,255,255,0.65) !important; }
+        #ordersMobileTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: sticky; top: 48px; z-index: 20; margin: 0 0 10px 0 !important; padding: 3px !important; gap: 0 !important; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px !important; background: #151c2b !important; }
+        #ordersMobileTabs .orders-mobile-tab { font-family: inherit; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: min(0.8rem, 3.8vw) !important; min-height: 42px !important; border-radius: 9px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: rgba(255,255,255,0.65) !important; }
         #ordersMobileTabs .orders-mobile-tab.active { background: #ff7b45 !important; color: #1b120b !important; }
         .orders-workspace .orders-lanes { margin-top: 0 !important; }
         .orders-workspace .orders-lane { padding: 10px !important; border-radius: 9px !important; }
