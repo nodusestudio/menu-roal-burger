@@ -15693,7 +15693,7 @@
                         <div class="inbox-compose-panel" id="inboxComposePanel" hidden>
                             <div class="inbox-compose-header">
                                 <span>Enviar a cliente</span>
-                                <button type="button" class="inbox-compose-close" id="inboxComposeCancelBtn">✕</button>
+                                <button type="button" class="inbox-compose-close" id="inboxComposeCancelBtn">&times;</button>
                             </div>
                             <input type="text" class="inbox-search" id="inboxClientSearch" placeholder="Buscar por nombre, teléfono o usuario de WhatsApp…" autocomplete="off">
                             <div class="inbox-client-results" id="inboxClientResults">
@@ -17764,7 +17764,7 @@
                     <div class="pts-search-results" id="ptsSearchResults"></div>
                     <div class="pts-selected-chip" id="ptsSelectedChip" hidden>
                         <span class="pts-selected-chip-label" id="ptsSelectedChipLabel"></span>
-                        <button type="button" class="pts-deselect-btn" id="ptsDeselectBtn">✕</button>
+                        <button type="button" class="pts-deselect-btn" id="ptsDeselectBtn">&times;</button>
                     </div>
                 </div>
 
@@ -17854,7 +17854,7 @@
                 <div class="tpv-header-actions">
                     <button type="button" class="tpv-action-btn tpv-edit-btn" id="ticketPreviewEditBtn" data-order-ticket-action="editar_pos" title="Editar pedido">✎</button>
                     <button type="button" class="tpv-action-btn tpv-delete-btn" id="ticketPreviewDeleteBtn" data-order-ticket-action="eliminar" title="Eliminar pedido">🗑</button>
-                    <button type="button" class="tpv-close-btn" id="ticketPreviewCloseBtn">✕</button>
+                    <button type="button" class="tpv-close-btn" id="ticketPreviewCloseBtn">&times;</button>
                 </div>
             </div>
             <div class="tpv-body">
@@ -17926,7 +17926,7 @@
             <div id="pfHeader">
                 <button type="button" id="pfBackBtn" hidden>‹</button>
                 <span id="pfTitle">Método de pago</span>
-                <button type="button" id="pfCloseBtn" aria-label="Cancelar">✕</button>
+                <button type="button" id="pfCloseBtn" aria-label="Cancelar">&times;</button>
             </div>
             <div id="pfSummaryRow">
                 <span id="pfCustomerName"></span>
@@ -18024,7 +18024,7 @@
                     <div id="gastoSubAddRow" class="gasto-sub-addrow" hidden>
                         <input type="text" id="gastoSubAddInput" placeholder="Nombre de la subcategoría…" maxlength="40" autocomplete="off">
                         <button type="button" id="gastoSubAddConfirm" class="gasto-sub-addconfirm">Agregar</button>
-                        <button type="button" id="gastoSubAddCancel" class="gasto-sub-addcancel" aria-label="Cancelar">✕</button>
+                        <button type="button" id="gastoSubAddCancel" class="gasto-sub-addcancel" aria-label="Cancelar">&times;</button>
                     </div>
                     <div class="gasto-sub-chips" id="gastoSubGrid"></div>
                 </div>
@@ -18377,7 +18377,7 @@
     </style>
     <div id="respClienteModal" role="dialog" aria-label="Responder a un cliente">
         <div class="rc-caja">
-            <div style="display:flex;justify-content:space-between;align-items:start;gap:10px"><div><h3>💬 Responder a un cliente</h3><p class="rc-sub">Pega el chat o una captura (Ctrl+V). FODI analiza qué pasó y te propone cómo responder. No envía nada.</p></div><button type="button" class="rc-btn sec" id="rcCerrar" aria-label="Cerrar">✕</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:start;gap:10px"><div><h3>💬 Responder a un cliente</h3><p class="rc-sub">Pega el chat o una captura (Ctrl+V). FODI analiza qué pasó y te propone cómo responder. No envía nada.</p></div><button type="button" class="rc-btn sec" id="rcCerrar" aria-label="Cerrar">&times;</button></div>
             <details style="margin:0 0 10px"><summary style="cursor:pointer;font-size:.85rem;color:#ffd08a">🎓 Enseñarle mi estilo: pega chats que salieron bien</summary>
                 <textarea id="rcChats" maxlength="9000" style="min-height:90px;margin-top:8px" placeholder="Pega 1 a 5 chats reales con clientes que terminaron bien (con tus respuestas). FODI extrae tu tono y tus criterios."></textarea>
                 <div class="rc-fila"><button type="button" class="rc-btn sec" id="rcAprenderChats">Aprender de estos chats</button><span id="rcAprendeEstado" style="font-size:.85rem;color:#c9d6f0"></span></div></details>
@@ -18407,7 +18407,7 @@
         </div>
         <div id="rrSaludo"><input type="text" id="rrSaludoInput" placeholder="Celular, nombre o usuario + Enter → saludo" autocomplete="off" aria-label="Celular del cliente"><button type="button" id="rrSaludoCopiar" title="Copiar el saludo otra vez" aria-label="Copiar saludo">📋</button><span id="rrSaludoEstado" aria-live="polite"></span></div>
         <div id="rrPanel" hidden>
-            <div class="rr-head"><strong>📋 Respuestas rápidas</strong><button type="button" id="rrCerrar" aria-label="Cerrar">✕</button></div>
+            <div class="rr-head"><strong>📋 Respuestas rápidas</strong><button type="button" id="rrCerrar" aria-label="Cerrar">&times;</button></div>
             <input type="search" id="rrBuscar" placeholder="Buscar…" autocomplete="off">
             <div id="rrLista"></div>
             <button type="button" id="rrNuevoBtn" class="rr-nuevo">+ Nueva respuesta</button>
@@ -18418,7 +18418,7 @@
             </div>
         </div>
         <div id="rrVozPanel" hidden>
-            <div class="rr-head"><strong>🔊 Decir en voz alta</strong><button type="button" id="rrVozCerrar" aria-label="Cerrar">✕</button></div>
+            <div class="rr-head"><strong>🔊 Decir en voz alta</strong><button type="button" id="rrVozCerrar" aria-label="Cerrar">&times;</button></div>
             <textarea id="rrVozTexto" rows="4" maxlength="1500" placeholder="Escribe lo que quieres que se escuche…"></textarea>
             <div style="display:flex;gap:8px">
                 <button type="button" id="rrVozPlay" class="rr-nuevo" style="background:#16a34a;border:0;font-weight:800">▶ Reproducir</button>
@@ -18434,9 +18434,9 @@
         <div id="fodiFlotHola" aria-hidden="true">¡Hola! 💛</div>
         <div id="fodiFlotPensamientos" aria-live="polite"></div>
         <div id="fodiFlotPanel" role="dialog" aria-label="Chat con FODI">
-            <div class="ff-head"><div id="fodiFlotCara"></div><div class="ff-nombre">FODI<small>tu asistente 💛</small></div><button type="button" class="ff-x" id="fodiFlotNuevo" aria-label="Nueva conversación" title="Nueva conversación">🧹</button><button type="button" class="ff-x" id="fodiFlotCerrar" aria-label="Cerrar">✕</button></div>
+            <div class="ff-head"><div id="fodiFlotCara"></div><div class="ff-nombre">FODI<small>tu asistente 💛</small></div><button type="button" class="ff-x" id="fodiFlotNuevo" aria-label="Nueva conversación" title="Nueva conversación">🧹</button><button type="button" class="ff-x" id="fodiFlotCerrar" aria-label="Cerrar">&times;</button></div>
             <div id="fodiFlotLog"></div>
-            <div id="fodiFlotPrev" style="display:none;align-items:center;gap:8px;padding:0 12px 4px"><img alt="Captura" style="max-height:56px;border-radius:8px"><button type="button" class="ff-b" id="fodiFlotQuitar">✕</button></div>
+            <div id="fodiFlotPrev" style="display:none;align-items:center;gap:8px;padding:0 12px 4px"><img alt="Captura" style="max-height:56px;border-radius:8px"><button type="button" class="ff-b" id="fodiFlotQuitar">&times;</button></div>
             <div class="ff-pie">
                 <button type="button" class="ff-b" id="fodiFlotAdj" title="Adjuntar captura de un chat para armar un pedido" aria-label="Adjuntar captura">📎</button><input type="file" id="fodiFlotArchivo" accept="image/*" hidden>
                 <input id="fodiFlotTxt" type="text" maxlength="4000" enterkeyhint="send" placeholder="Pregúntame o dime un pedido…" autocomplete="off">
