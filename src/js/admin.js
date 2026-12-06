@@ -19126,7 +19126,7 @@ function buildThermalTicketMarkup(order, options = {}) {
                     ${_ticketPaymentRows}
                 </section>
 
-                ${_orderPaid ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:3px 14px;font-size:17pt;font-weight:900;letter-spacing:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : ''}
+                ${_orderPaid ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px;font-size:24pt;font-weight:900;letter-spacing:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : ''}
 
                 <div class="ticket-footer-copy">
                     <span>Gracias por elegir ${restaurantName}</span>
@@ -23103,9 +23103,9 @@ function buildESCPOSData(order) {
     pb(ESC, 0x61, 0x01);
     if (isOrderPaidReal(order)) {
         blank();
-        pb(GS, 0x42, 0x01, ESC, 0x45, 0x01, ESC, 0x21, 0x30);
+        pb(GS, 0x42, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x22);
         wl(' PAGADO ');
-        pb(ESC, 0x21, 0x00, ESC, 0x45, 0x00, GS, 0x42, 0x00);
+        pb(GS, 0x21, 0x00, ESC, 0x45, 0x00, GS, 0x42, 0x00);
         blank();
     }
 
