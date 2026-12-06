@@ -23382,7 +23382,7 @@ function esPorCobrar(order) {
 // Solo domicilios sin cerrar/cobrar: efectivo completo, o la parte en efectivo de un pago dividido.
 function montoACobrarDomi(order) {
     // 'enviado' también cuenta: al despachar el pedido se marca cobrado en el sistema, pero el domi aún lleva la plata por cobrar.
-    if (!order || order.orderType !== 'domicilio' || order.status === 'entregado' || order.status === 'cancelado') return 0;
+    if (!order || order.orderType !== 'domicilio' || order.status === 'cancelado') return 0;
     if (order.paymentMethod === 'efectivo') return getOrderDisplayTotal(order);
     if (order.paymentMethod === 'split' && Array.isArray(order.paymentSplit)) {
         return order.paymentSplit.filter((s) => s.method === 'efectivo').reduce((a, s) => a + Number(s.amount || 0), 0);
