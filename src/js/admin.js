@@ -14358,7 +14358,7 @@ Desde el lunes 21 volvemos a nuestro horario habitual: de 4:00 p. m. a 10:00 p. 
 • Jueves 24 y viernes 25 de diciembre
 • Jueves 31 de diciembre y viernes 1 de enero
 
-Tus bonos siguen válidos igual, solo cambia la hora. ¡Ven a probar tus papas dobles! 🍔🍟`;
+Tus bonos siguen válidos igual, solo cambia la hora. ¡Te esperamos pronto! 🍔`;
 const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediodía fue una temporada especial que extendimos hasta el 20 de diciembre. Desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. y tu bono sigue válido igual. Si en enero quieres tu pedido al mediodía, con gusto te lo preparamos: solo prográmalo con nosotros con unos días de anticipación 🙏`;
 let _avisosCupEnviados = {};      // { [tel]: ms } — se escucha en vivo (configuracion/fidelizacion)
 let _avisosCupVerTodos = false;   // mostrar todos los pendientes, no solo la tanda
@@ -14512,6 +14512,19 @@ function _avisosCupAbrir(k) {
     ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: c.k, texto: mensaje, botones,
         hint: 'Copia el número, la imagen y el mensaje, envíalo por WhatsApp y toca «Ya lo envié».' });
     ov.querySelector('[data-fid-prev-otra]')?.remove(); // la imagen es una sola (papas dobles)
+    // Mismo marco de Reactivar, en versión compacta: todo cabe en la pantalla sin bajar (Johan, 12 dic).
+    const caja = ov.firstElementChild;
+    if (caja) { caja.style.padding = '14px 16px'; caja.style.width = 'min(100%,980px)'; }
+    const grid = caja && caja.children[1];
+    if (grid) { grid.style.gridTemplateColumns = 'minmax(0,280px) minmax(0,1fr)'; grid.style.gap = '16px'; }
+    const marcoImg = ov.querySelector('#fidPreviaImg')?.parentElement;
+    if (marcoImg) { marcoImg.style.aspectRatio = '1 / 1'; marcoImg.style.maxHeight = 'calc(94vh - 120px)'; }
+    const txtBox = ov.querySelector('[data-fid-prev-texto]');
+    if (txtBox) { txtBox.style.fontSize = '.8rem'; txtBox.style.lineHeight = '1.32'; txtBox.style.padding = '10px 12px'; }
+    ov.querySelector('[data-fid-prev-texto]')?.previousElementSibling?.remove(); // «MENSAJE (así le llega…)»
+    ov.querySelectorAll('.admin-hint').forEach((h) => h.remove());
+    const telBtn = ov.querySelector('[data-fid-prev-tel]');
+    if (telBtn) telBtn.style.marginBottom = '8px';
     ov.addEventListener('click', async (e) => {
         if (e.target.closest('[data-fid-prev-cerrar]')) { _fidCerrarPrevia(); return; }
         if (e.target.closest('[data-fid-prev-imgcopiar]')) { if (_fidPrevio) _fidCopiarBlob(_fidPrevio.blob); return; }
