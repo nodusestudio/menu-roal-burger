@@ -23,8 +23,8 @@ const entorno = (hoy, pedidos = [], fichas = []) => new Function('HOY', 'PEDIDOS
 
 test('el mensaje sale con el primer nombre; sin nombre queda «¡Hola!» y «Hola.»', () => {
     const m = entorno('2026-12-12');
-    assert.match(m._avisosLlenar(m.AVISOS_CUP_MSG_TODOS, 'Ana'), /^¡Hola, Ana! 🍔 Te saluda Johan/);
-    assert.match(m._avisosLlenar(m.AVISOS_CUP_MSG_TODOS, ''), /^¡Hola! 🍔 Te saluda Johan/);
+    assert.match(m._avisosLlenar(m.AVISOS_CUP_MSG_TODOS, 'Ana'), /^¡Hola, Ana! 🍟 Te saluda Johan/);
+    assert.match(m._avisosLlenar(m.AVISOS_CUP_MSG_TODOS, ''), /^¡Hola! 🍟 Te saluda Johan/);
     assert.match(m._avisosLlenar(m.AVISOS_CUP_MSG_RECLAMO, ''), /^Hola\. Entendemos\./);
     assert.ok(!m._avisosLlenar(m.AVISOS_CUP_MSG_TODOS, 'Ana').includes('[nombre]'));
     assert.equal(m._avisosPrimerNombre('MARÍA josé Pérez'), 'María');
@@ -34,7 +34,7 @@ test('el mensaje sale con el primer nombre; sin nombre queda «¡Hola!» y «Hol
 
 test('el mensaje aprobado: extensión al 20, miércoles 23 y 30 abiertos, cierres 24, 25, 31 y 1', () => {
     const t = entorno('2026-12-12').AVISOS_CUP_MSG_TODOS;
-    ['iba hasta el 15 de diciembre', 'domingo 20 de diciembre', 'de 4:00 p. m. a 10:00 p. m.', 'miércoles 23 y 30 de diciembre', 'Jueves 24 y viernes 25 de diciembre', 'Jueves 31 de diciembre y viernes 1 de enero', 'Tus bonos siguen válidos']
+    ['DOBLE PORCIÓN de papas', 'de 75 g a 150 g', 'iba hasta el 15 de diciembre', 'domingo 20 de diciembre', 'de 4:00 p. m. a 10:00 p. m.', 'miércoles 23 y 30 de diciembre', 'Jueves 24 y viernes 25 de diciembre', 'Jueves 31 de diciembre y viernes 1 de enero', 'Tus bonos siguen válidos']
         .forEach((x) => assert.ok(t.includes(x), x));
 });
 

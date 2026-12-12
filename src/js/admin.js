@@ -14322,9 +14322,11 @@ function _fbRenderCuponera(body) {
 // Johan lo pega y lo envía él mismo en WhatsApp. Fodexa no envía nada. Al copiar queda marcado como enviado (se puede desmarcar).
 // Las marcas viven en configuracion/fidelizacion.avisosCuponera.enviados ({ [tel]: ms }), documento solo de admin.
 const AVISOS_CUP_TANDA = 15;
-const AVISOS_CUP_MSG_TODOS = `¡Hola, [nombre]! 🍔 Te saluda Johan de ROAL BURGER. Gracias por elegirnos y adquirir la cuponera VIP.
+const AVISOS_CUP_MSG_TODOS = `¡Hola, [nombre]! 🍟 Te saluda Johan de ROAL BURGER.
 
-Te tenemos una buena noticia: nuestro horario especial navideño 🎄, que iba hasta el 15 de diciembre, lo extendimos hasta el domingo 20 de diciembre. Hasta ese día seguimos abriendo desde el mediodía.
+Por ser cliente VIP de nuestra cuponera, te tenemos un regalo exclusivo: desde hoy, los combos que pidas con tu bono llevan DOBLE PORCIÓN de papas 🔥 Pasan de 75 g a 150 g, sin ningún costo adicional. Este beneficio es solo para quienes tienen la cuponera.
+
+Y te traigo otra buena noticia: nuestro horario especial navideño 🎄, que iba hasta el 15 de diciembre, lo extendimos hasta el domingo 20 de diciembre. Hasta ese día seguimos abriendo desde el mediodía.
 
 Desde el lunes 21 volvemos a nuestro horario habitual: de 4:00 p. m. a 10:00 p. m. (los miércoles descansamos).
 
@@ -14334,7 +14336,7 @@ Desde el lunes 21 volvemos a nuestro horario habitual: de 4:00 p. m. a 10:00 p. 
 • Jueves 24 y viernes 25 de diciembre
 • Jueves 31 de diciembre y viernes 1 de enero
 
-Tus bonos siguen válidos igual, solo cambia la hora. ¡Te esperamos!`;
+Tus bonos siguen válidos igual, solo cambia la hora. ¡Ven a probar tus papas dobles! 🍔🍟`;
 const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediodía fue una temporada especial que extendimos hasta el 20 de diciembre. Desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. y tu bono sigue válido igual. Si en enero quieres tu pedido al mediodía, con gusto te lo preparamos: solo prográmalo con nosotros con unos días de anticipación 🙏`;
 let _avisosCupEnviados = {};      // { [tel]: ms } — se escucha en vivo (configuracion/fidelizacion)
 let _avisosCupVerTodos = false;   // mostrar todos los pendientes, no solo la tanda
