@@ -78,3 +78,15 @@ test('tanda del día: reparte lo que falta hasta el 15 de diciembre (mín. 15, m
     assert.equal(entorno('2026-12-14', ped)._avisosCupTandaHoy().tam, 25);
     assert.equal(entorno('2026-12-12', ped.slice(0, 30))._avisosCupTandaHoy().tam, 15);
 });
+
+test('quien usa la cuponera por primera vez desde el 13 de diciembre no entra al aviso; uno viejo que vuelve sí', () => {
+    const cup = [{ productId: 'cuponera-a' }];
+    const d13 = Date.parse('2026-12-13T15:00:00Z');
+    const m = entorno('2026-12-13', [
+        { id: '1', customerPhone: '3001110000', customerName: 'Nuevo', createdAt: d13, items: cup },
+        { id: '2', customerPhone: '3002220000', customerName: 'Viejo', createdAt: Date.parse('2026-12-01T15:00:00Z'), items: cup },
+        { id: '3', customerPhone: '3002220000', customerName: 'Viejo', createdAt: d13, items: cup },
+        { id: '4', customerPhone: '3003330000', customerName: 'Antiguo', createdAt: Date.parse('2026-11-25T15:00:00Z'), items: cup }
+    ]);
+    assert.deepEqual(m._avisosCupClientes().map((c) => c.nombre), ['Antiguo', 'Viejo']);
+});

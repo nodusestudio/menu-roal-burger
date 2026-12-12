@@ -14324,7 +14324,8 @@ function _fbRenderCuponera(body) {
 // Las marcas viven en configuracion/fidelizacion.avisosCuponera.enviados ({ [tel]: ms }), documento solo de admin.
 const AVISOS_CUP_TANDA = 15;          // mínimo por día
 const AVISOS_CUP_TANDA_MAX = 25;      // máximo por día (WhatsApp Business: mensajes manuales a clientes que ya escribieron)
-const AVISOS_CUP_META = '2026-12-15'; // Johan (12 dic): terminar de avisar a todos a más tardar este día
+const AVISOS_CUP_META = '2026-12-15';
+const AVISOS_CUP_NUEVOS_DESDE = Date.parse('2026-12-13T00:00:00-05:00'); // clientes nuevos de cuponera desde aquí no se avisan (Johan, 12 dic) // Johan (12 dic): terminar de avisar a todos a más tardar este día
 const AVISOS_CUP_IMG = 'promociones/cuponera-papas-dobles.png'; // imagen aprobada (Drive «Flyers hechos»: Papas dobles - Cuponera VIP - post)
 // Reinicio de las marcas (Johan, 12 dic): con el botón viejo tocar = marcado sin haber enviado. Se borran todas una sola vez.
 const AVISOS_CUP_REINICIO = '2026-12-12-a';
@@ -14410,11 +14411,13 @@ function _avisosCupClientes() {
         if (!k) return;
         const ts = _orderTs(o) || 0;
         let c = por.get(k);
-        if (!c) { c = { k, nombreCompleto: '', usos: 0, ultimo: 0 }; por.set(k, c); }
+        if (!c) { c = { k, nombreCompleto: '', usos: 0, ultimo: 0, primero: Infinity }; por.set(k, c); }
         c.usos += 1;
+        if (ts && ts < c.primero) c.primero = ts;
         if (ts >= c.ultimo) { c.ultimo = ts; if (String(o.customerName || '').trim()) c.nombreCompleto = String(o.customerName).trim(); }
     });
-    return [...por.values()].map((c) => {
+    // Quien usa la cuponera por primera vez desde el 13 dic ya recibe el horario y las papas dobles en su mensaje personalizado: no entra al aviso.
+    return [...por.values()].filter((c) => !(c.primero >= AVISOS_CUP_NUEVOS_DESDE)).map((c) => {
         const completo = c.nombreCompleto || fichas.get(c.k) || '';
         return { ...c, nombreCompleto: completo, nombre: _avisosPrimerNombre(completo) };
     }).sort((a, b) => a.ultimo - b.ultimo); // primero quien lleva más tiempo sin pedir; al final el que pidió más reciente
