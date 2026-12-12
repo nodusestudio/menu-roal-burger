@@ -283,10 +283,23 @@ async function leerDatos(db, ahora, diasAtras = 240) {
 }
 
 // Crea la cola de hoy si no existe (idempotente). { creada, entradas } .
+// Pausa (dic 2026): configuracion/fidelizacion.reactivarPausaHasta = 'AAAA-MM-DD' (último día en pausa); '' = sin pausa.
+// Si el campo no existe vale REACTIVAR_PAUSA_DEFECTO (el mismo del panel). Mientras dure, no se arma cola ni se avisa.
+const REACTIVAR_PAUSA_DEFECTO = '2026-12-20';
+async function enPausa(db, ahora = Date.now()) {
+    try {
+        const s = await db.collection('configuracion').doc('fidelizacion').get();
+        const x = s.exists ? (s.data() || {}) : {};
+        const hasta = x.reactivarPausaHasta === undefined ? REACTIVAR_PAUSA_DEFECTO : String(x.reactivarPausaHasta || '');
+        return !!hasta && diaBogota(ahora) <= hasta;
+    } catch (_) { return false; }
+}
+
 async function generarCola(db, ahora = Date.now(), rnd = Math.random) {
     const dia = diaBogota(ahora);
     const ref = db.collection(COLA).doc(dia);
     if ((await ref.get()).exists) return { creada: false, dia };
+    if (await enPausa(db, ahora)) return { creada: false, dia, pausa: true };
     const datos = await leerDatos(db, ahora);
     const cola = construirCola({ ...datos, ahora, rnd });
     await ref.set({ ...cola, creadoAt: ahora });
@@ -295,6 +308,7 @@ async function generarCola(db, ahora = Date.now(), rnd = Math.random) {
 
 // Push a la hora de cada cliente: una sola vez por entrada. Corre cada 15 min entre las 10 y las 22 (Bogotá).
 async function avisarCola(db, ahora = Date.now(), enviar = null) {
+    if (await enPausa(db, ahora)) return { avisados: 0, pausa: true };
     const ref = db.collection(COLA).doc(diaBogota(ahora));
     const snap = await ref.get();
     if (!snap.exists) return { avisados: 0 };

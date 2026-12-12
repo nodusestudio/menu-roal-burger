@@ -6101,6 +6101,12 @@ async function _posPendRefrescar() {
         ]);
         _posPend.colaDoc = cola.exists ? (cola.data() || null) : null;
         _posPend.cola = cola.exists ? ((cola.data() || {}).entradas || []).filter((e) => e.estado === 'pendiente') : [];
+        try { // Reactivar en pausa (dic 2026): en Recepción no salen clientes por reactivar
+            const cfg = await firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion').get();
+            const x = cfg.exists ? (cfg.data() || {}) : {};
+            _reactPausaHasta = x.reactivarPausaHasta === undefined ? null : String(x.reactivarPausaHasta || '');
+        } catch (_) { /* se usa la pausa por defecto */ }
+        if (_reactPausada()) _posPend.cola = [];
         // «Atender»: respuestas malas sin mensaje de disculpa registrado (misma regla que la pestaña Atender de Feedback)
         const atendidas = new Set([...disc.docs.map((d) => d.data().encuestaId), ...(_fidEnvios || []).filter((e) => (e.motivo === 'disculpa' || e.motivo === 'respuesta') && e.encuestaId).map((e) => e.encuestaId)].filter(Boolean));
         // El panel del botón de la barra es SOLO del día: únicamente respuestas de hoy.
@@ -13974,7 +13980,15 @@ function _fbAttach() {
         // Cola diaria de Reactivar inteligente (la arma el servidor): documento del día en hora de Colombia.
         firebaseDb.collection('fidelizacion_cola').doc(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })).onSnapshot((snap) => {
             _fidCola = snap.exists ? snap.data() : null; renderMetricasFeedback();
-        }, err('cola de reactivar'))
+        }, err('cola de reactivar')),
+        // Avisos a la cuponera (marcas de enviado) y pausa de Reactivar: en vivo, para que el celular y el computador vean lo mismo.
+        firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion').onSnapshot((snap) => {
+            const x = snap.exists ? (snap.data() || {}) : {};
+            _avisosCupEnviados = x.avisosCuponera && x.avisosCuponera.enviados && typeof x.avisosCuponera.enviados === 'object' ? x.avisosCuponera.enviados : {};
+            _reactPausaHasta = x.reactivarPausaHasta === undefined ? null : String(x.reactivarPausaHasta || '');
+            _reactPausaSembrar();
+            renderMetricasFeedback();
+        }, err('avisos y pausa'))
     ];
     _fidCargarCfg();
     renderMetricasFeedback();
@@ -14203,6 +14217,7 @@ const FB_CUP = {
 };
 
 function _fbRenderCuponera(body) {
+    if (_fidSub.cuponera === 'avisos') { body.innerHTML = _fbNavTipoHtml() + _fidSubNavHtml('cuponera') + _avisosCupHtml(); return; }
     const rows = _fbRows();
     const total = rows.length;
     const solicitudes = _fbSeguimiento().reduce((n, d) => n + d.items.filter((x) => x.estado === 'enviado' || x.estado === 'respondio').length, 0);
@@ -14278,6 +14293,243 @@ function _fbRenderCuponera(body) {
         artsC[4].style.display = cupTab === 'respuestas' ? '' : 'none';
     }
 }
+
+// SYNC:avisos-cuponera:inicio
+// ── Cuponera › 📢 Avisos (dic 2026): aviso del cambio de horario a quienes tienen la cuponera ────────────────
+// Dos mensajes fijos (copiar con un toque) y la lista de clientes con teléfono que usaron un bono de la cuponera
+// (productId «cuponera-…»), en tandas de 15 por día. El botón de cada cliente SOLO copia el mensaje con su nombre:
+// Johan lo pega y lo envía él mismo en WhatsApp. Fodexa no envía nada. Al copiar queda marcado como enviado (se puede desmarcar).
+// Las marcas viven en configuracion/fidelizacion.avisosCuponera.enviados ({ [tel]: ms }), documento solo de admin.
+const AVISOS_CUP_TANDA = 15;
+const AVISOS_CUP_MSG_TODOS = `¡Hola, [nombre]! 🍔 Te saluda Johan de ROAL BURGER. Gracias por elegirnos y adquirir la cuponera VIP.
+
+Te tenemos una buena noticia: nuestro horario especial navideño 🎄, que iba hasta el 15 de diciembre, lo extendimos hasta el domingo 20 de diciembre. Hasta ese día seguimos abriendo desde el mediodía.
+
+Desde el lunes 21 volvemos a nuestro horario habitual: de 4:00 p. m. a 10:00 p. m. (los miércoles descansamos).
+
+📅 FECHAS ESPECIALES
+✅ Abrimos los miércoles 23 y 30 de diciembre
+❌ Cerramos para compartir en familia:
+• Jueves 24 y viernes 25 de diciembre
+• Jueves 31 de diciembre y viernes 1 de enero
+
+Tus bonos siguen válidos igual, solo cambia la hora. ¡Te esperamos!`;
+const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediodía fue una temporada especial que extendimos hasta el 20 de diciembre. Desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. y tu bono sigue válido igual. Si en enero quieres tu pedido al mediodía, con gusto te lo preparamos: solo prográmalo con nosotros con unos días de anticipación 🙏`;
+let _avisosCupEnviados = {};      // { [tel]: ms } — se escucha en vivo (configuracion/fidelizacion)
+let _avisosCupVerTodos = false;   // mostrar todos los pendientes, no solo la tanda
+let _avisosCupVerEnviados = false;
+
+function _avisosPrimerNombre(nombre) {
+    const w = String(nombre || '').trim().split(/\s+/)[0] || '';
+    if (!w || /^(cliente|sin|n\/a|na)$/i.test(w) || /\d/.test(w)) return '';
+    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+// Pone el nombre en [nombre]; sin nombre queda «¡Hola!» / «Hola.» (nunca «Hola, [nombre]»).
+function _avisosLlenar(txt, nombre) {
+    return nombre ? txt.replace(/\[nombre\]/g, nombre) : txt.replace(/,\s*\[nombre\]/g, '').replace(/\[nombre\]/g, '');
+}
+// Clientes de la cuponera con teléfono (uno por número), el más reciente primero. El nombre es el de su último pedido
+// (o el de su ficha de cliente si el pedido no lo trae).
+function _avisosCupClientes() {
+    const byId = new Map();
+    [...(_metricsOrdersState || []), ..._fbArchOrders, ...ordersState].forEach((o) => { if (o && o.id) byId.set(o.id, o); });
+    const fichas = new Map();
+    (clientsState || []).forEach((c) => { const k = _sqPhoneKey(c.customerPhoneDigits || c.customerPhone); if (k && c.customerName) fichas.set(k, String(c.customerName)); });
+    const por = new Map();
+    byId.forEach((o) => {
+        if (o.voided || o.anulado || /cancel/i.test(String(o.status || ''))) return;
+        if (!orderHasCuponeraForFeedback(o)) return;
+        const k = _sqPhoneKey(o.customerPhoneDigits || o.customerPhone);
+        if (!k) return;
+        const ts = _orderTs(o) || 0;
+        let c = por.get(k);
+        if (!c) { c = { k, nombreCompleto: '', usos: 0, ultimo: 0 }; por.set(k, c); }
+        c.usos += 1;
+        if (ts >= c.ultimo) { c.ultimo = ts; if (String(o.customerName || '').trim()) c.nombreCompleto = String(o.customerName).trim(); }
+    });
+    return [...por.values()].map((c) => {
+        const completo = c.nombreCompleto || fichas.get(c.k) || '';
+        return { ...c, nombreCompleto: completo, nombre: _avisosPrimerNombre(completo) };
+    }).sort((a, b) => b.ultimo - a.ultimo);
+}
+
+function _avisosCupHtml() {
+    const nf = (n) => Number(n || 0).toLocaleString('es-CO');
+    const hoy = _diaBogota();
+    const clientes = _avisosCupClientes();
+    const enviado = (c) => !!_avisosCupEnviados[c.k];
+    const pendientes = clientes.filter((c) => !enviado(c));
+    const enviados = clientes.filter(enviado).sort((a, b) => Number(_avisosCupEnviados[b.k]) - Number(_avisosCupEnviados[a.k]));
+    const hoyN = Object.values(_avisosCupEnviados).filter((ms) => _diaBogota(Number(ms)) === hoy).length;
+    const tandaLista = hoyN >= AVISOS_CUP_TANDA;
+    const visibles = _avisosCupVerTodos ? pendientes : pendientes.slice(0, Math.max(AVISOS_CUP_TANDA - hoyN, tandaLista ? 0 : 1));
+    const fmt = (ms) => (ms ? new Date(ms).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: 'short' }) : '');
+    const fila = (c, ya) => `<div class="met-user-row-v2"${ya ? ' style="opacity:.6"' : ''}>
+        <div class="met-avatar">${ya ? '✅' : '🎟️'}</div>
+        <div class="met-user-info-v2">
+            <div class="met-user-name-v2">${escapeHtml(c.nombreCompleto || 'Sin nombre')}${c.nombre ? '' : ' <small style="opacity:.6">(el mensaje sale sin nombre)</small>'}</div>
+            <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(c.k)}" title="Tocar para copiar el número">📋 ${escapeHtml(c.k)}</button> · ${nf(c.usos)} bono${c.usos === 1 ? '' : 's'} usado${c.usos === 1 ? '' : 's'} · último ${escapeHtml(fmt(c.ultimo))}${ya ? ` · copiado el ${escapeHtml(fmt(Number(_avisosCupEnviados[c.k])))}` : ''}</div>
+        </div>
+        ${ya
+            ? `<button type="button" class="ghost-button" data-avisos-desmarcar="${escapeHtml(c.k)}" title="Volver a dejarlo pendiente">↩ Desmarcar</button>`
+            : `<button type="button" class="feedback-pending-btn" data-avisos-copiar="${escapeHtml(c.k)}" title="Copia el mensaje con su nombre y lo marca como enviado">📋 Copiar mensaje</button>`}
+        <button type="button" class="ghost-button" data-avisos-reclamo="${escapeHtml(c.k)}" title="Si reclama: copia la respuesta con su nombre">💬 Si reclama</button>
+    </div>`;
+    const msgCard = (id, titulo, txt, nota) => `<article class="admin-card">
+        <div class="met-section-title">${titulo}</div>
+        ${nota ? `<p class="admin-hint" style="margin:4px 0 8px">${nota}</p>` : ''}
+        <div style="white-space:pre-wrap;font-size:.86rem;line-height:1.5;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">${escapeHtml(txt)}</div>
+        <button type="button" class="feedback-pending-btn" data-avisos-msg="${id}" style="margin-top:10px">📋 Copiar</button>
+    </article>`;
+    const pausaTxt = _reactPausada()
+        ? `⏸️ Los mensajes de <b>Reactivar</b> están en pausa hasta el ${escapeHtml(_reactPausaFechaTexto())} para no saturar WhatsApp.`
+        : '▶️ Los mensajes de <b>Reactivar</b> están activos.';
+    return `<article class="admin-card">
+            <div class="met-section-title">📢 Aviso de horario a la cuponera</div>
+            <p class="admin-hint" style="margin:4px 0 10px">Toca «Copiar mensaje»: se copia con el nombre de la persona y queda marcada. Pégalo en su chat de WhatsApp y envíalo tú. Ve de a ${AVISOS_CUP_TANDA} por día para no saturar WhatsApp.</p>
+            <div class="met-kpi-row">
+                ${_fidKpi('met-kpi-card--hi', `${nf(hoyN)} / ${AVISOS_CUP_TANDA}`, 'Copiados hoy')}
+                ${_fidKpi('', nf(pendientes.length), 'Faltan')}
+                ${_fidKpi('', nf(enviados.length), 'Ya avisados')}
+                ${_fidKpi('', nf(clientes.length), 'Clientes con teléfono')}
+            </div>
+            <p class="admin-hint" style="margin:10px 0 0">${pausaTxt} <button type="button" class="ghost-button" data-react-pausa="${_reactPausada() ? 'reanudar' : 'pausar'}" style="padding:2px 9px;font-size:.78rem">${_reactPausada() ? '▶️ Reanudar ahora' : `⏸️ Pausar hasta el ${escapeHtml(_reactPausaFechaTexto(REACTIVAR_PAUSA_DEFECTO))}`}</button></p>
+        </article>
+        <article class="admin-card">
+            <div class="met-section-title">${tandaLista && !_avisosCupVerTodos ? '✅ Tanda de hoy completa' : '🎯 Tanda de hoy'} <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· ${nf(pendientes.length)} por avisar</small></div>
+            ${tandaLista && !_avisosCupVerTodos ? `<p class="met-empty-note" style="text-align:left">Ya copiaste ${nf(hoyN)} hoy. Mañana siguen los demás.</p>` : ''}
+            <div class="metrics-users-list">${visibles.map((c) => fila(c, false)).join('') || (pendientes.length ? '' : '<p class="met-empty-note">¡Listo! Ya avisaste a todos 🎉</p>')}</div>
+            ${pendientes.length > visibles.length || _avisosCupVerTodos ? `<button type="button" class="ghost-button" data-avisos-todos style="margin-top:10px">${_avisosCupVerTodos ? '▴ Ver solo la tanda de hoy' : `▾ Ver todos los pendientes (${nf(pendientes.length)})`}</button>` : ''}
+            ${enviados.length ? `<div style="margin-top:10px"><button type="button" class="ghost-button" data-avisos-ver-env>✅ Ya avisados (${nf(enviados.length)}) ${_avisosCupVerEnviados ? '▴' : '▾'}</button>${_avisosCupVerEnviados ? `<div class="metrics-users-list" style="margin-top:8px">${enviados.map((c) => fila(c, true)).join('')}</div>` : ''}</div>` : ''}
+        </article>
+        ${msgCard('todos', '💬 Mensaje para todos', AVISOS_CUP_MSG_TODOS, 'Este botón lo copia tal cual, con [nombre]. Para cada cliente usa «Copiar mensaje» en la lista: ahí ya sale con su nombre.')}
+        ${msgCard('reclamo', '🙏 Respuesta si alguien reclama', AVISOS_CUP_MSG_RECLAMO, 'En la lista, «Si reclama» la copia con el nombre de esa persona.')}`;
+}
+
+async function _avisosCupMarcar(k, si) {
+    if (!k) return;
+    const ahora = Date.now();
+    if (si) _avisosCupEnviados = { ..._avisosCupEnviados, [k]: ahora };
+    else { const c = { ..._avisosCupEnviados }; delete c[k]; _avisosCupEnviados = c; }
+    renderMetricasFeedback();
+    if (!firebaseDb) return;
+    try {
+        const ref = firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion');
+        if (si) await ref.set({ avisosCuponera: { enviados: { [k]: ahora } } }, { merge: true });
+        else await ref.update({ [`avisosCuponera.enviados.${k}`]: firebase.firestore.FieldValue.delete() });
+    } catch (e) {
+        console.warn('[Avisos cuponera]', e.code || e.message);
+        showNotice('No pude guardar la marca en Fodexa. Revisa la conexión.', 'error');
+    }
+}
+
+function _avisosCupClick(e) {
+    const t = e.target;
+    const msgBtn = t.closest('[data-avisos-msg]');
+    if (msgBtn) {
+        const txt = msgBtn.dataset.avisosMsg === 'reclamo' ? AVISOS_CUP_MSG_RECLAMO : AVISOS_CUP_MSG_TODOS;
+        copyTextToClipboard(txt).then((ok) => showNotice(ok ? 'Mensaje copiado.' : 'No se pudo copiar.', ok ? 'ok' : 'error'));
+        return true;
+    }
+    const cop = t.closest('[data-avisos-copiar], [data-avisos-reclamo]');
+    if (cop) {
+        const esReclamo = !!cop.dataset.avisosReclamo;
+        const k = cop.dataset.avisosCopiar || cop.dataset.avisosReclamo;
+        const c = _avisosCupClientes().find((x) => x.k === k);
+        if (!c) { showNotice('No encuentro ese cliente: recarga la lista.', 'error'); return true; }
+        const txt = _avisosLlenar(esReclamo ? AVISOS_CUP_MSG_RECLAMO : AVISOS_CUP_MSG_TODOS, c.nombre);
+        copyTextToClipboard(txt).then((ok) => {
+            if (!ok) { showNotice('No se pudo copiar el mensaje.', 'error'); return; }
+            if (esReclamo) { showNotice(`Respuesta para ${c.nombre || c.k} copiada. Pégala en WhatsApp.`, 'ok'); return; }
+            showNotice(`Mensaje de ${c.nombre || c.k} copiado y marcado. Pégalo en su WhatsApp (${c.k}).`, 'ok');
+            _avisosCupMarcar(k, true);
+        });
+        return true;
+    }
+    const des = t.closest('[data-avisos-desmarcar]');
+    if (des) { _avisosCupMarcar(des.dataset.avisosDesmarcar, false); showNotice('Listo: vuelve a quedar pendiente.', 'ok'); return true; }
+    if (t.closest('[data-avisos-todos]')) { _avisosCupVerTodos = !_avisosCupVerTodos; renderMetricasFeedback(); return true; }
+    if (t.closest('[data-avisos-ver-env]')) { _avisosCupVerEnviados = !_avisosCupVerEnviados; renderMetricasFeedback(); return true; }
+    return false;
+}
+
+// ── Pausa de Reactivar (dic 2026) ────────────────────────────────────────────────────────────────────────────
+// Mientras se avisa a la cuponera del cambio de horario, Reactivar no manda mensajes para no saturar WhatsApp Business.
+// configuracion/fidelizacion.reactivarPausaHasta = 'AAAA-MM-DD' (último día en pausa, hora Colombia); '' = sin pausa.
+// Si el campo no existe se usa REACTIVAR_PAUSA_DEFECTO. Reversible: «Reanudar ahora» lo deja en ''.
+// La cola diaria la arma el servidor a las 6 a. m. solo si ese día no tiene documento: mientras dure la pausa se dejan
+// creados los días que faltan con la cola vacía (pausa: true), así no se arma cola ni llegan avisos. Al reanudar se borran.
+const REACTIVAR_PAUSA_DEFECTO = '2026-12-20';
+let _reactPausaHasta = null; // null = aún no se leyó la configuración → se usa el valor por defecto
+let _reactPausaSembrada = '';
+function _reactPausaValor() { return _reactPausaHasta === null ? REACTIVAR_PAUSA_DEFECTO : _reactPausaHasta; }
+function _reactPausada() { const h = _reactPausaValor(); return !!h && _diaBogota() <= h; }
+function _reactPausaFechaTexto(dia = _reactPausaValor()) {
+    if (!dia) return '';
+    return new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' });
+}
+function _reactDiasEntre(desde, hasta) {
+    const out = [];
+    let t = new Date(`${desde}T12:00:00-05:00`).getTime();
+    const fin = new Date(`${hasta}T12:00:00-05:00`).getTime();
+    for (let i = 0; i < 60 && t <= fin; i++, t += 86400000) out.push(_diaBogota(t));
+    return out;
+}
+// Deja creados (vacíos) los días de pausa desde mañana, para que el servidor no arme la cola. Una vez por sesión y fecha.
+async function _reactPausaSembrar() {
+    if (!firebaseDb || !_reactPausada()) return;
+    const hasta = _reactPausaValor();
+    if (_reactPausaSembrada === hasta) return;
+    _reactPausaSembrada = hasta;
+    const manana = _diaBogota(Date.now() + 86400000);
+    if (manana > hasta) return;
+    try {
+        for (const dia of _reactDiasEntre(manana, hasta)) {
+            const ref = firebaseDb.collection('fidelizacion_cola').doc(dia);
+            if ((await ref.get()).exists) continue;
+            await ref.set({ dia, pausa: true, entradas: [], control: [], resumen: { elegibles: 0, pausa: true }, creadoAt: Date.now() });
+        }
+    } catch (e) { _reactPausaSembrada = ''; console.warn('[Reactivar] pausa:', e.code || e.message); }
+}
+// Al reanudar: borra solo los días futuros que dejó la pausa (vacíos). Hoy no se toca.
+async function _reactPausaLimpiar(desdeDia, hastaDia) {
+    if (!firebaseDb || !hastaDia) return;
+    const manana = _diaBogota(Date.now() + 86400000);
+    const desde = desdeDia > manana ? desdeDia : manana;
+    if (desde > hastaDia) return;
+    for (const dia of _reactDiasEntre(desde, hastaDia)) {
+        try {
+            const ref = firebaseDb.collection('fidelizacion_cola').doc(dia);
+            const s = await ref.get();
+            if (s.exists && (s.data() || {}).pausa === true && !((s.data() || {}).entradas || []).length) await ref.delete();
+        } catch (e) { console.warn('[Reactivar] reanudar:', e.code || e.message); }
+    }
+}
+async function _reactPausaCambiar(accion) {
+    if (!firebaseDb) return;
+    const antes = _reactPausaValor();
+    const nuevo = accion === 'pausar' ? REACTIVAR_PAUSA_DEFECTO : '';
+    if (accion === 'reanudar' && !window.confirm('¿Reanudar ya los mensajes de Reactivar? Mañana a las 6 a. m. vuelve a armarse la cola del día.')) return;
+    _reactPausaHasta = nuevo;
+    _reactPausaSembrada = '';
+    renderMetricasFeedback();
+    try {
+        await firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion').set({ reactivarPausaHasta: nuevo }, { merge: true });
+        if (nuevo) { await _reactPausaSembrar(); showNotice(`Reactivar en pausa hasta el ${_reactPausaFechaTexto(nuevo)}.`, 'ok'); }
+        else { await _reactPausaLimpiar(_diaBogota(), antes); showNotice('Reactivar reanudado.', 'ok'); }
+    } catch (e) {
+        console.warn('[Reactivar] pausa:', e.code || e.message);
+        showNotice('No pude guardar el cambio de la pausa. Revisa la conexión.', 'error');
+    }
+}
+function _reactPausaHtml() {
+    return `<article class="admin-card">
+        <div class="met-section-title">⏸️ Reactivar está en pausa</div>
+        <p class="admin-hint" style="margin:6px 0 12px">Hasta el ${escapeHtml(_reactPausaFechaTexto())} no se arma la cola del día ni se copian mensajes de Reactivar, para no saturar WhatsApp Business mientras avisas a la cuponera del cambio de horario. El ${escapeHtml(_reactPausaFechaTexto(_diaBogota(new Date(`${_reactPausaValor()}T12:00:00-05:00`).getTime() + 86400000)))} vuelve sola.</p>
+        <button type="button" class="ghost-button" data-react-pausa="reanudar">▶️ Reanudar ahora</button>
+    </article>`;
+}
+// SYNC:avisos-cuponera:fin
 
 function renderMetricasFeedback() {
     const body = document.getElementById('fbBody');
@@ -14885,7 +15137,7 @@ const FID_SUB_PRINCIPAL = { reactivar: ['🔁', 'Reactivar'], nuevo: ['👋', 'N
 function _fidSubNavHtml(tipo) {
     const cur = _fidSub[tipo] || (tipo === 'cuponera' ? 'metricas' : 'principal');
     const T = tipo === 'cuponera'
-        ? [['metricas', '📊', 'Métricas'], ['respuestas', '💬', 'Respuestas']]
+        ? [['metricas', '📊', 'Métricas'], ['respuestas', '💬', 'Respuestas'], ['avisos', '📢', 'Avisos']]
         : [['principal', FID_SUB_PRINCIPAL[tipo][0], FID_SUB_PRINCIPAL[tipo][1]], ['metricas', '📈', 'Métricas'], ['archivo', '📦', 'Archivados']];
     return `<article class="admin-card menu-section-card" style="padding-bottom:0"><nav class="menu-inner-tabs-nav" role="tablist" aria-label="Secciones">${T.map(([id, ico, lbl]) => `<button type="button" class="menu-inner-tab${cur === id ? ' active' : ''}" data-fid-sub="${id}" role="tab" aria-selected="${cur === id}"><span class="menu-inner-tab-icon">${ico}</span><span>${lbl}</span></button>`).join('')}</nav></article>`;
 }
@@ -16588,6 +16840,7 @@ function _fbRenderFid(body) {
         const vistas = [['cola', '🎯 Cola del día'], ['lista', '📋 Todos los inactivos']]
             .map(([v, l]) => `<button type="button" class="rango-btn${_fidReactVista === v ? ' active' : ''}" data-fid-vista="${v}">${l}</button>`).join('');
         html = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vistas}</div>${_fidReactVista === 'cola' ? `${tarjetaPend}${_fidColaHtml()}` : html}`;
+        if (_reactPausada()) { html = _reactPausaHtml(); _reactPausaSembrar(); }
     } else if (_fbTipo === 'wrapped') {
         html = _wrapHtml();
     } else if (_fbTipo === 'cupones') {
@@ -17022,6 +17275,12 @@ function _fidArchivoGenerico(e) {
 
 // Clics de Reactivar, Cupones y Metas (listener delegado de #fbBody).
 function _fidClick(e) {
+    if (_avisosCupClick(e)) return true;
+    const pausaBtn = e.target.closest('[data-react-pausa]');
+    if (pausaBtn) { _reactPausaCambiar(pausaBtn.dataset.reactPausa); return true; }
+    if (_reactPausada() && e.target.closest('[data-fid-reactivar], [data-fid-prev="reactivar"], [data-fid-prev-cola]')) {
+        showNotice(`Reactivar está en pausa hasta el ${_reactPausaFechaTexto()}.`, 'error'); return true;
+    }
     const t = e.target;
     if (_tempClick(e)) return true;
     if (t.closest('[data-fid-hoy-reintentar]')) { fetchClients({ force: true }).then(() => renderMetricasFeedback()).catch(() => renderMetricasFeedback()); renderMetricasFeedback(); return true; }
@@ -31546,7 +31805,7 @@ function _colaReactivarAvisoPc() {
             const entradas = snap.exists ? (snap.data().entradas || []) : [];
             const avisadas = entradas.filter((e) => e.avisadoAt && e.estado === 'pendiente');
             const llaves = new Set(avisadas.map((e) => `${e.k}|${e.avisadoAt}`));
-            if (vistos) {
+            if (vistos && !_reactPausada()) {
                 const nuevas = avisadas.filter((e) => !vistos.has(`${e.k}|${e.avisadoAt}`));
                 if (nuevas.length) {
                     // Aviso dentro de la página + sonido: sale SIEMPRE, aunque el permiso/Windows bloqueen el cuadrito del sistema.
