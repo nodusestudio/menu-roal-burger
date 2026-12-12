@@ -18,7 +18,7 @@ const entorno = (hoy, pedidos = [], fichas = []) => new Function('HOY', 'PEDIDOS
     const _fidKpi = (c, v, l) => v + ' ' + l;
     const _metricsOrdersState = []; const _fbArchOrders = PEDIDOS; const ordersState = []; const clientsState = FICHAS;
     ${js.slice(a, b)}
-    return { _avisosLlenar, _avisosPrimerNombre, _avisosCupClientes, _reactPausada, set: (v) => { _reactPausaHasta = v; }, AVISOS_CUP_MSG_TODOS, AVISOS_CUP_MSG_RECLAMO, _avisosCupHtml };
+    return { _avisosCupTandaHoy, marcar: (o) => { _avisosCupEnviados = o; }, _avisosLlenar, _avisosPrimerNombre, _avisosCupClientes, _reactPausada, set: (v) => { _reactPausaHasta = v; }, AVISOS_CUP_MSG_TODOS, AVISOS_CUP_MSG_RECLAMO, _avisosCupHtml };
 `)(hoy, pedidos, fichas);
 
 test('el mensaje sale con el primer nombre; sin nombre queda «¡Hola!» y «Hola.»', () => {
@@ -57,4 +57,17 @@ test('pausa de Reactivar: por defecto hasta el 20 de diciembre; «» la quita', 
     assert.equal(entorno('2026-12-20')._reactPausada(), true);
     assert.equal(entorno('2026-12-21')._reactPausada(), false);
     const m = entorno('2026-12-12'); m.set(''); assert.equal(m._reactPausada(), false);
+});
+
+test('Pendientes de hoy: la tanda llega a 15 contando los ya copiados hoy', () => {
+    const ped = Array.from({ length: 20 }, (_, i) => ({ id: 'p' + i, customerPhone: String(3000000000 + i), customerName: 'C' + i, createdAt: 100 - i, items: [{ productId: 'cuponera-b' }] }));
+    const m = entorno('2026-12-12', ped);
+    assert.equal(m._avisosCupTandaHoy().tanda.length, 15);
+    const hoy = Date.parse('2026-12-12T16:00:00Z'), ayer = Date.parse('2026-12-11T16:00:00Z');
+    m.marcar({ 3000000000: hoy, 3000000001: hoy, 3000000002: ayer });
+    const t = m._avisosCupTandaHoy();
+    assert.equal(t.tanda.length, 13);
+    assert.equal(t.copiadosHoy.length, 2);
+    assert.equal(t.faltan, 17);
+    assert.ok(!t.tanda.some((c) => c.k === '3000000002'));
 });
