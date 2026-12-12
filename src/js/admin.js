@@ -14491,53 +14491,46 @@ async function _avisosCupMarcar(k, si) {
     }
 }
 
-// Ventana de un cliente: 1) copiar teléfono 2) copiar imagen 3) copiar texto con su nombre; y «Ya lo envié» lo guarda como avisado.
-// Copiar NO marca nada: solo «Ya lo envié» lo deja como cliente notificado.
+// Ventana de un cliente: la MISMA vista previa de Reactivar/Feedback (_fidPreviaMarcoHtml, #fidPreviaOverlay): copiar número,
+// copiar imagen + mensaje, copiar mensaje y «Ya lo envié». Copiar NO marca nada: solo «Ya lo envié» lo deja como avisado.
 function _avisosCupAbrir(k) {
     const c = _avisosCupClientes().find((x) => x.k === k);
     if (!c) { showNotice('No encuentro ese cliente: recarga la lista.', 'error'); return; }
-    document.getElementById('avisosCupModal')?.remove();
     const ya = !!_avisosCupEnviados[k];
-    const txt = _avisosLlenar(AVISOS_CUP_MSG_TODOS, c.nombre);
+    const nombre = c.nombreCompleto || c.k;
+    const mensaje = _avisosLlenar(AVISOS_CUP_MSG_TODOS, c.nombre);
+    _fidCerrarPrevia();
     const ov = document.createElement('div');
-    ov.id = 'avisosCupModal';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:10600;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px';
-    const btn = 'display:block;width:100%;padding:11px 12px;margin-bottom:8px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;font-weight:700;text-align:left;cursor:pointer;font-size:14px';
-    ov.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border-radius:14px;width:min(100%,820px);max-height:92vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>📢 Avisar a ${escapeHtml(c.nombreCompleto || c.k)}</strong><button type="button" data-avc-cerrar style="background:none;border:0;color:#fff;font-size:22px;cursor:pointer">×</button></div>
-        <div style="display:flex;gap:16px;flex-wrap:wrap">
-            <img src="${AVISOS_CUP_IMG}" alt="Papas dobles" style="width:min(100%,260px);height:auto;border-radius:10px;align-self:flex-start">
-            <div style="flex:1;min-width:240px">
-                <button type="button" data-avc-tel style="${btn}">1. 📋 Copiar teléfono · ${escapeHtml(c.k)}</button>
-                <button type="button" data-avc-img style="${btn}">2. 🖼️ Copiar imagen</button>
-                <button type="button" data-avc-txt style="${btn}">3. 💬 Copiar texto</button>
-                ${ya
-                    ? `<p style="margin:10px 0 8px;color:#34d399;font-weight:700">✅ Ya enviado el ${escapeHtml(new Date(Number(_avisosCupEnviados[k])).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p><button type="button" data-avc-desmarcar style="${btn}background:transparent">↩ Desmarcar (no lo envié)</button>`
-                    : `<button type="button" data-avc-enviado style="${btn}background:#16a34a;border-color:#16a34a;text-align:center;margin-top:12px">✅ Ya lo envié</button>`}
-                <button type="button" data-avc-reclamo style="${btn}background:transparent;font-weight:600;font-size:13px">🙏 Si reclama: copiar la respuesta</button>
-                <div style="white-space:pre-wrap;font-size:12.5px;line-height:1.45;opacity:.85;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-top:6px">${escapeHtml(txt)}</div>
-            </div>
-        </div></div>`;
+    ov.id = 'fidPreviaOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:1rem;';
     document.body.appendChild(ov);
-    const hecho = (b, txtHecho) => { if (!b) return; b.dataset.orig = b.dataset.orig || b.textContent; b.textContent = `✓ ${txtHecho}`; b.style.borderColor = '#34d399'; };
+    _bindOverlayClose(ov, _fidCerrarPrevia);
+    const cuando = ya ? new Date(Number(_avisosCupEnviados[k])).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const botones = `<button type="button" class="section-action-btn" data-avc-copiar>Copiar mensaje</button>${ya
+        ? `<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">📨 Ya enviado · ${escapeHtml(cuando)}</span><button type="button" class="ghost-button" data-avc-desmarcar>↩ Desmarcar</button>`
+        : '<button type="button" class="feedback-pending-btn" data-avc-enviado>✅ Ya lo envié</button>'}<button type="button" class="ghost-button" data-avc-reclamo>🙏 Si reclama</button>`;
+    ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: c.k, texto: mensaje, botones,
+        hint: 'Copia el número, la imagen y el mensaje, envíalo por WhatsApp y toca «Ya lo envié».' });
+    ov.querySelector('[data-fid-prev-otra]')?.remove(); // la imagen es una sola (papas dobles)
     ov.addEventListener('click', async (e) => {
-        if (e.target === ov || e.target.closest('[data-avc-cerrar]')) { ov.remove(); return; }
-        const b = e.target.closest('button');
-        if (!b) return;
-        if (b.hasAttribute('data-avc-tel')) { if (await copyTextToClipboard(c.k)) hecho(b, `Teléfono copiado · ${c.k}`); return; }
-        if (b.hasAttribute('data-avc-txt')) { if (await copyTextToClipboard(txt)) hecho(b, 'Texto copiado'); return; }
-        if (b.hasAttribute('data-avc-reclamo')) { if (await copyTextToClipboard(_avisosLlenar(AVISOS_CUP_MSG_RECLAMO, c.nombre))) hecho(b, 'Respuesta copiada'); return; }
-        if (b.hasAttribute('data-avc-img')) {
-            try {
-                const blob = await (await fetch(AVISOS_CUP_IMG)).blob();
-                try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); hecho(b, 'Imagen copiada'); showNotice('Imagen copiada: pégala en el chat.', 'ok'); }
-                catch (_) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'papas-dobles-cuponera.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); hecho(b, 'Imagen descargada'); showNotice('Tu navegador no copia imágenes: se descargó para adjuntarla.', 'ok'); }
-            } catch (_) { showNotice('No pude cargar la imagen.', 'error'); }
-            return;
-        }
-        if (b.hasAttribute('data-avc-enviado')) { ov.remove(); await _avisosCupMarcar(k, true); showNotice(`${c.nombre || c.k} quedó como avisado.`, 'ok'); return; }
-        if (b.hasAttribute('data-avc-desmarcar')) { ov.remove(); await _avisosCupMarcar(k, false); showNotice('Listo: vuelve a quedar pendiente.', 'ok'); }
+        if (e.target.closest('[data-fid-prev-cerrar]')) { _fidCerrarPrevia(); return; }
+        if (e.target.closest('[data-fid-prev-imgcopiar]')) { if (_fidPrevio) _fidCopiarBlob(_fidPrevio.blob); return; }
+        const cp = e.target.closest('[data-avc-copiar]');
+        if (cp) { copyTextToClipboard(mensaje).then((ok) => { showNotice(ok ? `Mensaje de ${nombre} copiado.` : 'No se pudo copiar el mensaje.', ok ? 'ok' : 'error'); if (ok) _btnHecho(cp, 'Mensaje copiado'); }); return; }
+        const rc = e.target.closest('[data-avc-reclamo]');
+        if (rc) { copyTextToClipboard(_avisosLlenar(AVISOS_CUP_MSG_RECLAMO, c.nombre)).then((ok) => { if (ok) _btnHecho(rc, 'Respuesta copiada'); }); return; }
+        const env = e.target.closest('[data-avc-enviado]');
+        if (env) { env.disabled = true; await _avisosCupMarcar(k, true); _btnHecho(env, 'Avisado'); setTimeout(_fidCerrarPrevia, 1100); return; }
+        if (e.target.closest('[data-avc-desmarcar]')) { await _avisosCupMarcar(k, false); showNotice('Listo: vuelve a quedar pendiente.', 'ok'); _fidCerrarPrevia(); }
     });
+    // La imagen de la cuponera (papas dobles), en el mismo marco de imagen que las postales de Reactivar.
+    fetch(AVISOS_CUP_IMG).then((r) => r.blob()).then((blob) => {
+        if (!document.getElementById('fidPreviaOverlay')) return;
+        if (_fidPrevio && _fidPrevio.url) URL.revokeObjectURL(_fidPrevio.url);
+        _fidPrevio = { blob, url: URL.createObjectURL(blob) };
+        const img = document.getElementById('fidPreviaImg');
+        if (img) img.src = _fidPrevio.url;
+    }).catch(() => showNotice('No pude cargar la imagen de la cuponera.', 'error'));
 }
 
 function _avisosCupClick(e) {
