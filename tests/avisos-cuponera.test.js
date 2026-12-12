@@ -71,3 +71,10 @@ test('Pendientes de hoy: la tanda llega a 15 contando los ya copiados hoy', () =
     assert.equal(t.faltan, 17);
     assert.ok(!t.tanda.some((c) => c.k === '3000000002'));
 });
+
+test('tanda del día: reparte lo que falta hasta el 15 de diciembre (mín. 15, máx. 25)', () => {
+    const ped = Array.from({ length: 82 }, (_, i) => ({ id: 'p' + i, customerPhone: String(3100000000 + i), customerName: 'C' + i, createdAt: 1000 - i, items: [{ productId: 'cuponera-a' }] }));
+    assert.equal(entorno('2026-12-12', ped)._avisosCupTandaHoy().tam, 21);
+    assert.equal(entorno('2026-12-14', ped)._avisosCupTandaHoy().tam, 25);
+    assert.equal(entorno('2026-12-12', ped.slice(0, 30))._avisosCupTandaHoy().tam, 15);
+});

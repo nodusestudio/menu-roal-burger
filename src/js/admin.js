@@ -6105,7 +6105,7 @@ async function _posPendRefrescar() {
             const cfg = await firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion').get();
             const x = cfg.exists ? (cfg.data() || {}) : {};
             _reactPausaHasta = x.reactivarPausaHasta === undefined ? null : String(x.reactivarPausaHasta || '');
-            _avisosCupEnviados = x.avisosCuponera && x.avisosCuponera.enviados && typeof x.avisosCuponera.enviados === 'object' ? x.avisosCuponera.enviados : {};
+            _avisosCupEnviados = _avisosCupLeerMarcas(x);
         } catch (_) { /* se usa la pausa por defecto */ }
         if (_reactPausada()) {
             _posPend.cola = [];
@@ -6274,13 +6274,13 @@ function _posFbRender() {
     // Mientras Reactivar está en pausa (dic 2026), su columna muestra la tanda de hoy del aviso de horario a la cuponera:
     // tocar la tarjeta copia el mensaje con el nombre y la marca como enviada (igual que Cuponera › 📢 Avisos).
     const avisos = _reactPausada() ? _avisosCupTandaHoy() : { tanda: [], copiadosHoy: [] };
-    const cardsAvisos = avisos.tanda.map((c) => `<button type="button" data-avisos-copiar="${escapeHtml(c.k)}" title="Copia el mensaje con su nombre y lo marca como enviado" style="${card}cursor:pointer">
+    const cardsAvisos = avisos.tanda.map((c) => `<button type="button" data-avisos-abrir="${escapeHtml(c.k)}" title="Abre su número, la imagen y el texto para copiarlos" style="${card}cursor:pointer">
         ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
         ${linea(`📋 ${escapeHtml(c.k)}`, 'font-size:12px;margin-top:2px')}
-        ${linea('<span style="color:#ff9a3d;font-weight:700">Toca para copiar el mensaje</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
-        + avisos.copiadosHoy.map((c) => `<button type="button" data-avisos-recopiar="${escapeHtml(c.k)}" title="Copiar el mensaje otra vez" style="${card}cursor:pointer;opacity:.6">
+        ${linea('<span style="color:#ff9a3d;font-weight:700">Toca para avisarle</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
+        + avisos.copiadosHoy.map((c) => `<button type="button" data-avisos-abrir="${escapeHtml(c.k)}" title="Ver su mensaje o desmarcarlo" style="${card}cursor:pointer;opacity:.6">
         ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
-        ${linea('<span style="color:#34d399;font-weight:700">✅ Copiado hoy</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
+        ${linea('<span style="color:#34d399;font-weight:700">✅ Enviado hoy</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
         + (_reactPausada() && !avisos.tanda.length ? `<p style="opacity:.6;font-size:12px;text-align:center;padding:10px 0;margin:0">${avisos.faltan ? 'Tanda de hoy completa ✅ Mañana siguen los demás.' : 'Ya avisaste a todos 🎉'}</p>` : '');
 
     // Cuatro columnas: encabezado compacto (ícono · nombre · número; al tocarlo va a su sección) y debajo la tarjeta de cada cliente.
@@ -14005,7 +14005,7 @@ function _fbAttach() {
         // Avisos a la cuponera (marcas de enviado) y pausa de Reactivar: en vivo, para que el celular y el computador vean lo mismo.
         firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion').onSnapshot((snap) => {
             const x = snap.exists ? (snap.data() || {}) : {};
-            _avisosCupEnviados = x.avisosCuponera && x.avisosCuponera.enviados && typeof x.avisosCuponera.enviados === 'object' ? x.avisosCuponera.enviados : {};
+            _avisosCupEnviados = _avisosCupLeerMarcas(x);
             _reactPausaHasta = x.reactivarPausaHasta === undefined ? null : String(x.reactivarPausaHasta || '');
             _reactPausaSembrar();
             renderMetricasFeedback();
@@ -14321,7 +14321,29 @@ function _fbRenderCuponera(body) {
 // (productId «cuponera-…»), en tandas de 15 por día. El botón de cada cliente SOLO copia el mensaje con su nombre:
 // Johan lo pega y lo envía él mismo en WhatsApp. Fodexa no envía nada. Al copiar queda marcado como enviado (se puede desmarcar).
 // Las marcas viven en configuracion/fidelizacion.avisosCuponera.enviados ({ [tel]: ms }), documento solo de admin.
-const AVISOS_CUP_TANDA = 15;
+const AVISOS_CUP_TANDA = 15;          // mínimo por día
+const AVISOS_CUP_TANDA_MAX = 25;      // máximo por día (WhatsApp Business: mensajes manuales a clientes que ya escribieron)
+const AVISOS_CUP_META = '2026-12-15'; // Johan (12 dic): terminar de avisar a todos a más tardar este día
+const AVISOS_CUP_IMG = 'promociones/cuponera-papas-dobles.png'; // imagen aprobada (Drive «Flyers hechos»: Papas dobles - Cuponera VIP - post)
+// Reinicio de las marcas (Johan, 12 dic): con el botón viejo tocar = marcado sin haber enviado. Se borran todas una sola vez.
+const AVISOS_CUP_REINICIO = '2026-12-12-a';
+// Cuántos tocan hoy: lo que faltaba al empezar el día repartido entre los días que quedan hasta la meta (entre 15 y 25).
+function _avisosCupTamTanda(faltabanHoy) {
+    const hoy = _diaBogota();
+    const dias = hoy >= AVISOS_CUP_META ? 1 : _reactDiasEntre(hoy, AVISOS_CUP_META).length;
+    return Math.min(AVISOS_CUP_TANDA_MAX, Math.max(AVISOS_CUP_TANDA, Math.ceil(faltabanHoy / dias)));
+}
+// Lee las marcas del documento de configuración; si aún no se hizo el reinicio, las borra (una vez) y devuelve vacío.
+function _avisosCupLeerMarcas(x) {
+    const av = x && x.avisosCuponera && typeof x.avisosCuponera === 'object' ? x.avisosCuponera : {};
+    if (av.reinicio !== AVISOS_CUP_REINICIO) {
+        if (firebaseDb) firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion')
+            .update({ 'avisosCuponera.enviados': {}, 'avisosCuponera.reinicio': AVISOS_CUP_REINICIO })
+            .catch((e) => console.warn('[Avisos cuponera] reinicio:', e.code || e.message));
+        return {};
+    }
+    return av.enviados && typeof av.enviados === 'object' ? av.enviados : {};
+}
 const AVISOS_CUP_MSG_TODOS = `¡Hola, [nombre]! 🍟 Te saluda Johan de ROAL BURGER.
 
 Por ser cliente VIP de nuestra cuponera, te tenemos un regalo exclusivo: desde hoy, los combos que pidas con tu bono llevan DOBLE PORCIÓN de papas 🔥 Pasan de 75 g a 150 g, sin ningún costo adicional. Este beneficio es solo para quienes tienen la cuponera.
@@ -14359,7 +14381,8 @@ function _avisosCupTandaHoy() {
     const hoyN = Object.values(_avisosCupEnviados).filter((ms) => _diaBogota(Number(ms)) === hoy).length;
     const pendientes = clientes.filter((c) => !_avisosCupEnviados[c.k]);
     const copiadosHoy = clientes.filter((c) => _avisosCupEnviados[c.k] && _diaBogota(Number(_avisosCupEnviados[c.k])) === hoy);
-    return { tanda: pendientes.slice(0, Math.max(0, AVISOS_CUP_TANDA - hoyN)), copiadosHoy, faltan: pendientes.length, hoyN };
+    const tam = _avisosCupTamTanda(pendientes.length + hoyN);
+    return { tanda: pendientes.slice(0, Math.max(0, tam - hoyN)), copiadosHoy, faltan: pendientes.length, hoyN, tam };
 }
 
 function _avisosPrimerNombre(nombre) {
@@ -14404,18 +14427,19 @@ function _avisosCupHtml() {
     const pendientes = clientes.filter((c) => !enviado(c));
     const enviados = clientes.filter(enviado).sort((a, b) => Number(_avisosCupEnviados[b.k]) - Number(_avisosCupEnviados[a.k]));
     const hoyN = Object.values(_avisosCupEnviados).filter((ms) => _diaBogota(Number(ms)) === hoy).length;
-    const tandaLista = hoyN >= AVISOS_CUP_TANDA;
-    const visibles = _avisosCupVerTodos ? pendientes : pendientes.slice(0, Math.max(AVISOS_CUP_TANDA - hoyN, tandaLista ? 0 : 1));
+    const tam = _avisosCupTamTanda(pendientes.length + hoyN);
+    const tandaLista = hoyN >= tam;
+    const visibles = _avisosCupVerTodos ? pendientes : pendientes.slice(0, Math.max(0, tam - hoyN));
     const fmt = (ms) => (ms ? new Date(ms).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: 'short' }) : '');
     const fila = (c, ya) => `<div class="met-user-row-v2"${ya ? ' style="opacity:.6"' : ''}>
         <div class="met-avatar">${ya ? '✅' : '🎟️'}</div>
         <div class="met-user-info-v2">
             <div class="met-user-name-v2">${escapeHtml(c.nombreCompleto || 'Sin nombre')}${c.nombre ? '' : ' <small style="opacity:.6">(el mensaje sale sin nombre)</small>'}</div>
-            <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(c.k)}" title="Tocar para copiar el número">📋 ${escapeHtml(c.k)}</button> · ${nf(c.usos)} bono${c.usos === 1 ? '' : 's'} usado${c.usos === 1 ? '' : 's'} · último ${escapeHtml(fmt(c.ultimo))}${ya ? ` · copiado el ${escapeHtml(fmt(Number(_avisosCupEnviados[c.k])))}` : ''}</div>
+            <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(c.k)}" title="Tocar para copiar el número">📋 ${escapeHtml(c.k)}</button> · ${nf(c.usos)} bono${c.usos === 1 ? '' : 's'} usado${c.usos === 1 ? '' : 's'} · último ${escapeHtml(fmt(c.ultimo))}${ya ? ` · enviado el ${escapeHtml(fmt(Number(_avisosCupEnviados[c.k])))}` : ''}</div>
         </div>
         ${ya
-            ? `<button type="button" class="ghost-button" data-avisos-desmarcar="${escapeHtml(c.k)}" title="Volver a dejarlo pendiente">↩ Desmarcar</button>`
-            : `<button type="button" class="feedback-pending-btn" data-avisos-copiar="${escapeHtml(c.k)}" title="Copia el mensaje con su nombre y lo marca como enviado">📋 Copiar mensaje</button>`}
+            ? `<button type="button" class="ghost-button" data-avisos-abrir="${escapeHtml(c.k)}" title="Ver su mensaje o desmarcarlo">👁 Ver</button>`
+            : `<button type="button" class="feedback-pending-btn" data-avisos-abrir="${escapeHtml(c.k)}" title="Abre su número, la imagen y el texto para copiarlos">📲 Avisar</button>`}
         <button type="button" class="ghost-button" data-avisos-reclamo="${escapeHtml(c.k)}" title="Si reclama: copia la respuesta con su nombre">💬 Si reclama</button>
     </div>`;
     const msgCard = (id, titulo, txt, nota) => `<article class="admin-card">
@@ -14429,9 +14453,9 @@ function _avisosCupHtml() {
         : '▶️ Los mensajes de <b>Reactivar</b> están activos.';
     return `<article class="admin-card">
             <div class="met-section-title">📢 Aviso de horario a la cuponera</div>
-            <p class="admin-hint" style="margin:4px 0 10px">Toca «Copiar mensaje»: se copia con el nombre de la persona y queda marcada. Pégalo en su chat de WhatsApp y envíalo tú. Ve de a ${AVISOS_CUP_TANDA} por día para no saturar WhatsApp.</p>
+            <p class="admin-hint" style="margin:4px 0 10px">Toca «Avisar»: copia su número, la imagen y el texto (ya con su nombre), envíalo en WhatsApp y al final toca «Ya lo envié». Hoy tocan ${tam} para terminar el ${escapeHtml(_reactPausaFechaTexto(AVISOS_CUP_META))}.</p>
             <div class="met-kpi-row">
-                ${_fidKpi('met-kpi-card--hi', `${nf(hoyN)} / ${AVISOS_CUP_TANDA}`, 'Copiados hoy')}
+                ${_fidKpi('met-kpi-card--hi', `${nf(hoyN)} / ${tam}`, 'Enviados hoy')}
                 ${_fidKpi('', nf(pendientes.length), 'Faltan')}
                 ${_fidKpi('', nf(enviados.length), 'Ya avisados')}
                 ${_fidKpi('', nf(clientes.length), 'Clientes con teléfono')}
@@ -14440,12 +14464,12 @@ function _avisosCupHtml() {
         </article>
         <article class="admin-card">
             <div class="met-section-title">${tandaLista && !_avisosCupVerTodos ? '✅ Tanda de hoy completa' : '🎯 Tanda de hoy'} <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· ${nf(pendientes.length)} por avisar</small></div>
-            ${tandaLista && !_avisosCupVerTodos ? `<p class="met-empty-note" style="text-align:left">Ya copiaste ${nf(hoyN)} hoy. Mañana siguen los demás.</p>` : ''}
+            ${tandaLista && !_avisosCupVerTodos ? `<p class="met-empty-note" style="text-align:left">Ya enviaste ${nf(hoyN)} hoy. Mañana siguen los demás.</p>` : ''}
             <div class="metrics-users-list">${visibles.map((c) => fila(c, false)).join('') || (pendientes.length ? '' : '<p class="met-empty-note">¡Listo! Ya avisaste a todos 🎉</p>')}</div>
             ${pendientes.length > visibles.length || _avisosCupVerTodos ? `<button type="button" class="ghost-button" data-avisos-todos style="margin-top:10px">${_avisosCupVerTodos ? '▴ Ver solo la tanda de hoy' : `▾ Ver todos los pendientes (${nf(pendientes.length)})`}</button>` : ''}
             ${enviados.length ? `<div style="margin-top:10px"><button type="button" class="ghost-button" data-avisos-ver-env>✅ Ya avisados (${nf(enviados.length)}) ${_avisosCupVerEnviados ? '▴' : '▾'}</button>${_avisosCupVerEnviados ? `<div class="metrics-users-list" style="margin-top:8px">${enviados.map((c) => fila(c, true)).join('')}</div>` : ''}</div>` : ''}
         </article>
-        ${msgCard('todos', '💬 Mensaje para todos', AVISOS_CUP_MSG_TODOS, 'Este botón lo copia tal cual, con [nombre]. Para cada cliente usa «Copiar mensaje» en la lista: ahí ya sale con su nombre.')}
+        ${msgCard('todos', '💬 Mensaje para todos', AVISOS_CUP_MSG_TODOS, 'Este botón lo copia tal cual, con [nombre]. Para cada cliente usa «Avisar» en la lista: ahí ya sale con su nombre.')}
         ${msgCard('reclamo', '🙏 Respuesta si alguien reclama', AVISOS_CUP_MSG_RECLAMO, 'En la lista, «Si reclama» la copia con el nombre de esa persona.')}`;
 }
 
@@ -14467,6 +14491,55 @@ async function _avisosCupMarcar(k, si) {
     }
 }
 
+// Ventana de un cliente: 1) copiar teléfono 2) copiar imagen 3) copiar texto con su nombre; y «Ya lo envié» lo guarda como avisado.
+// Copiar NO marca nada: solo «Ya lo envié» lo deja como cliente notificado.
+function _avisosCupAbrir(k) {
+    const c = _avisosCupClientes().find((x) => x.k === k);
+    if (!c) { showNotice('No encuentro ese cliente: recarga la lista.', 'error'); return; }
+    document.getElementById('avisosCupModal')?.remove();
+    const ya = !!_avisosCupEnviados[k];
+    const txt = _avisosLlenar(AVISOS_CUP_MSG_TODOS, c.nombre);
+    const ov = document.createElement('div');
+    ov.id = 'avisosCupModal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10600;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px';
+    const btn = 'display:block;width:100%;padding:11px 12px;margin-bottom:8px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;font-weight:700;text-align:left;cursor:pointer;font-size:14px';
+    ov.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border-radius:14px;width:min(100%,820px);max-height:92vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>📢 Avisar a ${escapeHtml(c.nombreCompleto || c.k)}</strong><button type="button" data-avc-cerrar style="background:none;border:0;color:#fff;font-size:22px;cursor:pointer">×</button></div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <img src="${AVISOS_CUP_IMG}" alt="Papas dobles" style="width:min(100%,260px);height:auto;border-radius:10px;align-self:flex-start">
+            <div style="flex:1;min-width:240px">
+                <button type="button" data-avc-tel style="${btn}">1. 📋 Copiar teléfono · ${escapeHtml(c.k)}</button>
+                <button type="button" data-avc-img style="${btn}">2. 🖼️ Copiar imagen</button>
+                <button type="button" data-avc-txt style="${btn}">3. 💬 Copiar texto</button>
+                ${ya
+                    ? `<p style="margin:10px 0 8px;color:#34d399;font-weight:700">✅ Ya enviado el ${escapeHtml(new Date(Number(_avisosCupEnviados[k])).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p><button type="button" data-avc-desmarcar style="${btn}background:transparent">↩ Desmarcar (no lo envié)</button>`
+                    : `<button type="button" data-avc-enviado style="${btn}background:#16a34a;border-color:#16a34a;text-align:center;margin-top:12px">✅ Ya lo envié</button>`}
+                <button type="button" data-avc-reclamo style="${btn}background:transparent;font-weight:600;font-size:13px">🙏 Si reclama: copiar la respuesta</button>
+                <div style="white-space:pre-wrap;font-size:12.5px;line-height:1.45;opacity:.85;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-top:6px">${escapeHtml(txt)}</div>
+            </div>
+        </div></div>`;
+    document.body.appendChild(ov);
+    const hecho = (b, txtHecho) => { if (!b) return; b.dataset.orig = b.dataset.orig || b.textContent; b.textContent = `✓ ${txtHecho}`; b.style.borderColor = '#34d399'; };
+    ov.addEventListener('click', async (e) => {
+        if (e.target === ov || e.target.closest('[data-avc-cerrar]')) { ov.remove(); return; }
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.hasAttribute('data-avc-tel')) { if (await copyTextToClipboard(c.k)) hecho(b, `Teléfono copiado · ${c.k}`); return; }
+        if (b.hasAttribute('data-avc-txt')) { if (await copyTextToClipboard(txt)) hecho(b, 'Texto copiado'); return; }
+        if (b.hasAttribute('data-avc-reclamo')) { if (await copyTextToClipboard(_avisosLlenar(AVISOS_CUP_MSG_RECLAMO, c.nombre))) hecho(b, 'Respuesta copiada'); return; }
+        if (b.hasAttribute('data-avc-img')) {
+            try {
+                const blob = await (await fetch(AVISOS_CUP_IMG)).blob();
+                try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); hecho(b, 'Imagen copiada'); showNotice('Imagen copiada: pégala en el chat.', 'ok'); }
+                catch (_) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'papas-dobles-cuponera.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); hecho(b, 'Imagen descargada'); showNotice('Tu navegador no copia imágenes: se descargó para adjuntarla.', 'ok'); }
+            } catch (_) { showNotice('No pude cargar la imagen.', 'error'); }
+            return;
+        }
+        if (b.hasAttribute('data-avc-enviado')) { ov.remove(); await _avisosCupMarcar(k, true); showNotice(`${c.nombre || c.k} quedó como avisado.`, 'ok'); return; }
+        if (b.hasAttribute('data-avc-desmarcar')) { ov.remove(); await _avisosCupMarcar(k, false); showNotice('Listo: vuelve a quedar pendiente.', 'ok'); }
+    });
+}
+
 function _avisosCupClick(e) {
     const t = e.target;
     const msgBtn = t.closest('[data-avisos-msg]');
@@ -14475,21 +14548,13 @@ function _avisosCupClick(e) {
         copyTextToClipboard(txt).then((ok) => showNotice(ok ? 'Mensaje copiado.' : 'No se pudo copiar.', ok ? 'ok' : 'error'));
         return true;
     }
-    const cop = t.closest('[data-avisos-copiar], [data-avisos-reclamo], [data-avisos-recopiar]');
-    if (cop) {
-        const esReclamo = !!cop.dataset.avisosReclamo;
-        const soloCopiar = !!cop.dataset.avisosRecopiar; // ya marcado: se copia otra vez sin tocar la marca
-        const k = cop.dataset.avisosCopiar || cop.dataset.avisosReclamo || cop.dataset.avisosRecopiar;
-        const c = _avisosCupClientes().find((x) => x.k === k);
+    const abrir = t.closest('[data-avisos-abrir]');
+    if (abrir) { _avisosCupAbrir(abrir.dataset.avisosAbrir); return true; }
+    const rec = t.closest('[data-avisos-reclamo]');
+    if (rec) {
+        const c = _avisosCupClientes().find((x) => x.k === rec.dataset.avisosReclamo);
         if (!c) { showNotice('No encuentro ese cliente: recarga la lista.', 'error'); return true; }
-        const txt = _avisosLlenar(esReclamo ? AVISOS_CUP_MSG_RECLAMO : AVISOS_CUP_MSG_TODOS, c.nombre);
-        copyTextToClipboard(txt).then((ok) => {
-            if (!ok) { showNotice('No se pudo copiar el mensaje.', 'error'); return; }
-            if (esReclamo) { showNotice(`Respuesta para ${c.nombre || c.k} copiada. Pégala en WhatsApp.`, 'ok'); return; }
-            if (soloCopiar) { showNotice(`Mensaje de ${c.nombre || c.k} copiado otra vez.`, 'ok'); return; }
-            showNotice(`Mensaje de ${c.nombre || c.k} copiado y marcado. Pégalo en su WhatsApp (${c.k}).`, 'ok');
-            _avisosCupMarcar(k, true);
-        });
+        copyTextToClipboard(_avisosLlenar(AVISOS_CUP_MSG_RECLAMO, c.nombre)).then((ok) => showNotice(ok ? `Respuesta para ${c.nombre || c.k} copiada. Pégala en WhatsApp.` : 'No se pudo copiar.', ok ? 'ok' : 'error'));
         return true;
     }
     const des = t.closest('[data-avisos-desmarcar]');
