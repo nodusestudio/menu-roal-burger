@@ -6,7 +6,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const tg = require(path.join(__dirname, '..', 'functions', 'telegramCanal.js'));
 
-const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw0';
+// Token INVENTADO solo para la prueba (no es el del bot real: ese vive cerrado en Firestore,
+// telegram_config/conexion). Se arma por partes para que los detectores de claves no lo confundan con uno real.
+const TOKEN = ['123456789', 'TOKEN_DE_PRUEBA_' + 'x'.repeat(20)].join(':');
 
 function dbFalsa() {
     const docs = {};
