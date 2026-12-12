@@ -5812,7 +5812,8 @@ function _posAgregarCuponera(bono, sabor1, sabor2) {
     const m = (n) => formatMoney(n);
     const lineas = [];
     if (bono.pagado) lineas.push(`${bono.pagado} — ${m(bono.precioPagado)}`);
-    lineas.push(`Combo — ${m(POS_CUPONERA_COMBO2)}:`, '1 papas 75 g', `1 bebida 250 ml: ${sabor1}`);
+    // Regalo de la cuponera (desde el 12 dic 2026): las papas del combo del bono son doble porción, 150 g (antes 75 g).
+    lineas.push(`Combo — ${m(POS_CUPONERA_COMBO2)}:`, '1 papas 150 g', `1 bebida 250 ml: ${sabor1}`);
     lineas.push(`REGALO: ${bono.regalo} — ${m(0)}`);
     const ahora = Date.now();
     const empujar = (itemKey, productId, nombre, precio, items, opciones) => internalOrderItems.push({
@@ -18606,7 +18607,7 @@ function _waLineasPedido(order, conPrecio) {
             burgers.forEach((b, nom) => v.push(`${b.n} ${nom}${b.g ? (b.g >= b.n ? ' (Gratis)' : ` (${b.g} gratis)`) : ''}`));
             // Regalo de la cuponera (desde el 12 dic 2026): las papas del combo del bono pasan de 75 g a 150 g. Se le muestra al cliente.
             const papasDobles = esBonoCup && (_orderTs(order) || Date.now()) >= CUPONERA_PAPAS_DOBLES_DESDE;
-            otros.forEach((c, nom) => v.push(papasDobles && /^papas?\s+75\s*g$/i.test(nom) ? `${c} papas 150 g (antes 75 g) 🎁` : `${c} ${nom}`));
+            otros.forEach((c, nom) => v.push(papasDobles && /^papas?\s+(75|150)\s*g$/i.test(nom) ? `${c} papas 150 g (antes 75 g) 🎁` : `${c} ${nom}`));
             extras.forEach((x) => v.push(x));
             const linea = `• *${qty} ${name}*${precio}`;
             return linea + (v.length ? `\n   ↳ Te incluye:\n${v.map((x) => `       * ${x}`).join('\n')}` : '');
