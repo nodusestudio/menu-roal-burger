@@ -14395,7 +14395,7 @@ function _avisosPrimerNombre(nombre) {
 function _avisosLlenar(txt, nombre) {
     return nombre ? txt.replace(/\[nombre\]/g, nombre) : txt.replace(/,\s*\[nombre\]/g, '').replace(/\[nombre\]/g, '');
 }
-// Clientes de la cuponera con teléfono (uno por número), el más reciente primero. El nombre es el de su último pedido
+// Clientes de la cuponera con teléfono (uno por número), del que lleva más tiempo sin pedir al más reciente. El nombre es el de su último pedido
 // (o el de su ficha de cliente si el pedido no lo trae).
 function _avisosCupClientes() {
     const byId = new Map();
@@ -14417,7 +14417,7 @@ function _avisosCupClientes() {
     return [...por.values()].map((c) => {
         const completo = c.nombreCompleto || fichas.get(c.k) || '';
         return { ...c, nombreCompleto: completo, nombre: _avisosPrimerNombre(completo) };
-    }).sort((a, b) => b.ultimo - a.ultimo);
+    }).sort((a, b) => a.ultimo - b.ultimo); // primero quien lleva más tiempo sin pedir; al final el que pidió más reciente
 }
 
 function _avisosCupHtml() {

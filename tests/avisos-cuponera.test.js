@@ -49,7 +49,7 @@ test('lista: un cliente por teléfono, solo pedidos con bono de cuponera, sin an
         { id: '6', customerPhone: '', customerName: 'Sin tel', createdAt: 4, items: cup }
     ], [{ customerPhone: '3109998877', customerName: 'Pedro Gómez' }]);
     const l = m._avisosCupClientes();
-    assert.deepEqual(l.map((c) => [c.k, c.nombre, c.usos]), [['3109998877', 'Pedro', 1], ['3001112233', 'Ana', 2]]);
+    assert.deepEqual(l.map((c) => [c.k, c.nombre, c.usos]), [['3001112233', 'Ana', 2], ['3109998877', 'Pedro', 1]]);
 });
 
 test('pausa de Reactivar: por defecto hasta el 20 de diciembre; «» la quita', () => {
