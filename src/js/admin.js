@@ -18572,6 +18572,7 @@ function _waLimpiarOpcion(label) {
 }
 
 // Líneas del pedido para WhatsApp. conPrecio=true agrega el valor de cada línea (mensaje de confirmación).
+const CUPONERA_PAPAS_DOBLES_DESDE = Date.parse('2026-12-12T00:00:00-05:00');
 function _waLineasPedido(order, conPrecio) {
     const filas = _groupOrderItemsForDisplay(order.items).map((i) => {
         const qty = Number(i.quantity || 1);
@@ -18603,7 +18604,9 @@ function _waLineasPedido(order, conPrecio) {
             });
             const v = [];
             burgers.forEach((b, nom) => v.push(`${b.n} ${nom}${b.g ? (b.g >= b.n ? ' (Gratis)' : ` (${b.g} gratis)`) : ''}`));
-            otros.forEach((c, nom) => v.push(`${c} ${nom}`));
+            // Regalo de la cuponera (desde el 12 dic 2026): las papas del combo del bono pasan de 75 g a 150 g. Se le muestra al cliente.
+            const papasDobles = esBonoCup && (_orderTs(order) || Date.now()) >= CUPONERA_PAPAS_DOBLES_DESDE;
+            otros.forEach((c, nom) => v.push(papasDobles && /^papas?\s+75\s*g$/i.test(nom) ? `${c} papas 150 g (antes 75 g) 🎁` : `${c} ${nom}`));
             extras.forEach((x) => v.push(x));
             const linea = `• *${qty} ${name}*${precio}`;
             return linea + (v.length ? `\n   ↳ Te incluye:\n${v.map((x) => `       * ${x}`).join('\n')}` : '');
