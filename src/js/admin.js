@@ -6105,8 +6105,13 @@ async function _posPendRefrescar() {
             const cfg = await firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion').get();
             const x = cfg.exists ? (cfg.data() || {}) : {};
             _reactPausaHasta = x.reactivarPausaHasta === undefined ? null : String(x.reactivarPausaHasta || '');
+            _avisosCupEnviados = x.avisosCuponera && x.avisosCuponera.enviados && typeof x.avisosCuponera.enviados === 'object' ? x.avisosCuponera.enviados : {};
         } catch (_) { /* se usa la pausa por defecto */ }
-        if (_reactPausada()) _posPend.cola = [];
+        if (_reactPausada()) {
+            _posPend.cola = [];
+            await _avisosCupCargarArchivo(); // en pausa, la columna Reactivar muestra la tanda de avisos de la cuponera
+            try { _posFbRender(); } catch (_) { /* ventana cerrada */ }
+        }
         // «Atender»: respuestas malas sin mensaje de disculpa registrado (misma regla que la pestaña Atender de Feedback)
         const atendidas = new Set([...disc.docs.map((d) => d.data().encuestaId), ...(_fidEnvios || []).filter((e) => (e.motivo === 'disculpa' || e.motivo === 'respuesta') && e.encuestaId).map((e) => e.encuestaId)].filter(Boolean));
         // El panel del botón de la barra es SOLO del día: únicamente respuestas de hoy.
@@ -6203,6 +6208,7 @@ function _posFbRespuestaReact(envioId) {
     });
 }
 function _posFbIr(tipo) {
+    if (tipo === 'cuponera-avisos') { _fidSub.cuponera = 'avisos'; tipo = 'cuponera'; }
     const sec = tipo === 'asistente' ? 'asistente' : 'feedback';
     document.querySelector(`[data-accordion-target="${sec}"]`)?.click();
     if (sec === 'feedback') { _fbTipo = tipo; _fbQ = { seg: '', resp: '' }; try { renderMetricasFeedback(); } catch (_) { /* se pinta al abrir */ } }
@@ -6211,7 +6217,7 @@ function _posFbActualizarInsignia() {
     try { _tickerActualizar(); } catch (_) { /* el letrero nunca debe romper la insignia */ }
     const btn = document.getElementById('posFeedbackBtn');
     if (!btn) return;
-    const faltan = _posFbPedidosHoy().filter((o) => _posFbEstado(o).estado === 'sin_enviar').length + _posPend.cola.length + _posPendCumples() + _posPend.atender.length;
+    const faltan = _posFbPedidosHoy().filter((o) => _posFbEstado(o).estado === 'sin_enviar').length + (_reactPausada() ? _avisosCupTandaHoy().tanda.length : _posPend.cola.length) + _posPendCumples() + _posPend.atender.length;
     let b = btn.querySelector('.pos-fb-badge');
     if (!b) { b = document.createElement('span'); b.className = 'pos-fb-badge'; b.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#f87171;color:#111;border-radius:10px;padding:0 5px;font-size:11px;font-weight:800;line-height:16px'; btn.style.position = 'relative'; btn.appendChild(b); }
     b.textContent = faltan; b.hidden = faltan === 0;
@@ -6265,13 +6271,27 @@ function _posFbRender() {
         ${linea(`<b>${escapeHtml(r.name || 'Cliente')}</b>${r.code ? ` · ${escapeHtml(r.code)}` : ''}`, 'font-size:13px')}
         ${r.motivos.length ? linea(escapeHtml(r.motivos.map((m) => (typeof m === 'string' ? m : (m && (m.label || m.texto)) || '')).filter(Boolean).join(', ')), 'font-size:11px;margin-top:2px;opacity:.8') : ''}</button>`).join('');
 
+    // Mientras Reactivar está en pausa (dic 2026), su columna muestra la tanda de hoy del aviso de horario a la cuponera:
+    // tocar la tarjeta copia el mensaje con el nombre y la marca como enviada (igual que Cuponera › 📢 Avisos).
+    const avisos = _reactPausada() ? _avisosCupTandaHoy() : { tanda: [], copiadosHoy: [] };
+    const cardsAvisos = avisos.tanda.map((c) => `<button type="button" data-avisos-copiar="${escapeHtml(c.k)}" title="Copia el mensaje con su nombre y lo marca como enviado" style="${card}cursor:pointer">
+        ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
+        ${linea(`📋 ${escapeHtml(c.k)}`, 'font-size:12px;margin-top:2px')}
+        ${linea('<span style="color:#ff9a3d;font-weight:700">Toca para copiar el mensaje</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
+        + avisos.copiadosHoy.map((c) => `<button type="button" data-avisos-recopiar="${escapeHtml(c.k)}" title="Copiar el mensaje otra vez" style="${card}cursor:pointer;opacity:.6">
+        ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
+        ${linea('<span style="color:#34d399;font-weight:700">✅ Copiado hoy</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
+        + (_reactPausada() && !avisos.tanda.length ? `<p style="opacity:.6;font-size:12px;text-align:center;padding:10px 0;margin:0">${avisos.faltan ? 'Tanda de hoy completa ✅ Mañana siguen los demás.' : 'Ya avisaste a todos 🎉'}</p>` : '');
+
     // Cuatro columnas: encabezado compacto (ícono · nombre · número; al tocarlo va a su sección) y debajo la tarjeta de cada cliente.
     const col = (ico, txt, n, ir, cards) => `<div style="display:flex;flex-direction:column;min-width:0;min-height:0">
         <button type="button" data-posfb-ir="${ir}" style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;padding:6px 8px;margin-bottom:8px;border-radius:10px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font-size:12px"><span style="font-size:14px;line-height:1">${ico}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left">${txt}</span><b style="font-family:'Space Grotesk',sans-serif;font-size:14px;color:${n ? '#ff9a3d' : '#9ca3af'}">${n}</b></button>
         <div style="flex:1;min-height:0;overflow-y:auto">${cards || vacio}</div></div>`;
     modal.querySelector('.posfb-body').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;height:100%">
         ${col('⏳', 'Feedback', items.filter((x) => x.estado === 'sin_enviar').length, 'general', cardsFeedback)}
-        ${col('🔁', 'Reactivar', _posPend.cola.length, 'reactivar', cardsReactivar + cardsEnvReact)}
+        ${_reactPausada()
+            ? col('📢', 'Aviso horario', avisos.tanda.length, 'cuponera-avisos', cardsAvisos)
+            : col('🔁', 'Reactivar', _posPend.cola.length, 'reactivar', cardsReactivar + cardsEnvReact)}
         ${col('🎂', 'Cumpleaños', _posPendCumples(), 'cumple', cardsCumple)}
         ${col('⚠️', 'Atender', _posPend.atender.length, 'atender', cardsAtender)}</div>`;
 }
@@ -6290,6 +6310,7 @@ function openPosFeedbackModal() {
         new MutationObserver(_posFbSyncBoton).observe(modal, { attributes: true, attributeFilter: ['style'] });
         modal.addEventListener('click', async (e) => {
             if (e.target === modal || e.target.closest('[data-posfb-close]')) { modal.style.display = 'none'; return; }
+            if (_avisosCupClick(e)) return; // tarjetas del aviso de horario a la cuponera (Reactivar en pausa)
             // Tarjeta de un cliente: abre su vista previa (copiar imagen / texto, ya lo envié) sin salir de la ventana.
             const prev = e.target.closest('[data-posfb-prev]');
             if (prev) {
@@ -14318,6 +14339,26 @@ const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediod
 let _avisosCupEnviados = {};      // { [tel]: ms } — se escucha en vivo (configuracion/fidelizacion)
 let _avisosCupVerTodos = false;   // mostrar todos los pendientes, no solo la tanda
 let _avisosCupVerEnviados = false;
+// Recepción › Pendientes de hoy: sin la sección Feedback abierta no hay archivados cargados; se leen una vez (solo los de cuponera).
+let _avisosCupArch = [];
+let _avisosCupArchCargado = false;
+async function _avisosCupCargarArchivo() {
+    if (_avisosCupArchCargado || !firebaseDb) return;
+    _avisosCupArchCargado = true;
+    try {
+        const snap = await firebaseDb.collection(ORDERS_ARCHIVE_COLLECTION).where('createdAt', '>=', firebase.firestore.Timestamp.fromMillis(Date.parse('2026-11-01T00:00:00-05:00'))).get();
+        _avisosCupArch = snap.docs.map((d) => normalizeOrder({ id: d.id, ...d.data() })).filter(orderHasCuponeraForFeedback);
+    } catch (e) { _avisosCupArchCargado = false; console.warn('[Avisos cuponera] archivados:', e.code || e.message); }
+}
+// La tanda de hoy: los que faltan por avisar hasta completar 15 copiados hoy (lo mismo que muestra la pestaña Avisos).
+function _avisosCupTandaHoy() {
+    const hoy = _diaBogota();
+    const clientes = _avisosCupClientes();
+    const hoyN = Object.values(_avisosCupEnviados).filter((ms) => _diaBogota(Number(ms)) === hoy).length;
+    const pendientes = clientes.filter((c) => !_avisosCupEnviados[c.k]);
+    const copiadosHoy = clientes.filter((c) => _avisosCupEnviados[c.k] && _diaBogota(Number(_avisosCupEnviados[c.k])) === hoy);
+    return { tanda: pendientes.slice(0, Math.max(0, AVISOS_CUP_TANDA - hoyN)), copiadosHoy, faltan: pendientes.length, hoyN };
+}
 
 function _avisosPrimerNombre(nombre) {
     const w = String(nombre || '').trim().split(/\s+/)[0] || '';
@@ -14332,7 +14373,7 @@ function _avisosLlenar(txt, nombre) {
 // (o el de su ficha de cliente si el pedido no lo trae).
 function _avisosCupClientes() {
     const byId = new Map();
-    [...(_metricsOrdersState || []), ..._fbArchOrders, ...ordersState].forEach((o) => { if (o && o.id) byId.set(o.id, o); });
+    [...(_metricsOrdersState || []), ..._avisosCupArch, ..._fbArchOrders, ...ordersState].forEach((o) => { if (o && o.id) byId.set(o.id, o); });
     const fichas = new Map();
     (clientsState || []).forEach((c) => { const k = _sqPhoneKey(c.customerPhoneDigits || c.customerPhone); if (k && c.customerName) fichas.set(k, String(c.customerName)); });
     const por = new Map();
@@ -14412,6 +14453,7 @@ async function _avisosCupMarcar(k, si) {
     if (si) _avisosCupEnviados = { ..._avisosCupEnviados, [k]: ahora };
     else { const c = { ..._avisosCupEnviados }; delete c[k]; _avisosCupEnviados = c; }
     renderMetricasFeedback();
+    try { _posFbRender(); _posFbActualizarInsignia(); } catch (_) { /* Recepción no abierta */ }
     if (!firebaseDb) return;
     try {
         const ref = firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion');
@@ -14431,16 +14473,18 @@ function _avisosCupClick(e) {
         copyTextToClipboard(txt).then((ok) => showNotice(ok ? 'Mensaje copiado.' : 'No se pudo copiar.', ok ? 'ok' : 'error'));
         return true;
     }
-    const cop = t.closest('[data-avisos-copiar], [data-avisos-reclamo]');
+    const cop = t.closest('[data-avisos-copiar], [data-avisos-reclamo], [data-avisos-recopiar]');
     if (cop) {
         const esReclamo = !!cop.dataset.avisosReclamo;
-        const k = cop.dataset.avisosCopiar || cop.dataset.avisosReclamo;
+        const soloCopiar = !!cop.dataset.avisosRecopiar; // ya marcado: se copia otra vez sin tocar la marca
+        const k = cop.dataset.avisosCopiar || cop.dataset.avisosReclamo || cop.dataset.avisosRecopiar;
         const c = _avisosCupClientes().find((x) => x.k === k);
         if (!c) { showNotice('No encuentro ese cliente: recarga la lista.', 'error'); return true; }
         const txt = _avisosLlenar(esReclamo ? AVISOS_CUP_MSG_RECLAMO : AVISOS_CUP_MSG_TODOS, c.nombre);
         copyTextToClipboard(txt).then((ok) => {
             if (!ok) { showNotice('No se pudo copiar el mensaje.', 'error'); return; }
             if (esReclamo) { showNotice(`Respuesta para ${c.nombre || c.k} copiada. Pégala en WhatsApp.`, 'ok'); return; }
+            if (soloCopiar) { showNotice(`Mensaje de ${c.nombre || c.k} copiado otra vez.`, 'ok'); return; }
             showNotice(`Mensaje de ${c.nombre || c.k} copiado y marcado. Pégalo en su WhatsApp (${c.k}).`, 'ok');
             _avisosCupMarcar(k, true);
         });
