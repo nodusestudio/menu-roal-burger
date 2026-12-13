@@ -7326,7 +7326,7 @@ async function _posMostrarCuponPana(code, resultDiv, codeInput) {
 // ticket, el canje se revierte desde "Canjeados hoy".
 async function _posCrearPedidoDesdeCupon(c, btn, codeInput, resultDiv) {
     // Un pedido de cupón es un ticket nuevo: no se mezcla con lo que ya haya en el carrito.
-    if (internalOrderItems.length || _editingOrderData) {
+    if (_posEditandoExistente() || (internalOrderItems.length && !_posDockDisponible())) {
         showNotice('Termina o vacía el ticket actual antes de crear el pedido del cupón.', 'error');
         return;
     }
@@ -7334,6 +7334,8 @@ async function _posCrearPedidoDesdeCupon(c, btn, codeInput, resultDiv) {
     btn.textContent = 'Creando…';
     try {
         const out = (await firebaseFunctions.httpsCallable('canjearCuponPana')({ codigo: c.codigo })).data;
+        // Canje hecho: si hay un pedido a medio armar, queda guardado en el panel "Pedidos" y el del cupón entra limpio.
+        if (internalOrderItems.length) _posPrepararPedidoNuevo();
         const meta = out.couponMeta || {};
         const ped = meta.pedidoPreparado || c.pedidoPreparado;
         await _posConfirmarCupon(null, { couponMeta: { ...meta, pedidoPreparado: ped }, couponTitle: meta.titulo });
@@ -10669,7 +10671,8 @@ function renderPosDock() {
         html += `<div class="pos-dock-card" data-dock-id="${b.id}" role="button" tabindex="0">${card(b.config, cuenta(b.items), _posTotalDeBorrador(b), `<button type="button" class="pos-dock-del" data-dock-del="${b.id}" aria-label="Descartar pedido" title="Descartar">×</button>`)}</div>`;
     });
     if (activoConContenido) html += '<button type="button" class="pos-dock-new" data-dock-new>＋ Otro pedido</button>';
-    dock.innerHTML = html;
+    // Solo se repinta si cambió algo (el carrito se re-renderiza muy seguido: así no se pierde el foco ni se gasta de más).
+    if (dock._html !== html) { dock.innerHTML = html; dock._html = html; }
     dock.hidden = false;
 }
 
@@ -18427,9 +18430,14 @@ function _repeatOrderInPos(pastItems) {
         return;
     }
 
-    internalOrderItems = [];
-    posSetOrderExtras('', []);
-    posTicketConfig = null;
+    if (_posEditandoExistente()) {
+        internalOrderItems = [];
+        posSetOrderExtras('', []);
+        posTicketConfig = null;
+    } else {
+        // Un pedido a medio armar no se pierde: queda guardado en el panel "Pedidos" (en pantallas chicas se descarta como antes).
+        _posPrepararPedidoNuevo();
+    }
     const repeatBatchId = Date.now();
 
     // Se convierte con el MISMO conversor que usa "editar pedido" (_orderItemToPosCartItem): conserva los extras de combo
