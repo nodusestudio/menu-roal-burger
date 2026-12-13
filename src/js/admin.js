@@ -7676,8 +7676,8 @@ function _posRevertirCuponFid(codigo) {
         .catch((err) => { console.error('revertir cupón fidelización:', err); showNotice(`No se pudo devolver el cupón ${codigo}. Reactívalo en Feedback → Cupones.`, 'error'); });
 }
 
-function _posLiberarCuponesFid() {
-    internalOrderItems.filter((i) => i.cuponFidelizacionCodigo).forEach((i) => _posRevertirCuponFid(i.cuponFidelizacionCodigo));
+function _posLiberarCuponesFid(items = internalOrderItems) {
+    items.filter((i) => i.cuponFidelizacionCodigo).forEach((i) => _posRevertirCuponFid(i.cuponFidelizacionCodigo));
 }
 
 // Pedido guardado: deja en el cupón el código del pedido (traza cupón → pedido) y marca el canje como ligado.
@@ -10158,6 +10158,7 @@ function renderPosTotals() {
     if (deliveryElem) deliveryElem.textContent = formatMoney(fee);
     if (totalElem) totalElem.textContent = formatMoney(total);
     if (bottomTotal) bottomTotal.textContent = formatMoney(total);
+    renderPosDock();
 }
 
 /* ─── POS v2: Upgrade sheet (acompañamientos) ─── */
@@ -10528,11 +10529,200 @@ function _renderPosUpgradeBebidaSabores(bebida, presentacion, onBack = renderPos
  * sus productos. Se eliminó esa capacidad de aparcar varios a la vez para que ya no
  * exista ese punto de mezcla — solo se puede construir un pedido por vez en el POS. */
 
+/* ─── Pedidos en paralelo (solo PC, para domicilios y para llevar) ───────────
+ * Sigue habiendo UN solo pedido "en pantalla" (internalOrderItems + posTicketConfig + nota + salsas): todo el POS
+ * (carrito, cobro, ticket, FODI) trabaja sobre ese. Los demás pedidos a medio armar viven APARTE, como copias
+ * congeladas en _posBorradores, y se muestran en un panel flotante. Cambiar de pedido = guardar el de pantalla como
+ * copia y cargar otra copia: ninguna edición puede tocar un borrador (el bug que obligó a quitar los tickets aparcados).
+ * Mientras se edita un pedido YA enviado (_editingOrderData / _editingItemsOnlyOrderId) el panel se oculta y no se cambia. */
+var _posBorradores = []; // var: renderPosCartTicketInfo puede correr antes de que se evalúe esta línea
+var _posBorradorSeq = 0;
+
+function _posEditandoExistente() { return !!(_editingOrderData || _editingItemsOnlyOrderId); }
+
+function _posActivoTieneContenido() {
+    const c = posTicketConfig || {};
+    return internalOrderItems.length > 0 || !!(c.customerName || c.customerPhone || c.deliveryAddress);
+}
+
+function _posEtiquetaConfig(cfg) {
+    if (cfg?.orderType === 'mesa' && cfg.mesaNumber) return `Mesa ${cfg.mesaNumber}`;
+    return cfg?.customerName || 'Nuevo pedido';
+}
+
+function _posIconoConfig(cfg) {
+    return { domicilio: '🛵', retiro: '🥡', mesa: '🍽️' }[cfg?.orderType] || '🧾';
+}
+
+// Total de una copia con la MISMA cuenta del carrito (domicilio, incremento, puntos…): se cambian las globales un instante.
+function _posTotalDeBorrador(b) {
+    const sItems = internalOrderItems, sCfg = posTicketConfig;
+    try {
+        internalOrderItems = b.items;
+        posTicketConfig = b.config;
+        return PosCart.getTotals().total;
+    } catch (_) { return 0; } finally { internalOrderItems = sItems; posTicketConfig = sCfg; }
+}
+
+function _posAparcarActivo() {
+    if (!_posActivoTieneContenido()) return;
+    _posBorradores.push({ id: ++_posBorradorSeq, items: internalOrderItems, config: posTicketConfig, note: posOrderNote, salsas: posSalsas.slice() });
+}
+
+function _posCargarEnPantalla(b) {
+    internalOrderItems = b ? b.items : [];
+    posTicketConfig = b ? b.config : null;
+    posSetOrderExtras(b ? b.note : '', b ? b.salsas : []);
+    _posEditPrefill = null;
+    if (!b) _posMedReset();
+    const labelEl = document.getElementById('posActiveTicketLabel');
+    if (labelEl) labelEl.textContent = b ? _posEtiquetaConfig(b.config) : 'Nuevo pedido';
+    renderPosOrderItems();
+    renderPosCartTicketInfo();
+    renderPosTotals();
+    renderPosBottomBar();
+}
+
+var _posVolverA = null; // id del borrador que se aparcó solo al editar un pedido ya enviado: se retoma al volver a "Nuevo pedido"
+function _posDockDisponible() { return window.innerWidth >= 768; }
+
+// Empezar un pedido en blanco SIN perder el que está a medio armar: si hay uno con contenido, queda guardado en el panel.
+function _posPrepararPedidoNuevo() {
+    if (_posDockDisponible() && !_posEditandoExistente() && _posActivoTieneContenido()) {
+        _posAparcarActivo();
+    } else {
+        _posLiberarCuponesFid();
+    }
+    posTicketConfig = null;
+    internalOrderItems = [];
+    posSetOrderExtras('', []);
+    _posEditPrefill = null;
+}
+
+// Editar un pedido YA enviado (cocina) mientras hay otro a medio armar: el que se arma queda guardado en el panel (antes se perdía).
+function _posAparcarAntesDeEditar() {
+    if (!_posDockDisponible() || _posEditandoExistente() || !_posActivoTieneContenido()) return;
+    _posAparcarActivo();
+    _posVolverA = _posBorradores[_posBorradores.length - 1].id;
+    const b = _posBorradores[_posBorradores.length - 1];
+    posTicketConfig = null;
+    internalOrderItems = [];
+    posSetOrderExtras('', []);
+    showNotice(`Tu pedido de ${_posEtiquetaConfig(b.config)} quedó guardado en "Pedidos". Al terminar esta edición lo retomas.`, 'ok');
+}
+
+// Al volver a "Nuevo pedido" tras editar: retoma el pedido que se había aparcado (si sigue ahí y la pantalla está vacía).
+function _posRetomarAparcado() {
+    const id = _posVolverA;
+    _posVolverA = null;
+    if (id === null || _posActivoTieneContenido()) return;
+    const i = _posBorradores.findIndex((b) => b.id === id);
+    if (i < 0) return;
+    const [b] = _posBorradores.splice(i, 1);
+    internalOrderItems = b.items;
+    posTicketConfig = b.config;
+    posSetOrderExtras(b.note, b.salsas);
+}
+
+function posNuevoPedidoParalelo() {
+    if (_posEditandoExistente()) { showNotice('Termina de editar este pedido antes de empezar otro.', 'warn'); return; }
+    if (!_posActivoTieneContenido()) return;
+    _posAparcarActivo();
+    _posCargarEnPantalla(null);
+}
+
+function posCambiarAPedido(id) {
+    if (_posEditandoExistente()) { showNotice('Termina de editar este pedido antes de cambiar.', 'warn'); return; }
+    const i = _posBorradores.findIndex((b) => b.id === id);
+    if (i < 0) return;
+    const [b] = _posBorradores.splice(i, 1);
+    _posVolverA = null;
+    _posAparcarActivo();
+    _posCargarEnPantalla(b);
+}
+
+async function posDescartarBorrador(id) {
+    const i = _posBorradores.findIndex((b) => b.id === id);
+    if (i < 0) return;
+    const b = _posBorradores[i];
+    if (!(await showConfirmModal({ icon: '🗑', title: `¿Descartar el pedido de ${_posEtiquetaConfig(b.config)}?`, message: 'Se pierden sus productos.', confirmText: 'Descartar' }))) return;
+    const j = _posBorradores.findIndex((x) => x.id === id);
+    if (j < 0) return;
+    _posBorradores.splice(j, 1);
+    _posLiberarCuponesFid(b.items);
+    renderPosDock();
+}
+
+function renderPosDock() {
+    const dock = document.getElementById('posDock');
+    if (!dock) return;
+    const activoConContenido = _posActivoTieneContenido();
+    if (!_posDockDisponible() || _posEditandoExistente() || (!_posBorradores.length && !activoConContenido)) { dock.hidden = true; return; }
+    const card = (cfg, nItems, total, extra) => `<span class="pos-dock-ico">${_posIconoConfig(cfg)}</span>`
+        + `<span class="pos-dock-txt"><b>${escapeHtml(_posEtiquetaConfig(cfg))}</b><small>${nItems} ${nItems === 1 ? 'producto' : 'productos'} · ${formatMoney(total)}</small></span>${extra}`;
+    const cuenta = (items) => items.reduce((s, it) => s + Number(it.quantity || 0), 0);
+    let html = '<div class="pos-dock-head" data-dock-drag title="Arrastra para mover">⠿ Pedidos</div>';
+    if (activoConContenido) {
+        html += `<div class="pos-dock-card is-activa">${card(posTicketConfig, cuenta(internalOrderItems), PosCart.getTotals().total, '<em>en pantalla</em>')}</div>`;
+    }
+    _posBorradores.forEach((b) => {
+        html += `<div class="pos-dock-card" data-dock-id="${b.id}" role="button" tabindex="0">${card(b.config, cuenta(b.items), _posTotalDeBorrador(b), `<button type="button" class="pos-dock-del" data-dock-del="${b.id}" aria-label="Descartar pedido" title="Descartar">×</button>`)}</div>`;
+    });
+    if (activoConContenido) html += '<button type="button" class="pos-dock-new" data-dock-new>＋ Otro pedido</button>';
+    dock.innerHTML = html;
+    dock.hidden = false;
+}
+
+(function _posDockInit() {
+    const dock = document.getElementById('posDock');
+    if (!dock) return;
+    try {
+        const p = JSON.parse(localStorage.getItem('posDockPos') || 'null');
+        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+            dock.style.left = Math.max(0, Math.min(p.x, window.innerWidth - 120)) + 'px';
+            dock.style.top = Math.max(0, Math.min(p.y, window.innerHeight - 60)) + 'px';
+            dock.style.bottom = 'auto';
+        }
+    } catch (_) { /* posición por defecto */ }
+    dock.addEventListener('click', (e) => {
+        const del = e.target.closest('[data-dock-del]');
+        if (del) { e.stopPropagation(); posDescartarBorrador(Number(del.dataset.dockDel)); return; }
+        if (e.target.closest('[data-dock-new]')) { posNuevoPedidoParalelo(); return; }
+        const c = e.target.closest('[data-dock-id]');
+        if (c) posCambiarAPedido(Number(c.dataset.dockId));
+    });
+    dock.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const c = e.target.closest('[data-dock-id]');
+        if (c && e.target === c) { e.preventDefault(); posCambiarAPedido(Number(c.dataset.dockId)); }
+    });
+    // Arrastrar el panel desde su cabecera (y recordar dónde lo dejó).
+    dock.addEventListener('pointerdown', (e) => {
+        const h = e.target.closest('[data-dock-drag]');
+        if (!h) return;
+        const r = dock.getBoundingClientRect();
+        const dx = e.clientX - r.left, dy = e.clientY - r.top;
+        const mover = (ev) => {
+            const x = Math.max(0, Math.min(ev.clientX - dx, window.innerWidth - dock.offsetWidth));
+            const y = Math.max(0, Math.min(ev.clientY - dy, window.innerHeight - 40));
+            dock.style.left = x + 'px'; dock.style.top = y + 'px'; dock.style.bottom = 'auto';
+        };
+        const soltar = () => {
+            document.removeEventListener('pointermove', mover);
+            document.removeEventListener('pointerup', soltar);
+            try { const b = dock.getBoundingClientRect(); localStorage.setItem('posDockPos', JSON.stringify({ x: b.left, y: b.top })); } catch (_) { /* sin almacenamiento */ }
+        };
+        document.addEventListener('pointermove', mover);
+        document.addEventListener('pointerup', soltar);
+        e.preventDefault();
+    });
+    window.addEventListener('resize', renderPosDock);
+})();
+
 // Al tocar una mesa libre en el mapa de Recepción: deja el carrito listo para esa mesa y
 // abre directo la pantalla de productos del POS, sin pasar por el modal de "tipo de pedido".
 function startPosOrderForMesa(mesaNumber) {
-    internalOrderItems = [];
-    posSetOrderExtras('', []);
+    _posPrepararPedidoNuevo();
     posTicketConfig = { orderType: 'mesa', mesaNumber, customerName: '', customerPhone: '', deliveryAddress: '', deliveryFee: null };
     const labelEl = document.getElementById('posActiveTicketLabel');
     if (labelEl) labelEl.textContent = `Mesa ${mesaNumber}`;
@@ -11204,6 +11394,7 @@ function _orderItemToPosCartItem(item) {
 
 async function editAdminPosOrder(order) {
     try {
+        _posAparcarAntesDeEditar();
         const posItems = _orderItemsConPadres(order.items).map(_orderItemToPosCartItem);
 
         _editingOrderData = {
@@ -11269,6 +11460,7 @@ async function editAdminPosOrder(order) {
 // status, paidAt, voided, source, etc.
 function openOrderItemsEditor(order) {
     try {
+        _posAparcarAntesDeEditar();
         const posItems = _orderItemsConPadres(order.items).map(_orderItemToPosCartItem);
 
         _editingOrderData = null;
@@ -28279,11 +28471,10 @@ document.getElementById('openUnirClientesBtn')?.addEventListener('click', openUn
 
 if (openCreateInternalOrderBtn) {
     openCreateInternalOrderBtn.addEventListener('click', () => {
-        // Siempre empezar un pedido en blanco — nunca reanudar uno anterior sin terminar
-        posTicketConfig = null;
-        _posLiberarCuponesFid();
-        internalOrderItems = [];
-        posSetOrderExtras('', []);
+        // Pedido en blanco; el que estaba a medio armar queda guardado en el panel "Pedidos" (no se pierde).
+        // Si se venía de editar otro pedido ya enviado, se retoma el que se había aparcado.
+        _posPrepararPedidoNuevo();
+        _posRetomarAparcado();
         openInternalOrderModal();
     });
 }
@@ -28537,6 +28728,9 @@ async function _posSumarAMesaOcupada(n) {
         confirmText: 'Sumar', danger: false
     }))) return;
     _posTypeBarMesasAbiertas = false;
+    // Los productos pendientes ya están copiados en `pendientes`: se vacía el carrito para que no se aparque duplicado.
+    internalOrderItems = [];
+    posTicketConfig = null;
     openOrderItemsEditor(order);
     if (pendientes.length) {
         internalOrderItems = internalOrderItems.concat(pendientes);
@@ -28577,6 +28771,7 @@ document.getElementById('posTypeBar')?.addEventListener('click', (e) => {
 function renderPosCartTicketInfo() {
     if (typeof _updatePosSaveBtnLabel === 'function') _updatePosSaveBtnLabel();
     renderPosTypeBar();
+    renderPosDock();
     const el = document.getElementById('posCartTicketInfo');
     if (!el) return;
     // Tocar «Mesa 1 · cliente…» abre lo mismo que el botón Info (tipo, mesa y cliente: buscar uno creado o crear uno nuevo con sus datos).
@@ -29716,10 +29911,7 @@ document.getElementById('ordersBoard')?.addEventListener('click', (e) => {
 //  · para llevar → queda fijado de una vez
 //  · domicilio → abre la ventana de cliente/dirección/tarifa, que es lo único que hace falta preguntar
 function startQuickOrder(type) {
-    _posLiberarCuponesFid();
-    posTicketConfig = null;
-    internalOrderItems = [];
-    posSetOrderExtras('', []);
+    _posPrepararPedidoNuevo();
     _posTypeBarMesasAbiertas = false;
     if (!internalOrderModal?.classList.contains('is-open')) {
         openInternalOrderModal();
