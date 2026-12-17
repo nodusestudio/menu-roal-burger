@@ -48,3 +48,22 @@ test('el botón Hoja de cuadre cambia de hoja el 1 de enero de 2027', () => {
     assert.equal(hojaCuadreUrl('2027-01-01'), N);
     assert.equal(hojaCuadreUrl('2027-06-10'), N);
 });
+
+test('Finanzas pide PIN: Cierres, Movimientos, Gastos y la vista Finanzas; no Caja de hoy ni Ventas', () => {
+    const a = js.indexOf('// SYNC:finanzas-candado:inicio');
+    const b = js.indexOf('// SYNC:finanzas-candado:fin');
+    assert.ok(a > 0 && b > a);
+    const { finanzasPideCandado: f } = new Function(`${js.slice(a, b)}\n return { finanzasPideCandado };`)();
+    for (const t of ['historial', 'libro-contable', 'gastos']) assert.equal(f('informes', t), true, t);
+    for (const t of ['caja-diaria', 'tickets']) assert.equal(f('informes', t), false, t);
+    assert.equal(f('vista', 'finanzas'), true);
+    assert.equal(f('vista', 'pedidos'), false);
+    assert.equal(f('configuracion', 'gastos'), false);
+});
+
+test('pagar o borrar un gasto desde una cuenta pide el PIN de Finanzas', () => {
+    assert.match(js, /docs\.some\(\(d\) => d\.tipo === 'externo'\) && !\(await finanzasDesbloquear\(/);
+    assert.match(js, /_gDel\.tipo === 'externo' && !\(await finanzasDesbloquear\(/);
+    assert.match(js, /finanzasPideCandado\(scope, target\) && !finanzasAbierto\(\)/);
+    assert.match(js, /finanzasPideCandado\('vista', t\)/);
+});

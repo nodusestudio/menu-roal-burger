@@ -1163,6 +1163,60 @@ function showConfirmModal({ icon = '⚠️', title, message = '', confirmText = 
     });
 }
 
+// ── CANDADO DE FINANZAS (17 dic 2026) ─────────────────────────────────────────────────────────────────────────────
+// Caja = el empleado: cobra y paga proveedores con el efectivo del día. Finanzas = solo el dueño: saldos por cuenta,
+// cierres, movimientos, gastos pagados desde una cuenta o con efectivo guardado, traslados, ajustes y la hoja de cuadre.
+// Lo de Finanzas pide el PIN de supervisor (el mismo de los descuentos; se verifica en el servidor). Abierto 10 minutos
+// en esta pestaña; al recargar vuelve a pedirse.
+// SYNC:finanzas-candado:inicio
+const FINANZAS_ABIERTO_MS = 10 * 60 * 1000;
+const FINANZAS_SECCIONES_INFORMES = ['historial', 'libro-contable', 'gastos'];
+const FINANZAS_VISTAS = ['finanzas'];
+function finanzasPideCandado(scope, target) {
+    if (scope === 'informes') return FINANZAS_SECCIONES_INFORMES.includes(target);
+    if (scope === 'vista') return FINANZAS_VISTAS.includes(target);
+    return false;
+}
+// SYNC:finanzas-candado:fin
+let _finanzasAbiertoHasta = 0;
+function finanzasAbierto() { return Date.now() < _finanzasAbiertoHasta; }
+
+function finanzasDesbloquear(motivo = 'Esta parte es de Finanzas') {
+    if (finanzasAbierto()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+        document.getElementById('_finanzasPinOverlay')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = '_finanzasPinOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:1rem;';
+        overlay.innerHTML = `
+            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:18px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
+                <div style="font-size:2rem;margin-bottom:0.75rem;">🔒</div>
+                <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">${escapeHtml(motivo)}</h3>
+                <p style="margin:0 0 1rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">Ingresa el PIN de supervisor para entrar.</p>
+                <input id="_finanzasPinInput" class="vd-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="text-align:center;font-size:1.3rem;letter-spacing:0.4em;margin-bottom:1.1rem;width:100%;">
+                <div style="display:flex;gap:0.75rem;">
+                    <button type="button" id="_finanzasPinCancel" class="informes-action-btn" style="flex:1;">Cancelar</button>
+                    <button type="button" id="_finanzasPinOk" class="informes-action-btn informes-action-btn--primary" style="flex:1;">Entrar</button>
+                </div>
+            </div>`;
+        document.body.appendChild(overlay);
+        const input = document.getElementById('_finanzasPinInput');
+        const okBtn = document.getElementById('_finanzasPinOk');
+        const finish = (result) => { overlay.remove(); resolve(result); };
+        const probar = async () => {
+            okBtn.disabled = true;
+            let ok = false;
+            try { ok = await _posVerificarPinSupervisor(input); } finally { okBtn.disabled = false; }
+            if (ok) { _finanzasAbiertoHasta = Date.now() + FINANZAS_ABIERTO_MS; finish(true); }
+        };
+        _bindOverlayClose(overlay, () => finish(false));
+        document.getElementById('_finanzasPinCancel').addEventListener('click', () => finish(false));
+        okBtn.addEventListener('click', probar);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') probar(); });
+        input.focus();
+    });
+}
+
 // ── Guardia global de cierre ───────────────────────────────────────────────────
 // Una ventana (modal) donde el usuario ya escribió o cambió algo NUNCA se cierra por un
 // toque accidental fuera de ella ni por Escape: primero se pide confirmación. Funciona sobre
@@ -3675,7 +3729,11 @@ function setupAccordion() {
     window.addEventListener('resize', _adjustPagePadding);
 
     buttons.forEach((button) => {
-        button.addEventListener('click', () => activateAccordion(button.dataset.accordionTarget));
+        button.addEventListener('click', async () => {
+            const t = button.dataset.accordionTarget;
+            if (finanzasPideCandado('vista', t) && !(await finanzasDesbloquear())) return;
+            activateAccordion(t);
+        });
     });
 
     setupNav2();
@@ -30063,6 +30121,11 @@ document.querySelectorAll('[data-section-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
         const scope = tab.dataset.sectionScope;
         const target = tab.dataset.sectionTab;
+        // Finanzas pide el PIN; con el PIN bueno se vuelve a pulsar la pestaña y ya entra.
+        if (finanzasPideCandado(scope, target) && !finanzasAbierto()) {
+            finanzasDesbloquear().then((ok) => { if (ok) tab.click(); });
+            return;
+        }
         document.querySelectorAll(`[data-section-tab][data-section-scope="${scope}"]`).forEach((t) => {
             const isActive = t.dataset.sectionTab === target;
             t.classList.toggle('active', isActive);
@@ -33870,7 +33933,7 @@ function renderGastoMethodButtons() {
     const efectivo = todos.filter((m) => gastoEsEfectivo(m.id));
     const cuentas = todos.filter((m) => !gastoEsEfectivo(m.id));
     grid.innerHTML = (efectivo.length ? `<div class="gasto-fuente-titulo">💵 Del cajón <small>(efectivo, con la caja abierta)</small></div>${efectivo.map(boton).join('')}` : '')
-        + `<div class="gasto-fuente-titulo">🏦 Desde una cuenta <small>(no pasa por el cajón; se puede registrar con la caja cerrada)</small></div>${cuentas.map(boton).join('')}`;
+        + `<div class="gasto-fuente-titulo">🏦 Desde una cuenta <small>(🔒 Finanzas, con PIN; no pasa por el cajón)</small></div>${cuentas.map(boton).join('')}`;
     const nota = document.getElementById('gastoFuenteNota');
     if (nota) {
         nota.hidden = cajaAbierta;
@@ -34928,6 +34991,9 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
             if (o.desdeSaldoAnterior > 0) d.desdeSaldoAnterior = o.desdeSaldoAnterior;
             if (o.insuficiente) d.saldoInsuficiente = true;
         });
+        // Pagar desde una cuenta (Bancolombia, Nequi…) o con efectivo guardado de días anteriores es de Finanzas: pide PIN.
+        // El empleado solo paga con el efectivo del día.
+        if (docs.some((d) => d.tipo === 'externo') && !(await finanzasDesbloquear('Pagar desde una cuenta es de Finanzas'))) return;
         const gasto = partes.length > 1
             ? { ...base, tipo: docs.some((d) => d.tipo === 'caja') ? 'caja' : 'externo', id: gastoId, monto, paymentMethod: 'split', partes }
             : docs[0];
@@ -35331,6 +35397,9 @@ function renderCajaDiaria() {
             }
             const delBtn = e.target.closest('[data-gasto-del]');
             if (!delBtn) return;
+            // Un gasto pagado desde una cuenta (o con efectivo guardado) es de Finanzas: borrarlo también pide el PIN.
+            const _gDel = _gastosCajaState.find((g) => g.id === delBtn.dataset.gastoDel);
+            if (_gDel && _gDel.tipo === 'externo' && !(await finanzasDesbloquear('Ese gasto es de Finanzas'))) return;
             if (!(await showConfirmModal({ icon: '💸', title: '¿Eliminar este gasto?', message: 'No se puede deshacer.', confirmText: 'Eliminar' }))) return;
             try {
                 await firebaseDb.collection(GASTOS_CAJA_COLLECTION).doc(delBtn.dataset.gastoDel).delete();
@@ -36087,7 +36156,12 @@ function hojaCuadreUrl(diaKey) { return String(diaKey || '') >= '2027-01-01' ? H
     if (!btn) return;
     const fijar = () => { btn.href = hojaCuadreUrl(_diaBogota()); };
     fijar();
-    btn.addEventListener('click', fijar); // corre antes de abrir el enlace: siempre la hoja del día
+    btn.addEventListener('click', (e) => {
+        fijar(); // corre antes de abrir el enlace: siempre la hoja del día
+        if (finanzasAbierto()) return;
+        e.preventDefault(); // la hoja es de Finanzas: primero el PIN
+        finanzasDesbloquear('La hoja de cuadre es de Finanzas').then((ok) => { if (ok) window.open(btn.href, '_blank', 'noopener'); });
+    });
 })();
 
 async function _cierreRehacerSiCambio() {
