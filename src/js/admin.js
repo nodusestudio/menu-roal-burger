@@ -33733,20 +33733,36 @@ function _splitGastosDeJornada() {
 // incompleto aunque sí hubiera gastos reales de esa fecha guardados en la base.
 async function loadGastosCaja({ desdeMs = null, hastaMs = null } = {}) {
     try {
-        let q = firebaseDb.collection(GASTOS_CAJA_COLLECTION).orderBy('registradoAt', 'desc');
+        const base = () => firebaseDb.collection(GASTOS_CAJA_COLLECTION).orderBy('registradoAt', 'desc');
+        let docs;
         if (desdeMs || hastaMs) {
-            if (hastaMs) q = q.where('registradoAt', '<=', hastaMs);
-            if (desdeMs) q = q.where('registradoAt', '>=', desdeMs);
+            // registradoAt puede ser número (Date.now(), gastos viejos) o fecha de Firestore (saveGasto usa
+            // serverTimestamp). Firestore no mezcla tipos en un filtro: un rango en milisegundos NO encuentra
+            // las fechas de Firestore, y por eso Informes → Gastos con fechas salía casi vacío. Se consultan
+            // los dos tipos y se unen (igual que cargarGastos en functions/adminAsistente.js).
+            const conRango = (desde, hasta) => {
+                let q = base();
+                if (hasta != null) q = q.where('registradoAt', '<=', hasta);
+                if (desde != null) q = q.where('registradoAt', '>=', desde);
+                return q.get({ source: 'server' });
+            };
+            const T = firebase.firestore.Timestamp;
+            const [snapNum, snapTs] = await Promise.all([
+                conRango(desdeMs || null, hastaMs || null),
+                conRango(desdeMs ? T.fromMillis(desdeMs) : null, hastaMs ? T.fromMillis(hastaMs) : null)
+            ]);
+            const vistos = new Map();
+            [snapNum, snapTs].forEach((snap) => snap.docs.forEach((d) => vistos.set(d.id, { id: d.id, ...d.data() })));
+            docs = [...vistos.values()].sort((a, b) => _tsMs(b.registradoAt) - _tsMs(a.registradoAt));
         } else {
-            q = q.limit(500);
+            const snap = await base().limit(500).get({ source: 'server' });
+            docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         }
-        const snap = await q.get({ source: 'server' });
         // Incluye gastos de caja, externos y traslados: renderCajaDiaria() y cerrarCaja()
         // separan cada tipo internamente (y ambos esperan encontrar los traslados aquí para
         // reflejarlos en el saldo por método). Los traslados no son gastos reales — quien
         // los trate como "egreso" (ej. renderGastosInformes) debe excluirlos explícitamente ahí.
-        _gastosCajaState = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }));
+        _gastosCajaState = docs;
         _dineroLimpiarFallo();
     } catch (err) {
         // Se conserva lo último leído bien (antes se vaciaba y Caja de hoy mostraba cero gastos sin avisar).
@@ -35784,6 +35800,7 @@ document.getElementById('cierreCajaConfirmBtn')?.addEventListener('click', async
 
     if (_cierreEnCurso) return; // evita que varios clics abran varias ventanas / cierren dos veces
     _cierreEnCurso = true;
+    if (await _cierreRehacerSiCambio()) { _cierreEnCurso = false; return; }
     let imprimir = true;
     // Conteo del efectivo (opcional): queda guardado en el cierre con su diferencia; no cambia ningún total.
     if (!closureDoc.efectivoContado && closureDoc.efectivoContado !== 0) {
@@ -35812,6 +35829,12 @@ document.getElementById('cierreCajaConfirmBtn')?.addEventListener('click', async
     }
 
     if (confirmBtn) confirmBtn.textContent = 'Guardando...';
+    // Otra vez justo antes de guardar: durante el conteo del efectivo o la impresión pudo entrar algo.
+    if (await _cierreRehacerSiCambio()) {
+        _cierreEnCurso = false;
+        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = '🔒 Cerrar caja'; }
+        return;
+    }
     try {
         // Gasto automático de domicilios en efectivo — reutiliza el monto que ya calculó
         // cerrarCaja() (vía _computeDomicilioGastoVirtual) y que el cajero vio en la vista
@@ -36025,6 +36048,44 @@ function _buildCierreTicketHtml(c, dateStr, timeStr) {
 }
 
 // ── Cerrar Caja ───────────────────────────────────────────────────────────────
+// Pedidos cobrados de la jornada abierta: lo que entra al cierre. Mismo filtro que renderCajaDiaria;
+// usa deliveredAt como respaldo del momento del cobro.
+function _cierrePedidosDeJornada() {
+    const todayStr = _diaBogota();
+    return ordersState.filter((o) => {
+        if (!isOrderPaidReal(o)) return false;
+        const ts = o.paidAt || o.deliveredAt || o.createdAt;
+        const ms = _tsMs(ts);
+        if (!ms) return false;
+        if (cajaAperturaAt) return ms >= cajaAperturaAt;
+        return _diaBogota(ms) === todayStr;
+    });
+}
+
+// "Huella" de lo que entra al cierre (pedidos cobrados + gastos y traslados de la jornada). Se toma al abrir
+// la vista previa y se compara al confirmar: si entró un cobro o un gasto en medio, el cierre guardado ya no
+// lo tendría (el pedido se archivaba sin sumarse y el gasto no caía en ningún cierre). En ese caso no se guarda
+// y se rehace la vista previa con lo nuevo.
+function _cierreHuella() {
+    const pedidos = _cierrePedidosDeJornada()
+        .map((o) => `${o.id}|${getOrderDisplayTotal(o)}|${isOrderVoided(o) ? 1 : 0}|${o.paymentMethod || ''}`)
+        .sort().join(';');
+    const { gastos, traslados } = _splitGastosDeJornada();
+    const movs = [...gastos, ...traslados]
+        .map((g) => `${g.id || ''}|${Number(g.monto || 0)}|${g.paymentMethod || ''}|${g.methodFrom || ''}|${g.methodTo || ''}`)
+        .sort().join(';');
+    return `${pedidos}#${movs}`;
+}
+
+async function _cierreRehacerSiCambio() {
+    if (!_pendingCierreDoc || _pendingCierreDoc.huella === _cierreHuella()) return false;
+    _pendingCierreDoc = null;
+    document.getElementById('cierreSidePanel')?.setAttribute('hidden', '');
+    showNotice('Entró un cobro o un gasto mientras se revisaba el cierre. Revisa la vista previa actualizada y confirma de nuevo.', 'error');
+    await cerrarCaja();
+    return true;
+}
+
 async function cerrarCaja() {
     const btn = document.getElementById('cerrarCajaBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Preparando...'; }
@@ -36033,15 +36094,7 @@ async function cerrarCaja() {
         const today = new Date();
         const todayStr = _diaBogota(today.getTime());
 
-        // Mismo filtro que renderCajaDiaria; usa deliveredAt como fallback de timestamp
-        const paid = ordersState.filter((o) => {
-            if (!isOrderPaidReal(o)) return false;
-            const ts = o.paidAt || o.deliveredAt || o.createdAt;
-            const ms = _tsMs(ts);
-            if (!ms) return false;
-            if (cajaAperturaAt) return ms >= cajaAperturaAt;
-            return _diaBogota(ms) === todayStr;
-        });
+        const paid = _cierrePedidosDeJornada();
 
         if (!paid.length) {
             // Sin ventas → ofrecer cierre forzado para resetear la jornada
@@ -36178,7 +36231,7 @@ async function cerrarCaja() {
         const ticketHtml = _buildCierreTicketHtml(closureDoc, dateStr, timeStr);
 
         // Guardar datos pendientes y mostrar preview — el usuario confirma el cierre desde el panel
-        _pendingCierreDoc = { closureDoc, closureId, ticketHtml, dateStr, timeStr };
+        _pendingCierreDoc = { closureDoc, closureId, ticketHtml, dateStr, timeStr, huella: _cierreHuella() };
         openCierreSidePanel(ticketHtml, `Vista previa · ${dateStr}`);
         _navigateToCajaDiaria();
 
