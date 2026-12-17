@@ -140,6 +140,11 @@ function armarAvisoCierre(id, c) {
     const metodos = Object.entries(c.ingresosMethod || c.methodTotals || {}).filter(([, v]) => Number(v) > 0);
     if (metodos.length) lineas.push(metodos.map(([k, v]) => `${_metodo(k)} ${_plata(v)}`).join(' · '));
     lineas.push(`Gastos ${_plata(c.gastosTotal)} · Neto ${_plata(c.grandTotal)}`);
+    // Conteo del efectivo al cerrar (si se hizo): cuánto había que tener, cuánto se contó y la diferencia.
+    if (Number.isFinite(Number(c.efectivoContado)) && c.efectivoContado !== null && c.efectivoContado !== undefined) {
+        const dif = Number(c.diferenciaEfectivo || 0);
+        lineas.push(`Efectivo: debía ${_plata(c.efectivoEsperado)} · contado ${_plata(c.efectivoContado)}${dif ? ` · ${dif > 0 ? 'sobra' : 'falta'} ${_plata(Math.abs(dif))}` : ' · cuadra'}`);
+    }
     if (c.aperturaBy) lineas.push(`Abrió: ${c.aperturaBy}`);
     return {
         title: `🔒 Caja cerrada — ${_plata(c.grandTotal)}`,

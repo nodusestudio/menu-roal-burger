@@ -14842,7 +14842,13 @@
                             <article class="admin-card">
                                 <div class="card-head">
                                     <h2>Movimientos</h2>
-                                    <button type="button" class="informes-action-btn" id="refreshLibroContableBtn">↺ Actualizar</button>
+                                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                        <div id="lcModoRow" style="display:flex;gap:6px;">
+                                            <button type="button" class="date-preset-btn active" data-lc-modo="dia">Por día</button>
+                                            <button type="button" class="date-preset-btn" data-lc-modo="mes">Por mes</button>
+                                        </div>
+                                        <button type="button" class="informes-action-btn" id="refreshLibroContableBtn">↺ Actualizar</button>
+                                    </div>
                                 </div>
                                 <!-- Tabla de movimientos diarios -->
                                 <div id="lcMovimientosWrap">

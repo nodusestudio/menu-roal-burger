@@ -67,3 +67,31 @@ test('pagar o borrar un gasto desde una cuenta pide el PIN de Finanzas', () => {
     assert.match(js, /finanzasPideCandado\(scope, target\) && !finanzasAbierto\(\)/);
     assert.match(js, /finanzasPideCandado\('vista', t\)/);
 });
+
+test('Resumen del mes: ventas, cuentas, gastos del cajón y desde cuenta, ajustes y neto por mes', () => {
+    const a = js.indexOf('// SYNC:resumen-mes:inicio');
+    const b = js.indexOf('// SYNC:resumen-mes:fin');
+    assert.ok(a > 0 && b > a);
+    const { resumenPorMes } = new Function(`${js.slice(a, b)}\n return { resumenPorMes };`)();
+    const r = resumenPorMes({
+        cierres: [
+            { _dia: '2026-11-03', ingresosTotal: 500000, transactionCount: 20, voidedCount: 1, ingresosMethod: { efectivo: 200000, bancolombia: 300000 }, gastosTotal: 50000, grandTotal: 450000 },
+            { _dia: '2026-11-04', ingresosTotal: 300000, transactionCount: 10, ingresosMethod: { efectivo: 100000, transferencia: 200000 }, gastosTotal: 0, grandTotal: 300000 },
+            { _dia: '2026-12-01', ingresosTotal: 100000, transactionCount: 5, ingresosMethod: { nequi: 100000 }, gastosTotal: 10000, grandTotal: 90000 },
+        ],
+        externos: [{ _dia: '2026-11-10', monto: 120000 }],
+        ajustes: [{ _dia: '2026-11-20', porMetodo: { efectivo: -5000 } }],
+        normalizar: (k) => (k === 'transferencia' ? 'bancolombia' : k),
+    });
+    assert.equal(r.length, 2);
+    assert.equal(r[0].mes, '2026-12');
+    const nov = r[1];
+    assert.equal(nov.dias, 2);
+    assert.equal(nov.pedidos, 29);
+    assert.equal(nov.ventas, 800000);
+    assert.deepEqual(nov.porMetodo, { efectivo: 300000, bancolombia: 500000 });
+    assert.equal(nov.gastosCaja, 50000);
+    assert.equal(nov.gastosCuenta, 120000);
+    assert.equal(nov.ajustes, -5000);
+    assert.equal(nov.neto, 450000 + 300000 - 120000 - 5000);
+});

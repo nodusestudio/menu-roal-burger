@@ -138,3 +138,10 @@ test('aviso de cierre de caja: resumen con ventas, métodos, gastos y neto, y si
     assert.strictEqual(a.tipo, 'cierre_caja');
     assert.strictEqual(P.armarAvisoCierre('x', null), null);
 });
+
+test('aviso de cierre: incluye el conteo del efectivo cuando se hizo', () => {
+    const base = { ingresosTotal: 100000, transactionCount: 3, ingresosMethod: { efectivo: 100000 }, gastosTotal: 0, grandTotal: 100000 };
+    assert.match(P.armarAvisoCierre('c2', { ...base, efectivoEsperado: 150000, efectivoContado: 140000, diferenciaEfectivo: -10000 }).body, /debía .*150\.000 · contado .*140\.000 · falta .*10\.000/);
+    assert.match(P.armarAvisoCierre('c3', { ...base, efectivoEsperado: 150000, efectivoContado: 150000, diferenciaEfectivo: 0 }).body, /cuadra/);
+    assert.doesNotMatch(P.armarAvisoCierre('c4', base).body, /contado/);
+});

@@ -37606,11 +37606,118 @@ async function renderLibroContable() {
     _renderLcTable();
 }
 
+// ── RESUMEN DEL MES (Movimientos → «Por mes») ─────────────────────────────────────────────────────────────────────
+// Una fila por mes: ventas de los días cerrados, cuánto entró por cada cuenta, gastos del cajón + gastos desde una
+// cuenta, ajustes y neto. El neto es el mismo de la vista por día (cierres − gastos desde cuenta + ajustes).
+// SYNC:resumen-mes:inicio
+function resumenPorMes({ cierres = [], externos = [], ajustes = [], normalizar = (k) => k }) {
+    const meses = {};
+    const mes = (dia) => {
+        const k = String(dia || '').slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(k)) return null;
+        return meses[k] || (meses[k] = { mes: k, dias: 0, pedidos: 0, ventas: 0, porMetodo: {}, gastosCaja: 0, gastosCuenta: 0, ajustes: 0, neto: 0 });
+    };
+    cierres.forEach((c) => {
+        const m = mes(c._dia); if (!m) return;
+        const ing = Number(c.ingresosTotal ?? c.grandTotal ?? 0);
+        const gas = Number(c.gastosTotal || 0);
+        m.dias += 1;
+        m.pedidos += Number(c.transactionCount || 0) - Number(c.voidedCount || 0);
+        m.ventas += ing;
+        Object.entries(c.ingresosMethod || c.methodTotals || {}).forEach(([k, v]) => {
+            const id = normalizar(k);
+            if (!id || id === 'split') return;
+            m.porMetodo[id] = (m.porMetodo[id] || 0) + Number(v || 0);
+        });
+        m.gastosCaja += gas;
+        m.neto += Number(c.grandTotal ?? ing - gas);
+    });
+    externos.forEach((g) => {
+        const m = mes(g._dia); if (!m) return;
+        const amt = Number(g.monto || 0);
+        m.gastosCuenta += amt;
+        m.neto -= amt;
+    });
+    ajustes.forEach((a) => {
+        const m = mes(a._dia); if (!m) return;
+        const n = Object.values(a.porMetodo || {}).reduce((s, v) => s + Number(v || 0), 0);
+        m.ajustes += n;
+        m.neto += n;
+    });
+    return Object.values(meses).sort((a, b) => b.mes.localeCompare(a.mes));
+}
+// SYNC:resumen-mes:fin
+
+let _lcModo = 'dia';
+document.getElementById('lcModoRow')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lc-modo]');
+    if (!b) return;
+    _lcModo = b.dataset.lcModo === 'mes' ? 'mes' : 'dia';
+    document.querySelectorAll('#lcModoRow [data-lc-modo]').forEach((x) => x.classList.toggle('active', x === b));
+    _renderLcTable();
+});
+
+function _renderLcMeses(lcHead, lcBody, lcFoot) {
+    const meses = resumenPorMes({
+        cierres: _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) })),
+        externos: _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) })),
+        ajustes: _ajustesSaldoState.map((a) => ({ ...a, _dia: _diaBogota(_tsMs(a.registradoAt)) })),
+        normalizar: _normalizePaymentMethodId,
+    });
+    // Columnas de cuentas: las de Configuración en su orden, y al final cualquier otra que tenga plata.
+    const conPlata = new Set();
+    meses.forEach((m) => Object.entries(m.porMetodo).forEach(([k, v]) => { if (Math.round(v)) conPlata.add(k); }));
+    const orden = getPaymentMethods().map((m) => m.id).filter((k) => conPlata.has(k));
+    conPlata.forEach((k) => { if (!orden.includes(k)) orden.push(k); });
+    const col = orden.length + 5;
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : escapeHtml(k); };
+    const plata = (n, cls = '') => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : '<span style="color:var(--admin-muted);">—</span>');
+    const nombreMes = (k) => {
+        const t = new Date(`${k}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        return t.charAt(0).toUpperCase() + t.slice(1);
+    };
+
+    if (lcHead) lcHead.innerHTML = `<tr>
+        <th class="col-left">Mes</th>
+        <th class="col-entrada">Ventas</th>
+        ${orden.map((k) => `<th>${etiqueta(k)}</th>`).join('')}
+        <th class="col-salida" title="Gastos pagados con el efectivo del cajón (dentro de los cierres)">Gastos del cajón</th>
+        <th class="col-salida" title="Gastos pagados desde una cuenta o con efectivo guardado (Finanzas)">Gastos desde cuenta</th>
+        <th>Neto</th>
+    </tr>`;
+    if (!meses.length) {
+        lcBody.innerHTML = `<tr><td class="caja-empty" colspan="${col}">Sin registros.</td></tr>`;
+        if (lcFoot) lcFoot.innerHTML = '';
+        return;
+    }
+    lcBody.innerHTML = meses.map((m) => `<tr style="border-top:1px solid rgba(255,255,255,0.06);">
+        <td class="col-left" style="font-weight:700;white-space:nowrap;">${nombreMes(m.mes)}
+            <span style="font-size:0.7rem;color:var(--admin-muted);display:block;">${m.dias} cierre${m.dias === 1 ? '' : 's'} · ${m.pedidos.toLocaleString('es-CO')} pedidos${Math.round(m.ajustes) ? ` · ajustes ${m.ajustes < 0 ? '−' : '+'}${formatMoney(Math.abs(m.ajustes))}` : ''}</span>
+        </td>
+        <td>${plata(m.ventas, 'caja-cell-entrada')}</td>
+        ${orden.map((k) => `<td>${plata(m.porMetodo[k] || 0)}</td>`).join('')}
+        <td>${plata(-m.gastosCaja, 'caja-cell-salida')}</td>
+        <td>${plata(-m.gastosCuenta, 'caja-cell-salida')}</td>
+        <td style="color:${m.neto >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;">${m.neto < 0 ? '−' : ''}${formatMoney(Math.abs(m.neto))}</td>
+    </tr>`).join('');
+    const tot = (f) => meses.reduce((s, m) => s + f(m), 0);
+    const neto = tot((m) => m.neto);
+    if (lcFoot) lcFoot.innerHTML = `<tr>
+        <td class="col-left foot-label">TOTAL</td>
+        <td class="foot-total">${plata(tot((m) => m.ventas), 'caja-cell-entrada')}</td>
+        ${orden.map((k) => `<td class="foot-total">${plata(tot((m) => m.porMetodo[k] || 0))}</td>`).join('')}
+        <td class="foot-total">${plata(-tot((m) => m.gastosCaja), 'caja-cell-salida')}</td>
+        <td class="foot-total">${plata(-tot((m) => m.gastosCuenta), 'caja-cell-salida')}</td>
+        <td class="foot-total" style="color:${neto >= 0 ? '#ff9540' : '#fca5a5'};">${neto < 0 ? '−' : ''}${formatMoney(Math.abs(neto))}</td>
+    </tr>`;
+}
+
 function _renderLcTable() {
     const lcHead = document.getElementById('lcHead');
     const lcBody = document.getElementById('lcBody');
     const lcFoot = document.getElementById('lcFoot');
     if (!lcBody) return;
+    if (_lcModo === 'mes') { _renderLcMeses(lcHead, lcBody, lcFoot); return; }
 
     const getMs  = (c) => _tsMs(c.closedAt);
     const getIng = (c) => Number(c.ingresosTotal ?? 0);
