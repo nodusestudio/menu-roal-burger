@@ -36077,6 +36077,19 @@ function _cierreHuella() {
     return `${pedidos}#${movs}`;
 }
 
+// Botón «📊 Hoja de cuadre» (Caja de hoy): hasta el 31 dic 2026 abre la hoja de prueba; desde el 1 ene 2027,
+// la hoja de 2027. Se decide por el día en hora Colombia al hacer clic, sin tener que volver a tocar el código.
+const HOJA_CUADRE_PRUEBA_URL = 'https://docs.google.com/spreadsheets/d/19C107JXiSSWfLHNBVpghQJHUscwPc27H43l6Yk3rt9I/edit';
+const HOJA_CUADRE_2027_URL = 'https://docs.google.com/spreadsheets/d/1OExAy3d4VkgpcYNeX63ERXboXiToNiEinFIaW2TEOr0/edit';
+function hojaCuadreUrl(diaKey) { return String(diaKey || '') >= '2027-01-01' ? HOJA_CUADRE_2027_URL : HOJA_CUADRE_PRUEBA_URL; }
+(() => {
+    const btn = document.getElementById('hojaCuadreBtn');
+    if (!btn) return;
+    const fijar = () => { btn.href = hojaCuadreUrl(_diaBogota()); };
+    fijar();
+    btn.addEventListener('click', fijar); // corre antes de abrir el enlace: siempre la hoja del día
+})();
+
 async function _cierreRehacerSiCambio() {
     if (!_pendingCierreDoc || _pendingCierreDoc.huella === _cierreHuella()) return false;
     _pendingCierreDoc = null;

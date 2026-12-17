@@ -37,3 +37,14 @@ test('el cierre y su huella usan el mismo filtro de pedidos', () => {
     assert.match(cuerpo('async function cerrarCaja('), /const paid = _cierrePedidosDeJornada\(\);/);
     assert.match(cuerpo('function _cierreHuella('), /_cierrePedidosDeJornada\(\)/);
 });
+
+test('el botón Hoja de cuadre cambia de hoja el 1 de enero de 2027', () => {
+    const i = js.indexOf('const HOJA_CUADRE_PRUEBA_URL');
+    const j = js.indexOf('(() => {', i);
+    const { hojaCuadreUrl, HOJA_CUADRE_PRUEBA_URL: P, HOJA_CUADRE_2027_URL: N } =
+        new Function(`${js.slice(i, j)}\n return { hojaCuadreUrl, HOJA_CUADRE_PRUEBA_URL, HOJA_CUADRE_2027_URL };`)();
+    assert.equal(hojaCuadreUrl('2026-12-17'), P);
+    assert.equal(hojaCuadreUrl('2026-12-31'), P);
+    assert.equal(hojaCuadreUrl('2027-01-01'), N);
+    assert.equal(hojaCuadreUrl('2027-06-10'), N);
+});
