@@ -1,0 +1,37 @@
+/* Marca Roal Burger 2027 — solo para el menú público (index.html).
+   Fodexa (admin.html) no carga este archivo, así que no cambia.
+   Letra oficial: Anton (títulos) y Poppins (texto). Los nombres viejos
+   Oswald y Roboto apuntan a esos archivos, así todo el menú cambia sin
+   tocar cada regla de style.css ni del código. */
+@font-face{font-family:'Anton';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/anton-400.woff2) format('woff2')}
+@font-face{font-family:'Oswald';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/anton-400.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:100 300;font-display:swap;src:url(fonts/poppins-300.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/poppins-400.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/poppins-500.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/poppins-600.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:700 900;font-display:swap;src:url(fonts/poppins-700.woff2) format('woff2')}
+@font-face{font-family:'Roboto';font-style:normal;font-weight:100 300;font-display:swap;src:url(fonts/poppins-300.woff2) format('woff2')}
+@font-face{font-family:'Roboto';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/poppins-400.woff2) format('woff2')}
+@font-face{font-family:'Roboto';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/poppins-500.woff2) format('woff2')}
+@font-face{font-family:'Roboto';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/poppins-600.woff2) format('woff2')}
+@font-face{font-family:'Roboto';font-style:normal;font-weight:700 900;font-display:swap;src:url(fonts/poppins-700.woff2) format('woff2')}
+
+/* Colores oficiales: naranja #fe6b00, marrón #1B120B, crema #f9f3e9 */
+:root{
+    --roal-naranja:#fe6b00;
+    --roal-marron:#1B120B;
+    --roal-crema:#f9f3e9;
+    --landing-bg-color:#f9f3e9;
+}
+
+/* Anton no tiene negrita: evita que el navegador la "engorde" */
+body{font-synthesis:none}
+
+/* El aviso "Sin conexión" se quedaba en la página (oculto a la vista pero
+   leído por Google y lectores de pantalla). Ahora solo existe sin internet. */
+#offlineBanner[hidden]{display:none !important}
+
+/* Computador: el banner de temporada no ocupa toda la pantalla */
+@media (min-width: 900px){
+    .almuerzo-promo-home{max-width:640px;margin-left:auto;margin-right:auto}
+}
