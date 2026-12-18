@@ -18464,81 +18464,102 @@
     })();
     </script>
     <!-- ══ MENÚ LATERAL CON EFECTO VIDRIO (18 dic 2026, pedido de Johan) ══
-         Solo cambia el aspecto y las transiciones de la barra lateral: mismas secciones, mismos botones, mismo JS.
+         Solo cambia el aspecto y las transiciones de la barra lateral: mismas secciones, mismos botones, mismo admin.js.
+         · Escritorio: la barra flota como una tarjeta de vidrio sobre luces naranjas que se mueven despacio.
+         · Un solo resaltado de vidrio naranja se desliza (con rebote) hasta la sección activa.
+         · Celular: el cajón del menú también flota y es de vidrio real.
          Colores oficiales: naranja #FE6B00, marrón #1B120B, crema #F3ECE0 (docs/colores-oficiales.md).
-         Excepción a «una sola animación .15 s»: en este menú las transiciones son más suaves (pedido de Johan). -->
+         Excepción a «una sola animación .15 s»: en este menú las transiciones son más suaves (pedido de Johan).
+         Para quitarlo todo basta borrar este bloque (estilo + script). -->
     <style id="sidebarVidrio">
     :root { --vd-ease: cubic-bezier(.22, 1, .36, 1); --vd-rebote: cubic-bezier(.34, 1.45, .64, 1); }
 
-    /* ── Botones del menú (escritorio y celular) ── */
+    /* ── Botones del menú (escritorio y celular): filas limpias de vidrio ── */
+    html body #adminAccordionNav .admin-accordion-trigger,
+    html body #adminAccordionNav .nav2-lista { position: relative; z-index: 1; }
     html body #adminAccordionNav .admin-accordion-trigger {
-        position: relative;
-        background: rgba(255, 255, 255, .035) !important;
-        border: 1px solid rgba(255, 255, 255, .07) !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05) !important;
-        color: rgba(243, 236, 224, .86);
+        background: transparent;
+        border: 1px solid transparent;
+        box-shadow: none;
+        color: rgba(243, 236, 224, .84);
         transition-property: background, border-color, color, box-shadow, transform !important;
         transition-duration: .32s !important;
         transition-timing-function: var(--vd-ease) !important;
     }
     html body #adminAccordionNav .admin-accordion-trigger .nav-icon {
         display: inline-block;
-        transition: transform .38s var(--vd-rebote);
+        transition: transform .4s var(--vd-rebote);
     }
     @media (hover: hover) {
-        html body #adminAccordionNav .admin-accordion-trigger:hover {
-            background: rgba(255, 255, 255, .085) !important;
-            border-color: rgba(255, 255, 255, .16) !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 6px 18px rgba(0, 0, 0, .22) !important;
+        html body #adminAccordionNav .admin-accordion-trigger:not(.active):hover {
+            background: rgba(255, 255, 255, .075) !important;
+            border-color: rgba(255, 255, 255, .12) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08) !important;
             color: #fff;
-            transform: translateX(3px);
+            transform: translateX(4px);
         }
-        html body #adminAccordionNav .admin-accordion-trigger:hover .nav-icon { transform: scale(1.18) rotate(-6deg); }
+        html body #adminAccordionNav .admin-accordion-trigger:hover .nav-icon { transform: scale(1.2) rotate(-8deg); }
     }
-    html body #adminAccordionNav .admin-accordion-trigger:active { transform: scale(.98); }
-
-    /* Activo: vidrio naranja con brillo y una barrita de luz a la izquierda que entra con rebote */
-    html body #adminAccordionNav .admin-accordion-trigger.active:not(.nav2-sub) {
-        background: linear-gradient(135deg, rgba(254, 107, 0, .34), rgba(254, 107, 0, .10)) !important;
-        border-color: rgba(254, 107, 0, .55) !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 8px 22px rgba(254, 107, 0, .20) !important;
-        color: #fff;
-    }
-    html body #adminAccordionNav .admin-accordion-trigger::before {
-        content: '';
-        position: absolute;
-        left: -1px;
-        top: 22%;
-        bottom: 22%;
-        width: 3px;
-        border-radius: 0 3px 3px 0;
-        background: #FE6B00;
-        box-shadow: 0 0 10px 1px rgba(254, 107, 0, .85);
-        transform: scaleY(0);
-        opacity: 0;
-        transition: transform .42s var(--vd-rebote), opacity .25s ease;
-        pointer-events: none;
-    }
-    html body #adminAccordionNav .admin-accordion-trigger.active::before { transform: scaleY(1); opacity: 1; }
-
-    /* Subopciones: filas limpias; la activa con vidrio naranja suave */
-    html body #adminAccordionNav .nav2-sub {
+    html body #adminAccordionNav .admin-accordion-trigger:active { transform: scale(.97); }
+    html body #adminAccordionNav .admin-accordion-trigger.active { color: #fff; }
+    html body #adminAccordionNav .admin-accordion-trigger.active .nav-icon { transform: scale(1.12); }
+    /* Con el resaltado deslizante, el botón activo queda transparente: el vidrio naranja lo pone el resaltado */
+    html body.vd-ind #adminAccordionNav .admin-accordion-trigger.active:not(.nav2-sub) {
         background: transparent !important;
         border-color: transparent !important;
         box-shadow: none !important;
-        color: rgba(243, 236, 224, .72);
     }
+
+    /* Si el resaltado deslizante no está (sin JS), el activo se pinta solo */
+    html body:not(.vd-ind) #adminAccordionNav .admin-accordion-trigger.active:not(.nav2-sub) {
+        background: linear-gradient(135deg, rgba(254, 107, 0, .34), rgba(254, 107, 0, .10)) !important;
+        border-color: rgba(254, 107, 0, .55) !important;
+    }
+
+    /* El resaltado: una sola pieza de vidrio naranja que viaja hasta la sección activa */
+    #adminAccordionNav .vd-indicador {
+        position: absolute; top: 0; left: 0; z-index: 0; width: 0; height: 0;
+        border-radius: var(--ui-radius, 9px);
+        background: linear-gradient(135deg, rgba(254, 107, 0, .42), rgba(254, 107, 0, .14));
+        border: 1px solid rgba(254, 107, 0, .60);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -10px 18px rgba(27, 18, 11, .25), 0 10px 26px rgba(254, 107, 0, .28);
+        -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+        opacity: 0; pointer-events: none;
+    }
+    #adminAccordionNav .vd-indicador::before {
+        content: ''; position: absolute; left: -1px; top: 20%; bottom: 20%; width: 3px;
+        border-radius: 0 3px 3px 0; background: #FE6B00; box-shadow: 0 0 12px 2px rgba(254, 107, 0, .9);
+    }
+    #adminAccordionNav .vd-indicador::after {   /* brillo que cruza el vidrio cuando llega */
+        content: ''; position: absolute; inset: 0; border-radius: inherit;
+        background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .22) 48%, transparent 66%);
+        background-size: 250% 100%; background-position: 120% 0; opacity: 0;
+    }
+    #adminAccordionNav .vd-indicador.vd-brilla::after { animation: vdBrillo .9s var(--vd-ease) .25s; }
+    @keyframes vdBrillo { 0% { opacity: 1; background-position: 120% 0; } 100% { opacity: 1; background-position: -30% 0; } }
+    #adminAccordionNav .vd-indicador.vd-listo {
+        transition: transform .55s var(--vd-rebote), width .35s var(--vd-ease), height .35s var(--vd-ease), opacity .3s ease;
+    }
+
+    /* Subopciones: la activa con vidrio naranja suave y su barrita de luz */
+    html body #adminAccordionNav .nav2-sub { color: rgba(243, 236, 224, .70); }
     html body #adminAccordionNav .nav2-sub.active {
-        background: linear-gradient(90deg, rgba(254, 107, 0, .22), rgba(254, 107, 0, .05)) !important;
-        border-color: rgba(254, 107, 0, .28) !important;
+        background: linear-gradient(90deg, rgba(254, 107, 0, .22), rgba(254, 107, 0, .04)) !important;
+        border-color: rgba(254, 107, 0, .25) !important;
         color: #fff;
     }
-    html body #adminAccordionNav .nav2-lista { border-left-color: rgba(254, 107, 0, .22); }
-    html body #adminAccordionNav .nav2-flecha { transition: transform .38s var(--vd-rebote) !important; }
+    html body #adminAccordionNav .nav2-sub::before {
+        content: ''; position: absolute; left: -1px; top: 24%; bottom: 24%; width: 3px;
+        border-radius: 0 3px 3px 0; background: #FE6B00; box-shadow: 0 0 10px 1px rgba(254, 107, 0, .85);
+        transform: scaleY(0); opacity: 0; transition: transform .42s var(--vd-rebote), opacity .25s ease; pointer-events: none;
+    }
+    html body #adminAccordionNav .nav2-sub.active::before { transform: scaleY(1); opacity: 1; }
+    html body #adminAccordionNav .nav2-lista { border-left-color: rgba(254, 107, 0, .25); }
+    html body #adminAccordionNav .nav2-flecha { transition: transform .4s var(--vd-rebote) !important; }
 
     /* Al abrir un grupo, sus opciones entran una tras otra */
     @keyframes vdEntra {
-        0%   { opacity: 0; transform: translateX(-10px); }
+        0%   { opacity: 0; transform: translateX(-12px); }
         70%  { opacity: 1; transform: translateX(2px); }
         100% { opacity: 1; transform: translateX(0); }
     }
@@ -18549,35 +18570,57 @@
     html body #adminAccordionNav .nav2-lista > .nav2-sub:nth-child(5) { animation-delay: .16s; }
     html body #adminAccordionNav .nav2-lista > .nav2-sub:nth-child(n+6) { animation-delay: .20s; }
 
-    /* ── Escritorio: la barra lateral es un panel de vidrio esmerilado con luz naranja y marrón detrás ── */
+    /* Luces naranjas que se mueven despacio detrás del vidrio */
+    @keyframes vdLuzA { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, 60px) scale(1.12); } 100% { transform: translate(-20px, 20px) scale(.95); } }
+    @keyframes vdLuzB { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-30px, -70px) scale(1.1); } 100% { transform: translate(25px, -20px) scale(1); } }
+
+    /* ── Escritorio: la barra lateral flota como una tarjeta de vidrio esmerilado ── */
     @media (min-width: 769px) {
-        html body .admin-sidebar {
-            background:
-                linear-gradient(115deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 28%),
-                radial-gradient(120% 40% at 0% 0%, rgba(254, 107, 0, .32), transparent 62%),
-                radial-gradient(100% 34% at 100% 52%, rgba(254, 107, 0, .16), transparent 66%),
-                radial-gradient(110% 40% at 15% 100%, rgba(254, 107, 0, .10), transparent 70%),
-                linear-gradient(180deg, rgba(27, 18, 11, .60), rgba(12, 12, 20, .72));
-            -webkit-backdrop-filter: blur(24px) saturate(165%);
-            backdrop-filter: blur(24px) saturate(165%);
-            border-right: 1px solid rgba(255, 255, 255, .09);
-            box-shadow: inset -1px 0 0 rgba(255, 255, 255, .04), inset 0 1px 0 rgba(255, 255, 255, .06), 10px 0 34px rgba(0, 0, 0, .35);
+        body.admin-unlocked:not(.mesero-mode) .admin-shell::before,
+        body.admin-unlocked:not(.mesero-mode) .admin-shell::after {
+            content: ''; position: fixed; z-index: 0; pointer-events: none; border-radius: 50%;
+            filter: blur(46px); will-change: transform;
         }
+        body.admin-unlocked:not(.mesero-mode) .admin-shell::before {
+            left: -60px; top: 6vh; width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(254, 107, 0, .75), rgba(254, 107, 0, 0) 68%);
+            animation: vdLuzA 22s ease-in-out infinite alternate;
+        }
+        body.admin-unlocked:not(.mesero-mode) .admin-shell::after {
+            left: 40px; top: 52vh; width: 260px; height: 260px;
+            background: radial-gradient(circle, rgba(254, 107, 0, .55), rgba(242, 197, 0, .10) 45%, rgba(254, 107, 0, 0) 70%);
+            animation: vdLuzB 26s ease-in-out infinite alternate;
+        }
+        html body.admin-unlocked:not(.mesero-mode) .admin-shell > .admin-sidebar {
+            position: sticky;
+            top: 12px;
+            align-self: flex-start;
+            z-index: 3;
+            margin: 12px 0 12px 12px;
+            height: calc(100vh - var(--rr-bar-h, 0px) - 24px) !important;
+            border-radius: var(--ui-radius-lg, 14px);
+            background:
+                linear-gradient(125deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .03) 32%, rgba(255, 255, 255, 0) 60%),
+                linear-gradient(180deg, rgba(27, 18, 11, .38), rgba(12, 12, 20, .50));
+            -webkit-backdrop-filter: blur(26px) saturate(180%);
+            backdrop-filter: blur(26px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, .14);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 18px 50px rgba(0, 0, 0, .45);
+        }
+        html body #adminAccordionNav { position: relative; }
         html body .admin-sidebar .admin-header {
-            background: linear-gradient(135deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02));
-            border: 1px solid rgba(255, 255, 255, .12);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 8px 24px rgba(0, 0, 0, .25);
-            -webkit-backdrop-filter: blur(14px);
-            backdrop-filter: blur(14px);
+            background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03));
+            border: 1px solid rgba(255, 255, 255, .14);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 24px rgba(0, 0, 0, .22);
         }
         html body .admin-sidebar #enVivoWidget {
-            background: rgba(255, 255, 255, .05);
-            border-color: rgba(255, 255, 255, .12);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+            background: rgba(255, 255, 255, .06);
+            border-color: rgba(255, 255, 255, .13);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
         }
     }
 
-    /* ── Celular: barra superior y cajón del menú también de vidrio ── */
+    /* ── Celular: barra superior de vidrio y cajón flotante de vidrio ── */
     @media (max-width: 768px) {
         /* El vidrio de la barra superior va en una capa aparte (::before): si la barra misma tuviera el desenfoque,
            el cajón (que vive dentro de ella) no podría desenfocar la página que tiene detrás */
@@ -18588,11 +18631,7 @@
             border-bottom: 1px solid rgba(255, 255, 255, .10);
         }
         html body .admin-sidebar::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            z-index: -1;
-            pointer-events: none;
+            content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
             background: rgba(20, 14, 10, .74);
             -webkit-backdrop-filter: blur(22px) saturate(170%);
             backdrop-filter: blur(22px) saturate(170%);
@@ -18600,33 +18639,81 @@
         html body #adminNavToggleBtn { background: transparent !important; }
         html body #adminNavToggleBtn[aria-expanded="true"] { background: rgba(254, 107, 0, .18) !important; }
         html body .admin-sidebar .admin-accordion {
+            top: 56px;
+            left: 8px;
+            height: calc(100vh - 64px);
+            height: calc(100dvh - 64px);
+            padding-top: 14px;
+            border-radius: var(--ui-radius-lg, 14px);
             background:
-                radial-gradient(130% 30% at 0% 0%, rgba(254, 107, 0, .26), transparent 60%),
-                radial-gradient(120% 35% at 100% 100%, rgba(254, 107, 0, .12), transparent 65%),
-                linear-gradient(180deg, rgba(27, 18, 11, .72), rgba(12, 12, 20, .82));
-            -webkit-backdrop-filter: blur(28px) saturate(175%);
-            backdrop-filter: blur(28px) saturate(175%);
-            border-right: 1px solid rgba(255, 255, 255, .12);
-            transition: transform .46s var(--vd-ease), visibility .46s, box-shadow .46s;
+                linear-gradient(125deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, 0) 40%),
+                radial-gradient(130% 30% at 0% 0%, rgba(254, 107, 0, .30), transparent 60%),
+                radial-gradient(120% 35% at 100% 100%, rgba(254, 107, 0, .16), transparent 65%),
+                linear-gradient(180deg, rgba(27, 18, 11, .66), rgba(12, 12, 20, .78));
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, .16);
+            transform: translateX(calc(-100% - 20px));
+            transition: transform .5s var(--vd-ease), visibility .5s, box-shadow .5s;
         }
-        html body .admin-sidebar.nav-open .admin-accordion { box-shadow: 10px 0 40px rgba(0, 0, 0, .55), inset -1px 0 0 rgba(255, 255, 255, .06); }
+        html body .admin-sidebar.nav-open .admin-accordion {
+            transform: translateX(0);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 20px 50px rgba(0, 0, 0, .6);
+        }
         /* Al abrir el cajón, los botones entran uno tras otro */
         html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:not(.is-blinking),
         html body .admin-sidebar.nav-open #adminAccordionNav > .admin-accordion-trigger,
         html body .admin-sidebar.nav-open #adminAccordionNav > .admin-nav-extra { animation: vdEntra .45s var(--vd-ease) both; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(1) { animation-delay: .05s; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(2) { animation-delay: .08s; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(3) { animation-delay: .11s; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(4) { animation-delay: .14s; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(5) { animation-delay: .17s; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(6) { animation-delay: .20s; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(7) { animation-delay: .23s; }
-        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(n+8) { animation-delay: .26s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(1) { animation-delay: .06s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(2) { animation-delay: .09s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(3) { animation-delay: .12s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(4) { animation-delay: .15s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(5) { animation-delay: .18s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(6) { animation-delay: .21s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(7) { animation-delay: .24s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(n+8) { animation-delay: .27s; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        html body #adminAccordionNav *, html body .admin-sidebar .admin-accordion { animation: none !important; transition-duration: .01s !important; }
+        html body #adminAccordionNav *, html body .admin-sidebar .admin-accordion, .admin-shell::before, .admin-shell::after { animation: none !important; transition-duration: .01s !important; }
     }
     </style>
+    <script>
+    /* Resaltado deslizante del menú lateral: sigue al botón activo (lo marca admin.js) sin tocar su lógica */
+    (function () {
+        var nav = document.getElementById('adminAccordionNav');
+        if (!nav) return;
+        var ind = document.createElement('div');
+        ind.className = 'vd-indicador';
+        ind.setAttribute('aria-hidden', 'true');
+        nav.insertBefore(ind, nav.firstChild);
+        document.body.classList.add('vd-ind');
+        var pend = false, ultimo = null;
+        function mover() {
+            pend = false;
+            var lista = nav.querySelectorAll('.admin-accordion-trigger.active:not(.nav2-sub)'), act = null;
+            for (var i = 0; i < lista.length; i++) { if (lista[i].offsetParent) { act = lista[i]; break; } }
+            if (!act) { ind.style.opacity = '0'; return; }
+            var x = 0, y = 0, el = act;
+            while (el && el !== nav) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+            if (el !== nav) { ind.style.opacity = '0'; return; }
+            ind.style.width = act.offsetWidth + 'px';
+            ind.style.height = act.offsetHeight + 'px';
+            ind.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+            ind.style.opacity = '1';
+            if (act !== ultimo) {
+                if (ultimo) { ind.classList.remove('vd-brilla'); void ind.offsetWidth; ind.classList.add('vd-brilla'); }
+                ultimo = act;
+            }
+            if (!ind.classList.contains('vd-listo')) requestAnimationFrame(function () { ind.classList.add('vd-listo'); });
+        }
+        function pedir() { if (!pend) { pend = true; requestAnimationFrame(mover); } }
+        new MutationObserver(function (muts) {
+            for (var i = 0; i < muts.length; i++) { if (muts[i].target !== ind) { pedir(); return; } }
+        }).observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+        window.addEventListener('resize', pedir);
+        pedir();
+    })();
+    </script>
 </body>
 </html>
