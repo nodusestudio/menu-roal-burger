@@ -4,6 +4,7 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "menu-roal-burger.vercel.app" }], "destination": "https://roalburger.com/", "permanent": false },
     { "source": "/:path*", "has": [{ "type": "host", "value": "menu-roal-burger.vercel.app" }], "destination": "https://roalburger.com/:path*", "permanent": false },
     { "source": "/admin.html", "missing": [{ "type": "host", "value": "admin-roal.vercel.app" }], "destination": "/fodexa", "permanent": false },
     { "source": "/admin", "missing": [{ "type": "host", "value": "admin-roal.vercel.app" }], "destination": "/fodexa", "permanent": false }
