@@ -2178,6 +2178,8 @@ function _almuerzoPromoVisible(cfg, now = new Date()) {
 function renderAlmuerzoPromoHome() {
     const slot = document.getElementById('almuerzoPromoHome');
     if (!slot) return;
+    // Enero 2027: Roal abre a las 4 p. m., el anuncio del almuerzo ya no sale.
+    slot.hidden = true; slot.innerHTML = ''; return;
     const cfg = { ...ALMUERZO_PROMO_DEFAULT, ...(_almuerzoPromoCfg || {}) };
     // Si hay un cierre programado activo (p. ej. corte de agua) o hoy no se abre, el anuncio no sale.
     // Y solo mientras el negocio está abierto: con el horario de 4 p. m. a 10 p. m. el anuncio (12 m.–4 p. m.) ya no sale nunca.

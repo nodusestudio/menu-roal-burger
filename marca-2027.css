@@ -45,3 +45,40 @@ body{font-synthesis:none}
 @media (min-width: 1200px){
     .catalog-section-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* ===== Diseño aprobado 18 dic 2026: fondo crema, encabezado marrón, tarjetas blancas ===== */
+.top-action-bar{background:#1B120B !important;border-bottom:0 !important}
+#menuCarouselScreen{
+    background:#f9f3e9;
+    --text-primary:#1B120B;
+    --text-secondary:#5a4636;
+    color:#1B120B;
+}
+#menuCarouselScreen .catalog-chips-bar{background:#f9f3e9;border-bottom:1px solid #e8dcc8;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:10px 16px}
+#menuCarouselScreen .catalog-chip{background:#fff;color:#1B120B;border:1px solid #e3d6c3;font-size:.8rem;padding:9px 15px}
+#menuCarouselScreen .catalog-chip.is-active{background:#1B120B;color:#fff;border-color:#1B120B}
+#menuCarouselScreen .combos-section-title{font-family:'Anton',sans-serif;font-weight:400;font-size:1.35rem;letter-spacing:.03em;color:#fff;background:#1B120B;border:0;border-radius:12px;margin:0 18px 6px;padding:10px 16px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+#menuCarouselScreen .catalog-section-grid .product-card-mobile{background:#fff;border-radius:16px;padding:10px;box-shadow:0 5px 0 rgba(27,18,11,.12)}
+#menuCarouselScreen .catalog-section-grid .card-image-wrapper{border:0;box-shadow:none;border-radius:12px}
+#menuCarouselScreen .catalog-section-grid .combo-card-name{font-family:'Anton',sans-serif;font-weight:400;color:#1B120B;letter-spacing:.02em}
+#menuCarouselScreen .menu-carousel-card-price{font-family:'Anton',sans-serif;font-weight:400;color:#1B120B}
+#menuCarouselScreen .pcm-add-btn{background:#1B120B !important;color:#fff !important;border:0 !important;border-radius:12px !important;box-shadow:none !important}
+
+/* Portada de enero */
+.roal-hero{background:#fe6b00;padding:22px 16px 26px;display:flex;flex-direction:column;gap:14px}
+.roal-hero-kicker{margin:0;font:600 13px/1.3 'Poppins',sans-serif;color:#1B120B}
+.roal-hero-title{margin:0;font:400 clamp(48px,14vw,84px)/.98 'Anton',sans-serif;color:#fff;letter-spacing:.01em}
+.roal-hero-box{margin:0;align-self:flex-start;background:#1B120B;color:#fff;border-radius:12px;padding:10px 14px;font:600 15px/1.35 'Poppins',sans-serif;box-shadow:0 6px 0 rgba(0,0,0,.30)}
+.roal-hero-img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px;box-shadow:0 10px 0 rgba(0,0,0,.28)}
+.roal-hero-cta{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:#1B120B;color:#fff;font:400 22px 'Anton',sans-serif;letter-spacing:.04em;text-decoration:none;box-shadow:0 6px 0 rgba(0,0,0,.30)}
+.roal-info{display:flex;gap:12px;padding:14px 16px;background:#1B120B;color:#f9f3e9}
+.roal-info p{flex:1;margin:0;font:400 13px/1.4 'Poppins',sans-serif}
+.roal-info strong{display:block;color:#fe6b00;font-weight:600}
+#menuCarouselScreen:has(#catalogSearchStatus:not([hidden])) .roal-hero,
+#menuCarouselScreen:has(#catalogSearchStatus:not([hidden])) .roal-info{display:none}
+@media (min-width: 900px){
+    .roal-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"k img" "t img" "b img" "c img";column-gap:32px;padding:36px max(24px,calc((100vw - 1180px)/2));align-items:start}
+    .roal-hero-kicker{grid-area:k}.roal-hero-title{grid-area:t}.roal-hero-box{grid-area:b}.roal-hero-cta{grid-area:c;max-width:360px}
+    .roal-hero-img{grid-area:img;align-self:center}
+    .roal-info{justify-content:center;padding-left:max(24px,calc((100vw - 1180px)/2));padding-right:max(24px,calc((100vw - 1180px)/2))}
+}
