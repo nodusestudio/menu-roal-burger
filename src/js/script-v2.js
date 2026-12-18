@@ -2138,7 +2138,8 @@ function renderAlmuerzoPromoHome() {
     const slot = document.getElementById('almuerzoPromoHome');
     if (!slot) return;
     const cfg = { ...ALMUERZO_PROMO_DEFAULT, ...(_almuerzoPromoCfg || {}) };
-    const visible = _almuerzoPromoVisible(cfg);
+    // Si hay un cierre programado activo (p. ej. corte de agua) o hoy no se abre, el anuncio no sale.
+    const visible = _almuerzoPromoVisible(cfg) && !getActiveScheduledClosure() && ORDERING_SCHEDULE.diasAbiertos.includes(getWeekdayIndexNow());
     if (!visible) { slot.hidden = true; slot.innerHTML = ''; return; }
     const src = String(cfg.imagen || ALMUERZO_PROMO_DEFAULT.imagen);
     if (!slot.hidden && slot.dataset.src === src) return; // ya pintado
