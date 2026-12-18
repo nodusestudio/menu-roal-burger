@@ -13446,10 +13446,21 @@ function rangoEnRango(key, ts) {
     const r = rangoMs(key);
     return ts >= r.desde && ts < r.hasta;
 }
+// Selector de periodo plegado en un solo botón 📅 (mismo componente que Cierres, Ventas y Gastos):
+// el botón dice qué periodo se ve; al tocarlo se despliegan los atajos y, con «📅 Fechas», el rango.
+const _rangoAbierto = {};
 function rangoBarHtml(key) {
     const s = rangoState(key);
-    return `<div class="prod-period-bar">${RANGO_PRESETS.map(([k, l]) => `<button type="button" class="rango-btn${s.preset === k ? ' active' : ''}" data-rango-key="${key}" data-rango-set="${k}">${l}</button>`).join('')}</div>`
-        + (s.preset === 'rango' ? `<div class="rango-fechas"><label>Desde <input type="date" class="admin-input" data-rango-key="${key}" data-rango-fecha="desde" value="${s.desde}"></label><label>Hasta <input type="date" class="admin-input" data-rango-key="${key}" data-rango-fecha="hasta" value="${s.hasta}"></label></div>` : '');
+    const p = RANGO_PRESETS.find((x) => x[0] === s.preset);
+    const etiqueta = s.preset === 'rango' ? rangoLabel(key) : (p ? p[1] : 'Todo');
+    return `<div class="cierre-drp">
+        <button type="button" class="cierre-drp-btn${s.preset !== 'todo' ? ' active' : ''}" data-rango-toggle="${key}">📅 ${escapeHtml(etiqueta.replace(/^📅\s*/, ''))}</button>
+        <div class="cierre-drp-panel" style="display:${_rangoAbierto[key] ? 'flex' : 'none'};min-width:260px;">
+            <div class="prod-period-bar">${RANGO_PRESETS.map(([k, l]) => `<button type="button" class="rango-btn${s.preset === k ? ' active' : ''}" data-rango-key="${key}" data-rango-set="${k}">${l}</button>`).join('')}</div>
+            ${s.preset === 'rango' ? `<div class="cierre-drp-row"><span class="cierre-drp-lbl">Inicio</span><input type="date" class="cierre-drp-input" data-rango-key="${key}" data-rango-fecha="desde" value="${s.desde}"></div>
+            <div class="cierre-drp-row"><span class="cierre-drp-lbl">Fin</span><input type="date" class="cierre-drp-input" data-rango-key="${key}" data-rango-fecha="hasta" value="${s.hasta}"></div>` : ''}
+        </div>
+    </div>`;
 }
 // Tarjeta con el selector (para secciones que se pintan con innerHTML). onRango(key, cb) registra qué repintar al cambiar.
 function rangoSelectorHtml(key) {
@@ -13465,9 +13476,25 @@ function _rangoRefresh(key) {
     if (typeof _rangoCb[key] === 'function') _rangoCb[key]();
 }
 document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-rango-toggle]');
+    if (t) {
+        const key = t.dataset.rangoToggle;
+        _rangoAbierto[key] = !_rangoAbierto[key];
+        document.querySelectorAll(`[data-rango-bar="${key}"]`).forEach((el) => { el.innerHTML = rangoBarHtml(key); });
+        return;
+    }
     const b = e.target.closest('[data-rango-set]');
-    if (!b) return;
+    if (!b) {
+        // Tocar fuera cierra los selectores abiertos.
+        Object.keys(_rangoAbierto).forEach((key) => {
+            if (!_rangoAbierto[key] || e.target.closest(`[data-rango-bar="${key}"]`)) return;
+            _rangoAbierto[key] = false;
+            document.querySelectorAll(`[data-rango-bar="${key}"]`).forEach((el) => { el.innerHTML = rangoBarHtml(key); });
+        });
+        return;
+    }
     rangoState(b.dataset.rangoKey).preset = b.dataset.rangoSet;
+    _rangoAbierto[b.dataset.rangoKey] = b.dataset.rangoSet === 'rango'; // con «Fechas» queda abierto para escogerlas
     _rangoRefresh(b.dataset.rangoKey);
 });
 document.addEventListener('change', (e) => {

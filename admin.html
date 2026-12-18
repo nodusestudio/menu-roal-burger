@@ -13913,6 +13913,14 @@
             font-family: 'Space Grotesk', sans-serif;
         }
 
+        /* ── Selectores de periodo plegados y pestañas internas en el celular (18 dic 2026) ── */
+        .rango-host, .rango-bar { overflow: visible !important; position: relative; z-index: 5; }
+        @media (max-width: 700px) {
+            .cpana-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            .cpana-tabs::-webkit-scrollbar { display: none; }
+            .cpana-tab { flex: 0 0 auto; white-space: nowrap; padding: 6px 11px; font-size: 0.8rem; }
+            .cierre-drp-panel { max-width: calc(100vw - 32px); }
+        }
         /* ── Celular: encabezados de tarjeta y botones que no se salgan del margen (18 dic 2026) ── */
         .hoja-dia-table { min-width: 0 !important; width: 100%; }
         .hoja-dia-table td, .hoja-dia-table th { white-space: nowrap; }
