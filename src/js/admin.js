@@ -37908,34 +37908,34 @@ function hojaDelDia({ dia, cierres = [], externos = [], normalizar = (k) => k })
 }
 // SYNC:hoja-dia:fin
 
-// Tabla de la hoja del día, compartida por Caja de hoy y Finanzas → Por día. Las cuentas van en filas
-// (Entró · Salió · Quedó) para que quepa en el celular sin deslizar.
-function _hojaTablaHtml({ entra = {}, sale = {} }) {
-    const cols = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
+// Hoja del día, compartida por Caja de hoy y Finanzas → Por día. Mismo formato que Roal Caja: una fila para lo que
+// ENTRA y otra para lo que SALE, con columnas Ventas · Efectivo · Bancolombia · Nequi · Total. En el celular la hoja
+// se voltea (como Roal Caja): las columnas pasan a ser filas para que quepa sin deslizar.
+function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0 }) {
+    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
     Object.keys({ ...entra, ...sale }).forEach((k) => {
-        if (!cols.includes(k) && (Math.round(entra[k] || 0) || Math.round(sale[k] || 0))) cols.push(k);
+        if (!cuentas.includes(k) && (Math.round(entra[k] || 0) || Math.round(sale[k] || 0))) cuentas.push(k);
     });
     const nada = '<span style="color:var(--admin-muted);">—</span>';
     const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
-    const quedo = (n) => (Math.round(n) ? `<span style="color:${n >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
-    const tE = cols.reduce((t, k) => t + (entra[k] || 0), 0);
-    const tS = cols.reduce((t, k) => t + (sale[k] || 0), 0);
-    return `<div class="caja-ledger-wrap"><table class="caja-ledger-table hoja-dia-table">
-        <thead><tr><th class="col-left">Cuenta</th><th class="col-entrada">Entró</th><th class="col-salida">Salió</th><th>Quedó</th></tr></thead>
-        <tbody>${cols.map((k) => `<tr>
-            <td class="col-left" style="font-weight:700;white-space:nowrap;">${etiqueta(k)}</td>
-            <td>${plata(entra[k] || 0, 'caja-cell-entrada')}</td>
-            <td>${plata(-(sale[k] || 0), 'caja-cell-salida')}</td>
-            <td>${quedo((entra[k] || 0) - (sale[k] || 0))}</td>
-        </tr>`).join('')}</tbody>
-        <tfoot><tr>
-            <td class="col-left foot-label">TOTAL</td>
-            <td class="foot-total">${plata(tE, 'caja-cell-entrada')}</td>
-            <td class="foot-total">${plata(-tS, 'caja-cell-salida')}</td>
-            <td class="foot-total">${quedo(tE - tS)}</td>
-        </tr></tfoot>
-    </table></div>`;
+    const tE = cuentas.reduce((t, k) => t + (entra[k] || 0), 0);
+    const tS = cuentas.reduce((t, k) => t + (sale[k] || 0), 0);
+    const n = cuentas.length + 2; // Ventas + cuentas + Total
+    const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
+    const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
+    return `<div class="hoja-grid" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
+        ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
+        ${celda(2, 1, 'Entra', 'hg-lab')}
+        ${celda(2, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v')}
+        ${cuentas.map((k, i) => celda(2, i + 3, plata(entra[k] || 0, 'caja-cell-entrada'), 'hg-v')).join('')}
+        ${celda(2, n + 1, plata(tE, 'caja-cell-entrada'), 'hg-v hg-tot')}
+        ${celda(3, 1, 'Sale', 'hg-lab hg-sale')}
+        ${celda(3, 2, nada, 'hg-v hg-na')}
+        ${cuentas.map((k, i) => celda(3, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), 'hg-v')).join('')}
+        ${celda(3, n + 1, plata(-tS, 'caja-cell-salida'), 'hg-v hg-tot')}
+    </div>
+    <div style="margin-top:8px;font-size:0.85rem;color:var(--admin-muted);">Quedó: <strong style="color:${tE - tS >= 0 ? '#ff9540' : '#fca5a5'};font-size:1rem;">${tE - tS < 0 ? '−' : ''}${formatMoney(Math.abs(tE - tS))}</strong></div>`;
 }
 
 function _pintarCajaHoja(h) {
@@ -37944,8 +37944,6 @@ function _pintarCajaHoja(h) {
     if (!h) { el.innerHTML = ''; return; }
     el.innerHTML = `
         <div style="display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin:0 0 10px;">
-            <span style="color:var(--admin-muted);font-size:0.8rem;">Ventas de hoy</span>
-            <strong style="font-size:1.25rem;color:#6ee7b7;">${formatMoney(h.ventas)}</strong>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${Math.max(0, h.pedidos).toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}</span>
         </div>
         ${_hojaTablaHtml(h)}
@@ -38017,8 +38015,6 @@ function _renderLcHoja() {
             <strong style="margin-left:4px;">${escapeHtml(nombreDia)}</strong>
         </div>
         <div style="display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin:0 0 10px;">
-            <span style="color:var(--admin-muted);font-size:0.8rem;">Ventas del día</span>
-            <strong style="font-size:1.25rem;color:#6ee7b7;">${formatMoney(h.ventas)}</strong>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}</span>
         </div>
         ${_hojaTablaHtml(h)}

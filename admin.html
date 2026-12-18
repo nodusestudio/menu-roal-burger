@@ -13922,8 +13922,18 @@
             .cierre-drp-panel { max-width: calc(100vw - 32px); }
         }
         /* ── Celular: encabezados de tarjeta y botones que no se salgan del margen (18 dic 2026) ── */
-        .hoja-dia-table { min-width: 0 !important; width: 100%; }
-        .hoja-dia-table td, .hoja-dia-table th { white-space: nowrap; }
+        /* Hoja del día como Roal Caja: filas Entra / Sale, columnas por cuenta; en el celular se voltea. */
+        .hoja-grid { display: grid; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,0.03); }
+        .hoja-grid > * { grid-row: var(--r); grid-column: var(--c); display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding: 6px 10px; border-right: 1px solid rgba(255,255,255,0.07); border-bottom: 1px solid rgba(255,255,255,0.07); font-weight: 700; white-space: nowrap; min-width: 0; }
+        .hoja-grid .hg-h { background: rgba(255,122,26,0.9); color: #fff; justify-content: center; font-size: 0.8rem; font-weight: 700; text-align: center; }
+        .hoja-grid .hg-lab { justify-content: center; background: rgba(255,255,255,0.05); font-size: 0.85rem; }
+        .hoja-grid .hg-sale { color: #fca5a5; }
+        .hoja-grid .hg-tot, .hoja-grid .hg-na { background: rgba(255,255,255,0.05); }
+        @media (max-width: 700px) {
+            .hoja-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) !important; }
+            .hoja-grid > * { grid-row: var(--c); grid-column: var(--r); font-size: 0.85rem; padding: 6px 8px; }
+            .hoja-grid .hg-h { justify-content: flex-start; }
+        }
         @media (max-width: 700px) {
             .menu-inner-panel .card-head { flex-wrap: wrap; }
             .menu-inner-panel .card-head > div { flex-wrap: wrap; max-width: 100%; }
@@ -13931,7 +13941,6 @@
             #lcModoRow { flex: 1 1 100%; }
             #lcModoRow .date-preset-btn { flex: 1 1 0; }
             #lcHojaWrap { padding: 0 2px; }
-            .hoja-dia-table td, .hoja-dia-table th { padding-left: 6px !important; padding-right: 6px !important; font-size: 0.82rem; }
             #lcSaldosGrid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
             #lcSaldosGrid > div { min-width: 0 !important; }
         }
