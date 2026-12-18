@@ -18553,10 +18553,11 @@
     @media (min-width: 769px) {
         html body .admin-sidebar {
             background:
-                radial-gradient(120% 38% at 0% 0%, rgba(254, 107, 0, .22), transparent 60%),
-                radial-gradient(90% 32% at 100% 55%, rgba(254, 107, 0, .10), transparent 65%),
-                radial-gradient(110% 40% at 20% 100%, rgba(27, 18, 11, .95), transparent 70%),
-                linear-gradient(180deg, rgba(27, 18, 11, .55), rgba(10, 12, 22, .70));
+                linear-gradient(115deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 28%),
+                radial-gradient(120% 40% at 0% 0%, rgba(254, 107, 0, .32), transparent 62%),
+                radial-gradient(100% 34% at 100% 52%, rgba(254, 107, 0, .16), transparent 66%),
+                radial-gradient(110% 40% at 15% 100%, rgba(254, 107, 0, .10), transparent 70%),
+                linear-gradient(180deg, rgba(27, 18, 11, .60), rgba(12, 12, 20, .72));
             -webkit-backdrop-filter: blur(24px) saturate(165%);
             backdrop-filter: blur(24px) saturate(165%);
             border-right: 1px solid rgba(255, 255, 255, .09);
@@ -18578,19 +18579,31 @@
 
     /* ── Celular: barra superior y cajón del menú también de vidrio ── */
     @media (max-width: 768px) {
+        /* El vidrio de la barra superior va en una capa aparte (::before): si la barra misma tuviera el desenfoque,
+           el cajón (que vive dentro de ella) no podría desenfocar la página que tiene detrás */
         html body .admin-sidebar {
-            background: rgba(20, 14, 10, .72);
+            background: transparent;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            border-bottom: 1px solid rgba(255, 255, 255, .10);
+        }
+        html body .admin-sidebar::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background: rgba(20, 14, 10, .74);
             -webkit-backdrop-filter: blur(22px) saturate(170%);
             backdrop-filter: blur(22px) saturate(170%);
-            border-bottom: 1px solid rgba(255, 255, 255, .10);
         }
         html body #adminNavToggleBtn { background: transparent !important; }
         html body #adminNavToggleBtn[aria-expanded="true"] { background: rgba(254, 107, 0, .18) !important; }
         html body .admin-sidebar .admin-accordion {
             background:
-                radial-gradient(130% 30% at 0% 0%, rgba(254, 107, 0, .24), transparent 60%),
+                radial-gradient(130% 30% at 0% 0%, rgba(254, 107, 0, .26), transparent 60%),
                 radial-gradient(120% 35% at 100% 100%, rgba(254, 107, 0, .12), transparent 65%),
-                linear-gradient(180deg, rgba(27, 18, 11, .62), rgba(10, 12, 22, .74));
+                linear-gradient(180deg, rgba(27, 18, 11, .72), rgba(12, 12, 20, .82));
             -webkit-backdrop-filter: blur(28px) saturate(175%);
             backdrop-filter: blur(28px) saturate(175%);
             border-right: 1px solid rgba(255, 255, 255, .12);
