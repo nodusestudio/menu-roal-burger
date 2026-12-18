@@ -13935,6 +13935,27 @@
         #gastoHojaPreview .hoja-grid > * { min-height: 38px; }
         /* Mismo formato en todo Caja y Finanzas: encabezados naranja como Roal Caja, movimientos plegables. */
         .caja-ledger-table thead th { background: rgba(255,122,26,0.9); color: #fff !important; border-bottom-color: rgba(255,122,26,0.9); }
+        /* Fila «Sale» y gastos que se tocan para ver el detalle (Finanzas) */
+        .hg-click { cursor: pointer; }
+        .hoja-grid > .hg-click:hover, tr.hg-click:hover td, td.hg-click:hover { background: rgba(252,165,165,0.09); }
+        .gd-caja { background:#14172a; border:1.5px solid rgba(255,255,255,0.1); border-radius:20px; width:100%; max-width:560px; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 24px 80px rgba(0,0,0,0.7); overflow:hidden; }
+        .gd-cab { padding:18px 20px 14px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-shrink:0; }
+        .gd-lista { overflow-y:auto; flex:1; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+        .gd-item { background:rgba(252,165,165,0.05); border:1px solid rgba(252,165,165,0.14); border-radius:12px; padding:12px; }
+        .gd-fila { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+        .gd-titulo { font-weight:700; color:#fff; font-size:0.92rem; }
+        .gd-extra { color:rgba(255,255,255,0.7); font-size:0.82rem; margin-top:2px; }
+        .gd-meta { color:var(--admin-muted); font-size:0.74rem; margin-top:4px; text-transform:capitalize; }
+        .gd-monto { color:#fca5a5; font-weight:800; font-size:1.05rem; white-space:nowrap; }
+        .gd-acciones { display:flex; gap:8px; margin-top:10px; align-items:center; }
+        .gd-acciones .gd-cuenta { flex:1; min-width:0; }
+        .gd-acciones .informes-action-btn { white-space:nowrap; }
+        .gd-pie { padding:14px 20px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; font-weight:800; color:rgba(255,255,255,0.85); flex-shrink:0; background:rgba(252,165,165,0.05); }
+        @media (max-width: 700px) {
+            .gd-acciones { flex-wrap:wrap; }
+            .gd-acciones .gd-cuenta { flex:1 1 100%; }
+            .gd-acciones .informes-action-btn { flex:1; }
+        }
         .hg-estado { padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: var(--admin-muted); }
         .hg-estado.ok { font-weight: 700; background: rgba(110,231,183,0.08); border-color: rgba(110,231,183,0.25); color: #6ee7b7; }
         .hg-estado.bad { font-weight: 700; background: rgba(252,165,165,0.08); border-color: rgba(252,165,165,0.25); color: #fca5a5; }

@@ -37947,7 +37947,7 @@ function hojaDelDia({ dia, hasta, cierres = [], externos = [], normalizar = (k) 
             if (!id || !Number(v)) return;
             sale[id] = (sale[id] || 0) + Number(v || 0);
         });
-        (c.gastosDetalle || []).forEach((g) => gastos.push({ ...g, origen: 'caja', _dia: c._dia }));
+        (c.gastosDetalle || []).forEach((g, i) => gastos.push({ ...g, origen: 'caja', _dia: c._dia, _cierreId: c.id, _idx: i }));
     });
     externos.filter((g) => enRango(g._dia)).forEach((g) => {
         const id = normalizar(g.paymentMethod);
@@ -37964,7 +37964,7 @@ function hojaDelDia({ dia, hasta, cierres = [], externos = [], normalizar = (k) 
 // Hoja del día, compartida por Caja de hoy y Finanzas → Por día. Mismo formato que Roal Caja: una fila para lo que
 // ENTRA y otra para lo que SALE, con columnas Ventas · Efectivo · Bancolombia · Nequi · Total. En el celular la hoja
 // se voltea (como Roal Caja): las columnas pasan a ser filas para que quepa sin deslizar.
-function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0 }) {
+function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false }) {
     const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
     Object.keys({ ...entra, ...sale }).forEach((k) => {
         if (!cuentas.includes(k) && (Math.round(entra[k] || 0) || Math.round(sale[k] || 0))) cuentas.push(k);
@@ -37975,7 +37975,9 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0 }) {
     const tE = cuentas.reduce((t, k) => t + (entra[k] || 0), 0);
     const tS = cuentas.reduce((t, k) => t + (sale[k] || 0), 0);
     const n = cuentas.length + 2; // Ventas + cuentas + Total
-    const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
+    // Con gastosClick, la fila «Sale» abre el detalle de cada gasto (Finanzas → Por día).
+    const ck = gastosClick ? ' hg-click' : '';
+    const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};"${cls.includes('hg-click') ? ' data-hoja-gastos title="Ver cada gasto"' : ''}>${html}</div>`;
     const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
     return `<div class="hoja-grid" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
         ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
@@ -37983,10 +37985,10 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0 }) {
         ${celda(2, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v')}
         ${cuentas.map((k, i) => celda(2, i + 3, plata(entra[k] || 0, 'caja-cell-entrada'), 'hg-v')).join('')}
         ${celda(2, n + 1, plata(tE, 'caja-cell-entrada'), 'hg-v hg-tot')}
-        ${celda(3, 1, 'Sale', 'hg-lab hg-sale')}
+        ${celda(3, 1, gastosClick ? 'Sale ›' : 'Sale', `hg-lab hg-sale${ck}`)}
         ${celda(3, 2, nada, 'hg-v hg-na')}
-        ${cuentas.map((k, i) => celda(3, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), 'hg-v')).join('')}
-        ${celda(3, n + 1, plata(-tS, 'caja-cell-salida'), 'hg-v hg-tot')}
+        ${cuentas.map((k, i) => celda(3, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), `hg-v${ck}`)).join('')}
+        ${celda(3, n + 1, plata(-tS, 'caja-cell-salida'), `hg-v hg-tot${ck}`)}
     </div>
     <div style="margin-top:8px;font-size:0.85rem;color:var(--admin-muted);">Quedó: <strong style="color:${tE - tS >= 0 ? '#ff9540' : '#fca5a5'};font-size:1rem;">${tE - tS < 0 ? '−' : ''}${formatMoney(Math.abs(tE - tS))}</strong></div>`;
 }
@@ -38041,7 +38043,7 @@ function _lcHojaMoverDia(dia, pasos) {
     return d.toISOString().slice(0, 10);
 }
 
-let _lcHojaHasta = null, _lcHojaDrp = false, _lcHojaMov = false;
+let _lcHojaHasta = null, _lcHojaDrp = false, _lcHojaMov = false, _lcHojaUltima = null;
 function _renderLcHoja() {
     const wrap = document.getElementById('lcHojaWrap');
     if (!wrap) return;
@@ -38051,6 +38053,7 @@ function _renderLcHoja() {
     if (!_lcHojaDia) _lcHojaDia = cierres.map((c) => c._dia).sort().pop() || _diaBogota();
     if (!_lcHojaHasta || _lcHojaHasta < _lcHojaDia) _lcHojaHasta = _lcHojaDia;
     const h = hojaDelDia({ dia: _lcHojaDia, hasta: _lcHojaHasta, cierres, externos, normalizar: _normalizePaymentMethodId });
+    _lcHojaUltima = h;
     const unDia = h.dia === h.hasta;
     const nada = '<span style="color:var(--admin-muted);">—</span>';
     const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
@@ -38085,7 +38088,7 @@ function _renderLcHoja() {
                 .map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ') || 'Gasto sin descripción';
             const m = findPaymentMethodOrOtro(_normalizePaymentMethodId(g.paymentMethod));
             const de = g.origen === 'caja' ? 'del cajón' : `desde ${m ? escapeHtml(m.label) : 'una cuenta'}`;
-            return { dia: g._dia || h.dia, html: `<tr><td class="col-left">${desc}<span style="font-size:0.72rem;color:#fca5a5;display:block;">Gasto ${de}${unDia ? '' : ` · ${corta(g._dia || h.dia)}`}</span></td>
+            return { dia: g._dia || h.dia, html: `<tr class="hg-click" data-hoja-gastos title="Ver, cambiar la cuenta o borrar"><td class="col-left">${desc}<span style="font-size:0.72rem;color:#fca5a5;display:block;">Gasto ${de}${unDia ? '' : ` · ${corta(g._dia || h.dia)}`} · <span style="color:#ff9540;">editar ›</span></span></td>
                 <td>${plata(-Number(g.monto || 0), 'caja-cell-salida')}</td></tr>` };
         }),
     ].sort((x, y) => x.dia.localeCompare(y.dia));
@@ -38106,7 +38109,7 @@ function _renderLcHoja() {
             <button type="button" class="informes-action-btn" data-lc-hoja-mover="1" aria-label="Siguiente">▶</button>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}${unDia ? '' : ` · ${h.cierres.length} cierre${h.cierres.length === 1 ? '' : 's'}`}</span>
         </div>
-        ${_hojaTablaHtml(h)}
+        ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0 })}
         <div style="margin:12px 0;">${estado}</div>
         <button type="button" class="hg-plegar" data-lc-hoja-mov aria-expanded="${_lcHojaMov}">${_lcHojaMov ? '▼' : '▶'} Movimientos (${filas.length})</button>
         <div class="caja-ledger-wrap" style="${_lcHojaMov ? '' : 'display:none;'}margin-top:8px;">
@@ -38150,6 +38153,11 @@ document.getElementById('lcHojaWrap')?.addEventListener('click', (e) => {
     }
     if (e.target.closest('[data-lc-hoja-mov]')) { _lcHojaMov = !_lcHojaMov; _renderLcHoja(); return; }
     if (e.target.closest('[data-lc-hoja-gasto]')) { openGastoModal(); return; }
+    if (e.target.closest('[data-hoja-gastos]') && _lcHojaUltima) {
+        const h = _lcHojaUltima;
+        _openGastosDetalleModal(h.dia, h.hasta);
+        return;
+    }
     if (e.target.closest('[data-lc-hoja-ventas]')) {
         e.preventDefault();
         document.querySelector('[data-section-tab="tickets"][data-section-scope="informes"]')?.click();
@@ -38158,6 +38166,210 @@ document.getElementById('lcHojaWrap')?.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
     if (!_lcHojaDrp || !e.target.isConnected) return; // un clic que repintó la hoja no la cierra
     if (!e.target.closest('#lcHojaWrap .cierre-drp')) { _lcHojaDrp = false; _renderLcHoja(); }
+});
+
+// ── DETALLE DE LOS GASTOS (Finanzas → Por día y Balance, 18 dic 2026) ───────────────────────────────────────────
+// Al tocar la fila «Sale» de la hoja (o un gasto del Balance) se abre una ventana con cada gasto del periodo:
+// categoría, proveedor, detalle, día, cuenta y monto. Cada uno se puede pasar a otra cuenta o borrar.
+//  · Gasto desde una cuenta o con efectivo guardado (tipo «externo»): es su propio documento en gastos_caja.
+//  · Gasto del cajón de un día ya cerrado: quedó copiado en el cierre (gastosDetalle, gastosMethod, methodTotals,
+//    totales y conteo del efectivo). Se corrige el cierre con esos mismos números y, si existe, su documento original.
+let _gdRango = null; // { desde, hasta } de la ventana abierta
+
+function _gastosDelRango(desde, hasta) {
+    const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const h = hojaDelDia({ dia: desde, hasta, cierres, externos, normalizar: _normalizePaymentMethodId });
+    return h.gastos.slice().sort((a, b) => (a._dia || '').localeCompare(b._dia || '') || (_tsMs(a.registradoAt) - _tsMs(b.registradoAt)));
+}
+
+// SYNC:gasto-cierre-editar:inicio
+// Lo que cambia en un cierre ya guardado cuando uno de sus gastos del cajón se borra o pasa a otra cuenta.
+// `accion` = 'borrar' | 'cuenta'. Devuelve solo los campos que cambian (para .update()).
+function cierreConGastoCambiado(cierre, idx, accion, nuevaCuenta) {
+    const det = (cierre.gastosDetalle || []).map((g) => ({ ...g }));
+    const g = det[idx];
+    if (!g) throw new Error('El gasto ya no está en ese cierre.');
+    const m = Math.round(Number(g.monto) || 0);
+    const viejo = g.paymentMethod || '';
+    const gm = { ...(cierre.gastosMethod || {}) };
+    const mt = { ...(cierre.methodTotals || {}) };
+    const sumar = (o, k, v) => { o[k] = Math.round(Number(o[k] || 0) + v); };
+    sumar(gm, viejo, -m);
+    if (!gm[viejo]) delete gm[viejo];
+    sumar(mt, viejo, m);
+    const upd = {};
+    if (accion === 'borrar') {
+        det.splice(idx, 1);
+        const gT = Math.round(Number(cierre.gastosTotal || 0));
+        const ing = Math.round(Number(cierre.ingresosTotal ?? 0));
+        upd.gastosTotal = gT - m;
+        upd.grandTotal = Math.round(Number(cierre.grandTotal ?? (ing - gT))) + m;
+    } else {
+        if (!nuevaCuenta || nuevaCuenta === viejo) throw new Error('Elige otra cuenta.');
+        sumar(gm, nuevaCuenta, m);
+        sumar(mt, nuevaCuenta, -m);
+        det[idx] = { ...g, paymentMethod: nuevaCuenta };
+    }
+    upd.gastosDetalle = det;
+    upd.gastosMethod = gm;
+    upd.methodTotals = mt;
+    // Si el efectivo se contó al cerrar, lo esperado cambia con el gasto (el conteo no).
+    if (cierre.efectivoContado !== undefined && cierre.efectivoContado !== null) {
+        const ed = efectivoEsperado(cierre.fondoInicial, mt, 'efectivo');
+        upd.efectivoEsperado = ed.esperado;
+        upd.diferenciaEfectivo = conteoDiferencia(ed.esperado, Math.round(Number(cierre.efectivoContado) || 0));
+        if (cierre.ventasEfectivoEsperado !== undefined) upd.ventasEfectivoEsperado = ed.efectivoNeto;
+    }
+    return upd;
+}
+// SYNC:gasto-cierre-editar:fin
+
+async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
+    if (g.origen === 'caja') {
+        const ref = firebaseDb.collection(CIERRES_CAJA_COLLECTION).doc(g._cierreId);
+        const snap = await ref.get({ source: 'server' });
+        if (!snap.exists) throw new Error('No se encontró el cierre de ese día.');
+        const c = snap.data();
+        const actual = (c.gastosDetalle || [])[g._idx];
+        // Defensa: si el cierre cambió desde que se abrió la ventana, no se toca a ciegas.
+        if (!actual || Math.round(Number(actual.monto) || 0) !== Math.round(Number(g.monto) || 0) || (actual.paymentMethod || '') !== (g.paymentMethod || '')) {
+            throw new Error('Ese cierre cambió. Cierra la ventana y vuelve a abrirla.');
+        }
+        await ref.update({ ...cierreConGastoCambiado(c, g._idx, accion, nuevaCuenta), gastosEditadoAt: Date.now() });
+        // El documento original del gasto (si sigue guardado) se corrige igual, para que la lista de gastos coincida.
+        try {
+            if (c.aperturaAt) {
+                const q = await firebaseDb.collection(GASTOS_CAJA_COLLECTION).where('cajaAperturaAt', '==', c.aperturaAt).get({ source: 'server' });
+                const par = q.docs.find((d) => {
+                    const x = d.data();
+                    return x.tipo === 'caja' && Math.round(Number(x.monto) || 0) === Math.round(Number(g.monto) || 0)
+                        && (x.paymentMethod || '') === (g.paymentMethod || '') && (x.categoria || '') === (g.categoria || '');
+                });
+                if (par) {
+                    if (accion === 'borrar') await par.ref.delete();
+                    else await par.ref.update({ paymentMethod: nuevaCuenta });
+                }
+            }
+        } catch (_) { /* el cierre ya quedó corregido, que es lo que cuenta en Finanzas */ }
+    } else {
+        const ref = firebaseDb.collection(GASTOS_CAJA_COLLECTION).doc(g.id);
+        if (accion === 'borrar') await ref.delete();
+        else await ref.update({ paymentMethod: nuevaCuenta });
+    }
+    await loadCierresCaja();
+    try { await loadGastosCaja(); } catch (_) { /* no bloquea */ }
+    _renderLcTable();
+    try { renderCajaDiaria(); renderGastosInformes(); } catch (_) { /* pantallas que quizá no están abiertas */ }
+}
+
+function _gastoDetalleItemHtml(g, i) {
+    const cat = getCategoriasGastos().find((x) => x.id === g.categoria);
+    const titulo = [cat ? `${cat.icon} ${cat.nombre}` : '🧾 Gasto', g.subcategoria || ''].map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ');
+    const extra = [g.proveedor || '', g.descripcion || ''].map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ');
+    const dia = g._dia ? new Date(`${g._dia}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+    const ms = _tsMs(g.registradoAt);
+    const hora = g.origen !== 'caja' && ms ? ' · ' + new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '';
+    const de = g.origen === 'caja' ? 'Del cajón (ya está en el cierre)' : 'Desde una cuenta';
+    const actual = _normalizePaymentMethodId(g.paymentMethod);
+    const cuentas = getPaymentMethods().filter((m) => m.id !== 'split');
+    if (actual && !cuentas.some((m) => m.id === actual)) { const o = findPaymentMethodOrOtro(actual); if (o) cuentas.push(o); }
+    const opciones = cuentas.map((m) => `<option value="${escapeHtml(m.id)}"${m.id === actual ? ' selected' : ''}>${m.icon ? m.icon + ' ' : ''}${escapeHtml(m.label)}</option>`).join('');
+    return `<div class="gd-item" data-gd-i="${i}">
+        <div class="gd-fila">
+            <div style="min-width:0;">
+                <div class="gd-titulo">${titulo}</div>
+                ${extra ? `<div class="gd-extra">${extra}</div>` : ''}
+                <div class="gd-meta">${escapeHtml(dia)}${hora} · ${de}</div>
+            </div>
+            <div class="gd-monto">−${formatMoney(Number(g.monto || 0))}</div>
+        </div>
+        <div class="gd-acciones">
+            <select class="vd-input gd-cuenta" data-gd-cuenta="${i}" data-gd-actual="${escapeHtml(actual)}" aria-label="Cuenta de la que salió">${opciones}</select>
+            <button type="button" class="informes-action-btn informes-action-btn--primary" data-gd-guardar="${i}" disabled>Guardar</button>
+            <button type="button" class="informes-action-btn informes-action-btn--danger" data-gd-borrar="${i}" aria-label="Borrar gasto">🗑️ Borrar</button>
+        </div>
+    </div>`;
+}
+
+function _openGastosDetalleModal(desde, hasta) {
+    _gdRango = { desde, hasta: hasta || desde };
+    document.getElementById('gastosDetalleModal')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'gastosDetalleModal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:15000;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    document.body.appendChild(overlay);
+    _bindOverlayClose(overlay, () => overlay.remove());
+    _pintarGastosDetalle();
+}
+
+function _pintarGastosDetalle() {
+    const overlay = document.getElementById('gastosDetalleModal');
+    if (!overlay || !_gdRango) return;
+    const { desde, hasta } = _gdRango;
+    const gastos = _gastosDelRango(desde, hasta);
+    overlay._gastos = gastos;
+    const corta = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: desde === hasta ? 'long' : undefined, day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const rango = desde === hasta ? corta(desde) : `${corta(desde)} – ${corta(hasta)}`;
+    const total = gastos.reduce((t, g) => t + Number(g.monto || 0), 0);
+    overlay.innerHTML = `
+    <div class="gd-caja">
+        <div class="gd-cab">
+            <div>
+                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Gastos</div>
+                <div style="font-size:1rem;font-weight:700;color:#fff;text-transform:capitalize;">${escapeHtml(rango)}</div>
+                <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">${gastos.length} gasto${gastos.length === 1 ? '' : 's'} · cambia la cuenta o bórralo si te equivocaste</div>
+            </div>
+            <button type="button" data-gd-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
+        </div>
+        <div class="gd-lista">${gastos.length ? gastos.map(_gastoDetalleItemHtml).join('') : '<div class="empty-state">No hay gastos en estas fechas.</div>'}</div>
+        <div class="gd-pie">
+            <span>Total gastos</span>
+            <span style="color:#fca5a5;">−${formatMoney(total)}</span>
+        </div>
+    </div>`;
+}
+
+document.addEventListener('change', (e) => {
+    const sel = e.target.closest('#gastosDetalleModal [data-gd-cuenta]');
+    if (!sel) return;
+    const btn = document.querySelector(`#gastosDetalleModal [data-gd-guardar="${sel.dataset.gdCuenta}"]`);
+    if (btn) btn.disabled = sel.value === sel.dataset.gdActual;
+});
+document.addEventListener('click', async (e) => {
+    const overlay = e.target.closest('#gastosDetalleModal');
+    if (!overlay) {
+        const dia = e.target.closest('[data-lc-gastos-dia]');
+        if (dia) { e.stopPropagation(); _openGastosDetalleModal(dia.dataset.lcGastosDia, dia.dataset.lcGastosDia); }
+        return;
+    }
+    if (e.target.closest('[data-gd-cerrar]')) { overlay.remove(); return; }
+    const bGuardar = e.target.closest('[data-gd-guardar]');
+    const bBorrar = e.target.closest('[data-gd-borrar]');
+    if (!bGuardar && !bBorrar) return;
+    const i = Number((bGuardar || bBorrar).dataset.gdGuardar ?? (bGuardar || bBorrar).dataset.gdBorrar);
+    const g = (overlay._gastos || [])[i];
+    if (!g) return;
+    const monto = formatMoney(Number(g.monto || 0));
+    let accion, nueva = null;
+    if (bBorrar) {
+        accion = 'borrar';
+        if (!(await showConfirmModal({ icon: '🗑️', title: `¿Borrar este gasto de ${monto}?`, message: g.origen === 'caja' ? 'Se quita también del cierre de ese día. No se puede deshacer.' : 'No se puede deshacer.', confirmText: 'Borrar' }))) return;
+    } else {
+        accion = 'cuenta';
+        nueva = overlay.querySelector(`[data-gd-cuenta="${i}"]`)?.value;
+        const m = findPaymentMethodOrOtro(nueva);
+        if (!nueva) return;
+        if (!(await showConfirmModal({ icon: '🔄', title: `¿Pasar este gasto de ${monto} a ${m ? m.label : nueva}?`, message: 'El saldo de las dos cuentas se corrige.', confirmText: 'Cambiar cuenta', danger: false }))) return;
+    }
+    overlay.querySelectorAll('button, select').forEach((b) => { b.disabled = true; });
+    try {
+        await _gastoDetalleAplicar(g, accion, nueva);
+        showNotice(accion === 'borrar' ? 'Gasto borrado.' : 'Cuenta del gasto cambiada.', 'ok');
+    } catch (err) {
+        showNotice(`No se pudo guardar: ${err.message || 'error'}`, 'error');
+    }
+    _pintarGastosDetalle();
 });
 
 function _renderLcTable() {
@@ -38295,7 +38507,7 @@ function _renderLcTable() {
                 ${fecha}
             </td>
             <td class="caja-cell-entrada">${dg.ingT > 0 ? formatMoney(dg.ingT) : '<span style="color:var(--admin-muted);">—</span>'}</td>
-            <td>${dg.gasT > 0 ? `<span class="caja-cell-salida">−${formatMoney(dg.gasT)}</span>` : '<span style="color:var(--admin-muted);">—</span>'}</td>
+            <td${dg.gasT > 0 ? ` class="hg-click" data-lc-gastos-dia="${dk}" title="Ver cada gasto"` : ''}>${dg.gasT > 0 ? `<span class="caja-cell-salida">−${formatMoney(dg.gasT)} ›</span>` : '<span style="color:var(--admin-muted);">—</span>'}</td>
             <td style="color:${netC};font-weight:800;">${dg.netT < 0 ? '−' : ''}${formatMoney(Math.abs(dg.netT))}</td>
             <td style="color:${(acum[dk] || 0) >= 0 ? 'rgba(255,255,255,0.85)' : '#fca5a5'};font-weight:700;">${(acum[dk] || 0) < 0 ? '−' : ''}${formatMoney(Math.abs(acum[dk] || 0))}</td>
             <td style="text-align:center;">
@@ -38317,7 +38529,7 @@ function _renderLcTable() {
                         <span style="font-size:0.68rem;color:var(--admin-muted);display:block;">Cierre de caja · ${hora}</span>
                     </td>
                     <td style="color:#6ee7b7;">${ing > 0 ? formatMoney(ing) : '—'}</td>
-                    <td style="color:#fca5a5;">${egr > 0 ? '−'+formatMoney(egr) : '—'}</td>
+                    <td style="color:#fca5a5;"${egr > 0 ? ` class="hg-click" data-lc-gastos-dia="${dk}" title="Ver cada gasto"` : ''}>${egr > 0 ? '−'+formatMoney(egr)+' ›' : '—'}</td>
                     <td style="color:${nc};font-weight:700;">${net < 0 ? '−' : ''}${formatMoney(Math.abs(net))}</td>
                     <td></td>
                     <td></td>
@@ -38334,9 +38546,9 @@ function _renderLcTable() {
                     g.descripcion  || '',
                 ].map((s) => s.trim()).filter(Boolean);
                 const desc = parts.length ? parts.map(escapeHtml).join(' · ') : 'Sin descripción';
-                return `<tr class="lc-det-row" data-gid="${gid}" style="display:none;background:rgba(252,165,165,0.04);font-size:0.82rem;">
+                return `<tr class="lc-det-row hg-click" data-gid="${gid}" data-lc-gastos-dia="${dk}" title="Ver, cambiar la cuenta o borrar" style="display:none;background:rgba(252,165,165,0.04);font-size:0.82rem;">
                     <td class="col-left" style="padding-left:24px;color:rgba(255,255,255,0.55);">
-                        <span style="font-size:0.68rem;color:#fca5a5;display:block;">Gasto desde cuenta · ${hora}</span>
+                        <span style="font-size:0.68rem;color:#fca5a5;display:block;">Gasto desde cuenta · ${hora} · <span style="color:#ff9540;">editar ›</span></span>
                         ${desc}
                     </td>
                     <td style="color:var(--admin-muted);">—</td>

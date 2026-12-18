@@ -125,3 +125,36 @@ test('Por día (Finanzas): entró y salió por cuenta salen del cierre y de los 
     assert.equal(vacio.totalEntra, 0);
     assert.equal(vacio.cierres.length, 0);
 });
+
+test('Finanzas: borrar o cambiar la cuenta de un gasto del cajón corrige el cierre con los mismos números', () => {
+    const a = js.indexOf('// SYNC:gasto-cierre-editar:inicio');
+    const b = js.indexOf('// SYNC:gasto-cierre-editar:fin');
+    const ea = js.indexOf('function efectivoEsperado(');
+    const cd = js.indexOf('function conteoDiferencia(');
+    assert.ok(a > 0 && b > a && ea > 0 && cd > 0);
+    const fuente = [js.slice(ea, js.indexOf('\n}\n', ea) + 2), js.slice(cd, js.indexOf('\n', cd)), js.slice(a, b)].join('\n');
+    const { cierreConGastoCambiado } = new Function(`${fuente}\n return { cierreConGastoCambiado };`)();
+    const cierre = {
+        ingresosTotal: 900000, gastosTotal: 100000, grandTotal: 800000, fondoInicial: 50000,
+        gastosMethod: { efectivo: 100000 },
+        methodTotals: { efectivo: 300000, bancolombia: 500000 },
+        gastosDetalle: [{ descripcion: 'Hielo', monto: 60000, paymentMethod: 'efectivo' }, { descripcion: 'Pan', monto: 40000, paymentMethod: 'efectivo' }],
+        efectivoContado: 350000, efectivoEsperado: 350000, diferenciaEfectivo: 0,
+    };
+    const borrado = cierreConGastoCambiado(cierre, 0, 'borrar');
+    assert.equal(borrado.gastosTotal, 40000);
+    assert.equal(borrado.grandTotal, 860000);
+    assert.deepEqual(borrado.gastosMethod, { efectivo: 40000 });
+    assert.deepEqual(borrado.methodTotals, { efectivo: 360000, bancolombia: 500000 });
+    assert.equal(borrado.gastosDetalle.length, 1);
+    assert.equal(borrado.efectivoEsperado, 410000);
+    assert.equal(borrado.diferenciaEfectivo, -60000);
+
+    const movido = cierreConGastoCambiado(cierre, 1, 'cuenta', 'bancolombia');
+    assert.equal(movido.gastosTotal, undefined, 'el total no cambia');
+    assert.deepEqual(movido.gastosMethod, { efectivo: 60000, bancolombia: 40000 });
+    assert.deepEqual(movido.methodTotals, { efectivo: 340000, bancolombia: 460000 });
+    assert.equal(movido.gastosDetalle[1].paymentMethod, 'bancolombia');
+    assert.equal(cierre.gastosDetalle[1].paymentMethod, 'efectivo', 'no toca el original');
+    assert.throws(() => cierreConGastoCambiado(cierre, 5, 'borrar'));
+});
