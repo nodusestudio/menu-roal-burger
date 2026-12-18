@@ -18463,5 +18463,157 @@
         pedir();
     })();
     </script>
+    <!-- ══ MENÚ LATERAL CON EFECTO VIDRIO (18 dic 2026, pedido de Johan) ══
+         Solo cambia el aspecto y las transiciones de la barra lateral: mismas secciones, mismos botones, mismo JS.
+         Colores oficiales: naranja #FE6B00, marrón #1B120B, crema #F3ECE0 (docs/colores-oficiales.md).
+         Excepción a «una sola animación .15 s»: en este menú las transiciones son más suaves (pedido de Johan). -->
+    <style id="sidebarVidrio">
+    :root { --vd-ease: cubic-bezier(.22, 1, .36, 1); --vd-rebote: cubic-bezier(.34, 1.45, .64, 1); }
+
+    /* ── Botones del menú (escritorio y celular) ── */
+    html body #adminAccordionNav .admin-accordion-trigger {
+        position: relative;
+        background: rgba(255, 255, 255, .035) !important;
+        border: 1px solid rgba(255, 255, 255, .07) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+        color: rgba(243, 236, 224, .86);
+        transition-property: background, border-color, color, box-shadow, transform !important;
+        transition-duration: .32s !important;
+        transition-timing-function: var(--vd-ease) !important;
+    }
+    html body #adminAccordionNav .admin-accordion-trigger .nav-icon {
+        display: inline-block;
+        transition: transform .38s var(--vd-rebote);
+    }
+    @media (hover: hover) {
+        html body #adminAccordionNav .admin-accordion-trigger:hover {
+            background: rgba(255, 255, 255, .085) !important;
+            border-color: rgba(255, 255, 255, .16) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 6px 18px rgba(0, 0, 0, .22) !important;
+            color: #fff;
+            transform: translateX(3px);
+        }
+        html body #adminAccordionNav .admin-accordion-trigger:hover .nav-icon { transform: scale(1.18) rotate(-6deg); }
+    }
+    html body #adminAccordionNav .admin-accordion-trigger:active { transform: scale(.98); }
+
+    /* Activo: vidrio naranja con brillo y una barrita de luz a la izquierda que entra con rebote */
+    html body #adminAccordionNav .admin-accordion-trigger.active:not(.nav2-sub) {
+        background: linear-gradient(135deg, rgba(254, 107, 0, .34), rgba(254, 107, 0, .10)) !important;
+        border-color: rgba(254, 107, 0, .55) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 8px 22px rgba(254, 107, 0, .20) !important;
+        color: #fff;
+    }
+    html body #adminAccordionNav .admin-accordion-trigger::before {
+        content: '';
+        position: absolute;
+        left: -1px;
+        top: 22%;
+        bottom: 22%;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: #FE6B00;
+        box-shadow: 0 0 10px 1px rgba(254, 107, 0, .85);
+        transform: scaleY(0);
+        opacity: 0;
+        transition: transform .42s var(--vd-rebote), opacity .25s ease;
+        pointer-events: none;
+    }
+    html body #adminAccordionNav .admin-accordion-trigger.active::before { transform: scaleY(1); opacity: 1; }
+
+    /* Subopciones: filas limpias; la activa con vidrio naranja suave */
+    html body #adminAccordionNav .nav2-sub {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        color: rgba(243, 236, 224, .72);
+    }
+    html body #adminAccordionNav .nav2-sub.active {
+        background: linear-gradient(90deg, rgba(254, 107, 0, .22), rgba(254, 107, 0, .05)) !important;
+        border-color: rgba(254, 107, 0, .28) !important;
+        color: #fff;
+    }
+    html body #adminAccordionNav .nav2-lista { border-left-color: rgba(254, 107, 0, .22); }
+    html body #adminAccordionNav .nav2-flecha { transition: transform .38s var(--vd-rebote) !important; }
+
+    /* Al abrir un grupo, sus opciones entran una tras otra */
+    @keyframes vdEntra {
+        0%   { opacity: 0; transform: translateX(-10px); }
+        70%  { opacity: 1; transform: translateX(2px); }
+        100% { opacity: 1; transform: translateX(0); }
+    }
+    html body #adminAccordionNav .nav2-lista:not([hidden]) > .nav2-sub { animation: vdEntra .42s var(--vd-ease) both; }
+    html body #adminAccordionNav .nav2-lista > .nav2-sub:nth-child(2) { animation-delay: .04s; }
+    html body #adminAccordionNav .nav2-lista > .nav2-sub:nth-child(3) { animation-delay: .08s; }
+    html body #adminAccordionNav .nav2-lista > .nav2-sub:nth-child(4) { animation-delay: .12s; }
+    html body #adminAccordionNav .nav2-lista > .nav2-sub:nth-child(5) { animation-delay: .16s; }
+    html body #adminAccordionNav .nav2-lista > .nav2-sub:nth-child(n+6) { animation-delay: .20s; }
+
+    /* ── Escritorio: la barra lateral es un panel de vidrio esmerilado con luz naranja y marrón detrás ── */
+    @media (min-width: 769px) {
+        html body .admin-sidebar {
+            background:
+                radial-gradient(120% 38% at 0% 0%, rgba(254, 107, 0, .22), transparent 60%),
+                radial-gradient(90% 32% at 100% 55%, rgba(254, 107, 0, .10), transparent 65%),
+                radial-gradient(110% 40% at 20% 100%, rgba(27, 18, 11, .95), transparent 70%),
+                linear-gradient(180deg, rgba(27, 18, 11, .55), rgba(10, 12, 22, .70));
+            -webkit-backdrop-filter: blur(24px) saturate(165%);
+            backdrop-filter: blur(24px) saturate(165%);
+            border-right: 1px solid rgba(255, 255, 255, .09);
+            box-shadow: inset -1px 0 0 rgba(255, 255, 255, .04), inset 0 1px 0 rgba(255, 255, 255, .06), 10px 0 34px rgba(0, 0, 0, .35);
+        }
+        html body .admin-sidebar .admin-header {
+            background: linear-gradient(135deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02));
+            border: 1px solid rgba(255, 255, 255, .12);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 8px 24px rgba(0, 0, 0, .25);
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+        }
+        html body .admin-sidebar #enVivoWidget {
+            background: rgba(255, 255, 255, .05);
+            border-color: rgba(255, 255, 255, .12);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+        }
+    }
+
+    /* ── Celular: barra superior y cajón del menú también de vidrio ── */
+    @media (max-width: 768px) {
+        html body .admin-sidebar {
+            background: rgba(20, 14, 10, .72);
+            -webkit-backdrop-filter: blur(22px) saturate(170%);
+            backdrop-filter: blur(22px) saturate(170%);
+            border-bottom: 1px solid rgba(255, 255, 255, .10);
+        }
+        html body #adminNavToggleBtn { background: transparent !important; }
+        html body #adminNavToggleBtn[aria-expanded="true"] { background: rgba(254, 107, 0, .18) !important; }
+        html body .admin-sidebar .admin-accordion {
+            background:
+                radial-gradient(130% 30% at 0% 0%, rgba(254, 107, 0, .24), transparent 60%),
+                radial-gradient(120% 35% at 100% 100%, rgba(254, 107, 0, .12), transparent 65%),
+                linear-gradient(180deg, rgba(27, 18, 11, .62), rgba(10, 12, 22, .74));
+            -webkit-backdrop-filter: blur(28px) saturate(175%);
+            backdrop-filter: blur(28px) saturate(175%);
+            border-right: 1px solid rgba(255, 255, 255, .12);
+            transition: transform .46s var(--vd-ease), visibility .46s, box-shadow .46s;
+        }
+        html body .admin-sidebar.nav-open .admin-accordion { box-shadow: 10px 0 40px rgba(0, 0, 0, .55), inset -1px 0 0 rgba(255, 255, 255, .06); }
+        /* Al abrir el cajón, los botones entran uno tras otro */
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:not(.is-blinking),
+        html body .admin-sidebar.nav-open #adminAccordionNav > .admin-accordion-trigger,
+        html body .admin-sidebar.nav-open #adminAccordionNav > .admin-nav-extra { animation: vdEntra .45s var(--vd-ease) both; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(1) { animation-delay: .05s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(2) { animation-delay: .08s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(3) { animation-delay: .11s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(4) { animation-delay: .14s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(5) { animation-delay: .17s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(6) { animation-delay: .20s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(7) { animation-delay: .23s; }
+        html body .admin-sidebar.nav-open #nav2Host > .nav2-grupo:nth-of-type(n+8) { animation-delay: .26s; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html body #adminAccordionNav *, html body .admin-sidebar .admin-accordion { animation: none !important; transition-duration: .01s !important; }
+    }
+    </style>
 </body>
 </html>
