@@ -13932,6 +13932,11 @@
         #card-caja-diaria.caja-mov-cerrado > .table-scroll-hint,
         #card-caja-diaria.caja-mov-cerrado > .caja-ledger-wrap { display: none; }
         #lcSaldosGrid { display: block !important; }
+        /* Balance y Por mes: la columna de la fecha solo ocupa lo que necesita, para que todas las columnas quepan. */
+        #lcMovimientosWrap .caja-ledger-table th.col-left,
+        #lcMovimientosWrap .caja-ledger-table td.col-left { width: 1%; white-space: nowrap; }
+        #lcMovimientosWrap .caja-ledger-table tr.lc-det-row td.col-left { white-space: normal; min-width: 180px; }
+        #lcMovimientosWrap .caja-ledger-table td, #lcMovimientosWrap .caja-ledger-table th { padding-left: 8px; padding-right: 8px; }
         /* Hoja del día como Roal Caja: filas Entra / Sale, columnas por cuenta; en el celular se voltea. */
         .hoja-grid { display: grid; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,0.03); }
         .hoja-grid > * { grid-row: var(--r); grid-column: var(--c); display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding: 6px 10px; border-right: 1px solid rgba(255,255,255,0.07); border-bottom: 1px solid rgba(255,255,255,0.07); font-weight: 700; white-space: nowrap; min-width: 0; }
