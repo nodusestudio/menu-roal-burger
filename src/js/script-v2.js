@@ -10515,7 +10515,7 @@ function applyBrandingConfig(configRaw) {
     globalInteractionVolume = config.interactionVolume;
 
     document.body.dataset.theme = config.template;
-    document.title = `${config.restaurantName} - Enlaces`;
+    document.title = 'Roal Burger | Hamburguesas, pepitos y salchipapas en Armenia';
 
     const footer = document.querySelector('.footer p');
     if (footer) {
@@ -10531,7 +10531,7 @@ function applyBrandingConfig(configRaw) {
 function ensureLandingGoogleFont(fontFamily) {
     const family = String(fontFamily || '').toLowerCase();
     const familyParamMap = {
-        roboto: 'Roboto:wght@300;400;500;700',
+        // roboto: no se carga; marca-2027.css la reemplaza por Poppins.
         manrope: 'Manrope:wght@400;500;700;800',
         'plus jakarta sans': 'Plus+Jakarta+Sans:wght@400;600;700',
         'space grotesk': 'Space+Grotesk:wght@400;500;700'
