@@ -14890,16 +14890,9 @@
                                             </div>
                                             <div style="display:flex;gap:8px;align-items:center;">
                                                 <button type="button" class="informes-action-btn" id="refreshCajaDiariaBtn">↺ Actualizar</button>
-                                                <!-- Roal Caja y Hoja de cuadre juntos en un menú, para ahorrar espacio -->
-                                                <details class="act-menu" id="cajaHojasMenu">
-                                                    <summary class="informes-action-btn">📋 Hojas</summary>
-                                                    <div class="act-menu-list">
-                                                    <!-- Mini app Roal Caja (cuadre del cierre), sin PIN: la usa quien cierra caja. Se abre aparte. -->
-                                                        <a id="roalCajaBtn" class="informes-action-btn" href="https://claude.ai/artifact/3fJitBAgP5jDM26cEcYJU2" target="_blank" rel="noopener" title="Abrir la mini app Roal Caja" style="text-decoration:none;">🧾 Roal Caja</a>
-                                                        <!-- Acceso directo a la hoja de cuadre diario de Johan (Google Sheets, se abre aparte). -->
-                                                        <a id="hojaCuadreBtn" class="informes-action-btn" href="https://docs.google.com/spreadsheets/d/19C107JXiSSWfLHNBVpghQJHUscwPc27H43l6Yk3rt9I/edit" target="_blank" rel="noopener" title="Abrir la hoja de cuadre diario" style="text-decoration:none;">📊 Hoja de cuadre</a>
-                                                    </div>
-                                                </details>
+                                                <!-- Mini app Roal Caja (cuadre del cierre), sin PIN: la usa quien cierra caja. Se abre aparte.
+                                                     18 dic 2026, Johan: se quitó el botón «Hoja de cuadre» (es la misma hoja de Google donde guarda Roal Caja). -->
+                                                <a id="roalCajaBtn" class="informes-action-btn" href="https://claude.ai/artifact/3fJitBAgP5jDM26cEcYJU2" target="_blank" rel="noopener" title="Abrir la mini app Roal Caja" style="text-decoration:none;">🧾 Roal Caja</a>
                                                 <button type="button" id="gastosBtn" class="informes-action-btn informes-action-btn--primary">💸 Registrar gasto</button>
                                                 <button type="button" id="cerrarCajaBtn" class="informes-action-btn informes-action-btn--danger-solid">🔒 Cerrar caja</button>
                                             </div>
