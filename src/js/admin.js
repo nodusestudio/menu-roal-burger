@@ -35227,6 +35227,7 @@ function renderCajaDiaria() {
     if (!cajaAperturaAt) {
         if (headEl) headEl.innerHTML = '';
         bodyEl.innerHTML = `<tr><td class="caja-empty" colspan="6" style="padding:2rem;color:rgba(252,165,165,0.7);">La caja está cerrada. Abre la caja para registrar movimientos.</td></tr>`;
+        _pintarCajaHoja(null);
         if (footEl) footEl.innerHTML = '';
         return;
     }
@@ -35268,6 +35269,7 @@ function renderCajaDiaria() {
     if (allPaid.length === 0 && allGastos.length === 0 && allTraslados.length === 0) {
         if (headEl) headEl.innerHTML = '';
         bodyEl.innerHTML = `<tr><td class="caja-empty" colspan="${totalCols}">No hay movimientos registrados en esta jornada.</td></tr>`;
+        _pintarCajaHoja({ entra: {}, sale: {}, ventas: 0, pedidos: 0 });
         if (footEl) footEl.innerHTML = '';
         // Jornada vacía: limpiar los saldos de la jornada anterior (si no, "De lo de hoy" y "Efectivo que debe haber" muestran lo de ayer).
         const _ceros = {};
@@ -35323,6 +35325,12 @@ function renderCajaDiaria() {
     methodKeys.forEach((k) => { sumMethod[k] = 0; });
     let sumOtro = 0;
     let grandTotal = 0;
+    // Hoja del día (mismo formato que Finanzas → Por día): lo que entró y salió por cuenta en esta jornada.
+    const _hE = {}, _hS = {};
+    let _hVentas = 0, _hNVentas = 0;
+    const _hk = (k) => (methodKeys.includes(k) ? k : 'otro');
+    const _hEntra = (k, n) => { _hE[_hk(k)] = (_hE[_hk(k)] || 0) + Number(n || 0); };
+    const _hSale = (k, n) => { _hS[_hk(k)] = (_hS[_hk(k)] || 0) + Number(n || 0); };
 
     // ── Fila fija de domicilios (procesada primero para acumuladores) ──────────
     let pinnedDomicilioRow = '';
@@ -35332,6 +35340,7 @@ function renderCajaDiaria() {
         const isKnown = methodKeys.includes(g.paymentMethod);
         if (isKnown) { sumMethod[g.paymentMethod] -= amt; } else { sumOtro -= amt; }
         grandTotal -= amt;
+        _hSale(g.paymentMethod, amt);
         const mCells = _renderMethodCells(methodKeys, 'caja-cell-salida', (k) =>
             k === g.paymentMethod ? `−${formatMoney(amt)}` : ''
         );
@@ -35373,6 +35382,9 @@ function renderCajaDiaria() {
                 sumOtro += amt;
             }
             grandTotal += amt;
+            if (isSplitOrder) o.paymentSplit.forEach(({ method: m, amount: a }) => _hEntra(m, a));
+            else _hEntra(o.paymentMethod, amt);
+            _hVentas += amt; _hNVentas += 1;
 
             let mCellsIn, otroCellIn;
             if (isSplitOrder) {
@@ -35409,6 +35421,9 @@ function renderCajaDiaria() {
                     sumOtro -= amt;
                 }
                 grandTotal -= amt;
+                if (isSplitOrder) o.paymentSplit.forEach(({ method: m, amount: a }) => _hEntra(m, -Number(a)));
+                else _hEntra(o.paymentMethod, -amt);
+                _hVentas -= amt; _hNVentas -= 1;
                 const horaVoid = formatOrderTime(o.voidedAt || ts);
                 const mCellsOut = isSplitOrder
                     ? _renderMethodCells(methodKeys, 'caja-cell-salida', (k) => {
@@ -35438,6 +35453,7 @@ function renderCajaDiaria() {
 
             if (isKnown) { sumMethod[g.paymentMethod] -= amt; } else { sumOtro -= amt; }
             grandTotal -= amt;
+            _hSale(g.paymentMethod, amt);
 
             const mGastoCells = _renderMethodCells(methodKeys, 'caja-cell-salida', (k) =>
                 k === g.paymentMethod ? `−${formatMoney(amt)}` : ''
@@ -35475,6 +35491,7 @@ function renderCajaDiaria() {
             if (methodKeys.includes(t.methodFrom)) sumMethod[t.methodFrom] -= amt; else sumOtro -= amt;
             if (methodKeys.includes(t.methodTo))   sumMethod[t.methodTo]   += amt; else sumOtro += amt;
             // grandTotal no cambia (traslado interno)
+            _hSale(t.methodFrom, amt); _hEntra(t.methodTo, amt);
 
             const mTrasladoCells = _renderMethodCells(methodKeys, 'caja-cell-traslado', (k) => {
                 if (k === t.methodFrom) return `−${formatMoney(amt)}`;
@@ -35496,6 +35513,7 @@ function renderCajaDiaria() {
         }
     });
     bodyEl.innerHTML = pinnedDomicilioRow + rows.join('');
+    _pintarCajaHoja({ entra: _hE, sale: _hS, ventas: _hVentas, pedidos: _hNVentas });
 
     // Listener delegado para eliminar un gasto mal registrado — se agrega una sola vez
     // porque bodyEl.innerHTML se reemplaza en cada render (no los listeners del propio bodyEl).
@@ -37861,6 +37879,50 @@ function hojaDelDia({ dia, cierres = [], externos = [], normalizar = (k) => k })
 }
 // SYNC:hoja-dia:fin
 
+// Tabla de la hoja del día, compartida por Caja de hoy y Finanzas → Por día. Las cuentas van en filas
+// (Entró · Salió · Quedó) para que quepa en el celular sin deslizar.
+function _hojaTablaHtml({ entra = {}, sale = {} }) {
+    const cols = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
+    Object.keys({ ...entra, ...sale }).forEach((k) => {
+        if (!cols.includes(k) && (Math.round(entra[k] || 0) || Math.round(sale[k] || 0))) cols.push(k);
+    });
+    const nada = '<span style="color:var(--admin-muted);">—</span>';
+    const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
+    const quedo = (n) => (Math.round(n) ? `<span style="color:${n >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const tE = cols.reduce((t, k) => t + (entra[k] || 0), 0);
+    const tS = cols.reduce((t, k) => t + (sale[k] || 0), 0);
+    return `<div class="caja-ledger-wrap"><table class="caja-ledger-table hoja-dia-table">
+        <thead><tr><th class="col-left">Cuenta</th><th class="col-entrada">Entró</th><th class="col-salida">Salió</th><th>Quedó</th></tr></thead>
+        <tbody>${cols.map((k) => `<tr>
+            <td class="col-left" style="font-weight:700;white-space:nowrap;">${etiqueta(k)}</td>
+            <td>${plata(entra[k] || 0, 'caja-cell-entrada')}</td>
+            <td>${plata(-(sale[k] || 0), 'caja-cell-salida')}</td>
+            <td>${quedo((entra[k] || 0) - (sale[k] || 0))}</td>
+        </tr>`).join('')}</tbody>
+        <tfoot><tr>
+            <td class="col-left foot-label">TOTAL</td>
+            <td class="foot-total">${plata(tE, 'caja-cell-entrada')}</td>
+            <td class="foot-total">${plata(-tS, 'caja-cell-salida')}</td>
+            <td class="foot-total">${quedo(tE - tS)}</td>
+        </tr></tfoot>
+    </table></div>`;
+}
+
+function _pintarCajaHoja(h) {
+    const el = document.getElementById('cajaHojaWrap');
+    if (!el) return;
+    if (!h) { el.innerHTML = ''; return; }
+    el.innerHTML = `
+        <div style="display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin:0 0 10px;">
+            <span style="color:var(--admin-muted);font-size:0.8rem;">Ventas de hoy</span>
+            <strong style="font-size:1.25rem;color:#6ee7b7;">${formatMoney(h.ventas)}</strong>
+            <span style="color:var(--admin-muted);font-size:0.8rem;">${Math.max(0, h.pedidos).toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}</span>
+        </div>
+        ${_hojaTablaHtml(h)}
+        <h3 style="margin:16px 0 6px;font-size:0.95rem;">Venta por venta y gasto por gasto</h3>`;
+}
+
 let _lcHojaDia = null;
 function _lcHojaMoverDia(dia, pasos) {
     const d = new Date(`${dia}T12:00:00Z`);
@@ -37877,10 +37939,6 @@ function _renderLcHoja() {
     if (!_lcHojaDia) _lcHojaDia = cierres.map((c) => c._dia).sort().pop() || _diaBogota();
     const h = hojaDelDia({ dia: _lcHojaDia, cierres, externos, normalizar: _normalizePaymentMethodId });
 
-    const conPlata = new Set([...Object.keys(h.entra), ...Object.keys(h.sale)].filter((k) => Math.round(h.entra[k] || 0) || Math.round(h.sale[k] || 0)));
-    const cols = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
-    conPlata.forEach((k) => { if (!cols.includes(k)) cols.push(k); });
-    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : escapeHtml(k); };
     const nada = '<span style="color:var(--admin-muted);">—</span>';
     const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
 
@@ -37922,7 +37980,6 @@ function _renderLcHoja() {
         }),
     ];
 
-    const neto = h.totalEntra - h.totalSale;
     wrap.innerHTML = `
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px;">
             <button type="button" class="informes-action-btn" data-lc-hoja-mover="-1" aria-label="Día anterior">◀</button>
@@ -37930,36 +37987,12 @@ function _renderLcHoja() {
             <button type="button" class="informes-action-btn" data-lc-hoja-mover="1" aria-label="Día siguiente">▶</button>
             <strong style="margin-left:4px;">${escapeHtml(nombreDia)}</strong>
         </div>
-        <div class="caja-ledger-wrap">
-            <table class="caja-ledger-table" style="min-width:${300 + cols.length * 110}px;">
-                <thead><tr>
-                    <th class="col-left"></th>
-                    <th class="col-entrada">Ventas</th>
-                    ${cols.map((k) => `<th>${etiqueta(k)}</th>`).join('')}
-                    <th>Total</th>
-                </tr></thead>
-                <tbody>
-                    <tr>
-                        <td class="col-left" style="font-weight:800;">Entró</td>
-                        <td>${plata(h.ventas, 'caja-cell-entrada')}</td>
-                        ${cols.map((k) => `<td>${plata(h.entra[k] || 0, 'caja-cell-entrada')}</td>`).join('')}
-                        <td style="font-weight:800;">${plata(h.totalEntra, 'caja-cell-entrada')}</td>
-                    </tr>
-                    <tr>
-                        <td class="col-left" style="font-weight:800;color:#fca5a5;">Salió</td>
-                        <td>${nada}</td>
-                        ${cols.map((k) => `<td>${plata(-(h.sale[k] || 0), 'caja-cell-salida')}</td>`).join('')}
-                        <td style="font-weight:800;">${plata(-h.totalSale, 'caja-cell-salida')}</td>
-                    </tr>
-                </tbody>
-                <tfoot><tr>
-                    <td class="col-left foot-label">QUEDÓ</td>
-                    <td class="foot-total"></td>
-                    ${cols.map((k) => { const n = (h.entra[k] || 0) - (h.sale[k] || 0); return `<td class="foot-total" style="color:${n >= 0 ? '#ff9540' : '#fca5a5'};">${Math.round(n) ? `${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}` : nada}</td>`; }).join('')}
-                    <td class="foot-total" style="color:${neto >= 0 ? '#ff9540' : '#fca5a5'};">${neto < 0 ? '−' : ''}${formatMoney(Math.abs(neto))}</td>
-                </tr></tfoot>
-            </table>
+        <div style="display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin:0 0 10px;">
+            <span style="color:var(--admin-muted);font-size:0.8rem;">Ventas del día</span>
+            <strong style="font-size:1.25rem;color:#6ee7b7;">${formatMoney(h.ventas)}</strong>
+            <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}</span>
         </div>
+        ${_hojaTablaHtml(h)}
         <div style="margin:12px 0;">${estado}</div>
         <h3 style="margin:16px 0 8px;font-size:0.95rem;">Lo que entró y salió ese día</h3>
         <div class="caja-ledger-wrap">

@@ -13911,6 +13911,20 @@
             font-family: 'Space Grotesk', sans-serif;
         }
 
+        /* ── Celular: encabezados de tarjeta y botones que no se salgan del margen (18 dic 2026) ── */
+        .hoja-dia-table { min-width: 0 !important; width: 100%; }
+        .hoja-dia-table td, .hoja-dia-table th { white-space: nowrap; }
+        @media (max-width: 700px) {
+            .menu-inner-panel .card-head { flex-wrap: wrap; }
+            .menu-inner-panel .card-head > div { flex-wrap: wrap; max-width: 100%; }
+            .menu-inner-panel .card-head .informes-action-btn { flex: 1 1 auto; justify-content: center; }
+            #lcModoRow { flex: 1 1 100%; }
+            #lcModoRow .date-preset-btn { flex: 1 1 0; }
+            #lcHojaWrap { padding: 0 2px; }
+            .hoja-dia-table td, .hoja-dia-table th { padding-left: 6px !important; padding-right: 6px !important; font-size: 0.82rem; }
+            #lcSaldosGrid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+            #lcSaldosGrid > div { min-width: 0 !important; }
+        }
     </style>
     <style>
         .sortable-ghost { opacity: 0.3; border: 2px dashed #ff7a1a !important; }
@@ -14805,6 +14819,8 @@
                                                 </div>
                                             </div>
                                             <div id="cajaEfectivoEsperado" class="ee-panel" hidden></div>
+                                            <!-- Hoja del día (mismo formato que Finanzas → Por día), la llena renderCajaDiaria() -->
+                                            <div id="cajaHojaWrap" style="padding:12px 12px 0;"></div>
                                             <div class="table-scroll-hint">⇆ Desliza para ver todo</div>
                                             <div class="caja-ledger-wrap">
                                                 <table class="caja-ledger-table">
