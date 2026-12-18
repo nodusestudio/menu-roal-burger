@@ -12291,7 +12291,7 @@
         .caja-ledger-table tfoot td.foot-salida  { color: #fca5a5; }
         .caja-ledger-table tfoot td.foot-total   { color: var(--admin-accent, #ff9540); font-size: 0.9rem; }
         .caja-cell-entrada { color: #6ee7b7; font-weight: 700; }
-        .caja-cell-salida  { color: #fca5a5; font-weight: 700; }
+        .caja-cell-salida  { color: #ff5c5c; font-weight: 700; }
         .caja-cell-total-pos { color: #fff; font-weight: 800; }
         .caja-cell-total-neg { color: #fca5a5; font-weight: 800; }
         .caja-cell-traslado  { color: #a5b4fc; font-weight: 700; }
@@ -13946,7 +13946,7 @@
         .gd-titulo { font-weight:700; color:#fff; font-size:0.92rem; }
         .gd-extra { color:rgba(255,255,255,0.7); font-size:0.82rem; margin-top:2px; }
         .gd-meta { color:var(--admin-muted); font-size:0.74rem; margin-top:4px; text-transform:capitalize; }
-        .gd-monto { color:#fca5a5; font-weight:800; font-size:1.05rem; white-space:nowrap; }
+        .gd-monto { color:#ff5c5c; font-weight:800; font-size:1.05rem; white-space:nowrap; }
         .gd-acciones { display:flex; gap:8px; margin-top:10px; align-items:center; }
         .gd-acciones .gd-cuenta { flex:1; min-width:0; }
         .gd-acciones .informes-action-btn { white-space:nowrap; }
@@ -13974,8 +13974,9 @@
         .hoja-grid > * { grid-row: var(--r); grid-column: var(--c); display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding: 6px 10px; border-right: 1px solid rgba(255,255,255,0.07); border-bottom: 1px solid rgba(255,255,255,0.07); font-weight: 700; white-space: nowrap; min-width: 0; }
         .hoja-grid .hg-h { background: rgba(255,122,26,0.9); color: #fff; justify-content: center; font-size: 0.8rem; font-weight: 700; text-align: center; }
         .hoja-grid .hg-lab { justify-content: center; background: rgba(255,255,255,0.05); font-size: 0.85rem; }
-        .hoja-grid .hg-sale { color: #fca5a5; }
-        .hoja-grid .hg-sale .hg-nada { color: rgba(252,165,165,0.55); }
+        /* Todo lo que es gasto va en rojo (etiqueta, números y guiones), como en Roal Caja */
+        .hoja-grid .hg-sale, .hoja-grid .hg-sale * { color: #ff5c5c !important; }
+        .hoja-grid .hg-sale .hg-nada { color: #ff5c5c !important; opacity: 0.6; }
         .hoja-grid .hg-quedo { flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; background: rgba(255,149,64,0.08); }
         .hoja-grid .hg-quedo small { font-size: 0.68rem; font-weight: 600; color: var(--admin-muted); text-transform: uppercase; letter-spacing: 0.04em; }
         .hoja-grid--dias .hg-dia { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; text-transform: capitalize; }

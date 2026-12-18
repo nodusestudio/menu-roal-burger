@@ -38323,7 +38323,7 @@ function _pintarGastosDetalle() {
         <div class="gd-lista">${gastos.length ? gastos.map((g, i) => _gastoDetalleItemHtml(g, i, soloVer)).join('') : '<div class="empty-state">No hay gastos en estas fechas.</div>'}</div>
         <div class="gd-pie">
             <span>Total gastos</span>
-            <span style="color:#fca5a5;">−${formatMoney(total)}</span>
+            <span style="color:#ff5c5c;">−${formatMoney(total)}</span>
         </div>
     </div>`;
 }
