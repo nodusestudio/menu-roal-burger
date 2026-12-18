@@ -1,4 +1,4 @@
-// Menú principal nuevo (9 grupos: Caja del cajero, Finanzas e Informes anteriores con PIN): garantiza que NINGUNA pestaña se pierde y que todo elemento del menú nuevo
+// Menú principal nuevo (9 grupos: Caja del cajero, Finanzas y Métricas con PIN; Informes anteriores salió el 18 dic 2026): garantiza que NINGUNA pestaña se pierde y que todo elemento del menú nuevo
 // apunta a un botón y a una pestaña interna que existen de verdad en admin.html.
 //   node --test tests/admin-nav2.test.js
 const test = require('node:test');
@@ -23,7 +23,7 @@ const seccionesInformes = [...html.matchAll(/data-section-tab="([a-z_-]+)" data-
 
 test('hay exactamente 9 grupos', () => {
     assert.equal(GRUPOS.length, 9);
-    assert.deepEqual(GRUPOS.map((g) => g.etiqueta), ['POS', 'Caja', 'Finanzas', 'Informes anteriores', 'Catálogo', 'Clientes', 'Comunicación', 'FODI', 'Configuración']);
+    assert.deepEqual(GRUPOS.map((g) => g.etiqueta), ['POS', 'Caja', 'Finanzas', 'Métricas', 'Catálogo', 'Clientes', 'Comunicación', 'FODI', 'Configuración']);
 });
 
 test('ids de grupos y de elementos son únicos', () => {

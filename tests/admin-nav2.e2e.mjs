@@ -78,9 +78,8 @@ try {
   await pag.locator('.nav2-sub[data-nav2-item="caja.pagos"]').click();
   ok(await pag.evaluate(() => activeAccordionSection) === 'banco', '«Pagos digitales» abre el panel de Bancolombia');
 
-  await pag.locator('[data-nav2-grupo="informes"]').click();
-  ok(await pag.evaluate(() => activeAccordionSection) === 'informes', 'Informes → Ventas abre los tickets (panel informes)');
-  ok(await pag.evaluate(() => { const p = document.querySelector('[data-section-panel="tickets"][data-section-scope="informes"]'); return !p.hidden && getComputedStyle(p).display !== 'none'; }), '…con la pestaña Tickets');
+  ok(await pag.locator('[data-nav2-grupo="informes"]').count() === 0, 'Informes anteriores ya no está en el menú');
+  ok(await pag.locator('.nav2-sub[data-nav2-item="informes.resultado"]').count() === 1, 'Resultado vive en Catálogo');
 
   // otro código pulsa un botón viejo (como FODI) y el menú lo refleja
   await pag.evaluate(() => document.querySelector('.admin-accordion-trigger[data-accordion-target="costos"]').click());

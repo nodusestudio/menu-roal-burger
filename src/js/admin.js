@@ -3365,7 +3365,7 @@ const NAV2_GRUPOS = [
     { id: 'pos', icono: '🧾', etiqueta: 'POS', items: [
         { id: 'pos.pedidos', etiqueta: 'POS', target: 'pedidos' }
     ] },
-    // Caja = el cajero (sin PIN). Finanzas e Informes anteriores = solo el dueño (PIN de supervisor, ver CANDADO DE FINANZAS).
+    // Caja = el cajero (sin PIN). Finanzas, Métricas y Resultado = solo el dueño (PIN de supervisor, ver CANDADO DE FINANZAS).
     // Los ids viejos de cada elemento se conservan para que FODI y los avisos que los abren sigan funcionando.
     { id: 'caja', icono: '💵', etiqueta: 'Caja', items: [
         { id: 'caja.hoy', etiqueta: 'Caja de hoy', target: 'informes', seccion: 'caja-diaria' },
@@ -3375,19 +3375,22 @@ const NAV2_GRUPOS = [
     // Finanzas abre en el formato de Roal Caja (Por día y balance). La vista vieja de cierres queda más abajo,
     // porque desde ahí se exporta y se mueve dinero entre cuentas.
     // Finanzas es UNA sola hoja: la de Roal Caja (Por día · Balance · Por mes), con Registrar gasto y Mover dinero adentro.
-    // Informes anteriores: solo Métricas y Resultado. «Cierres (detalle)» y «Gastos (lista)» salieron del menú el 18 dic 2026
-    // (Johan: lo mismo ya se ve en Finanzas). Sus paneles siguen en la página para FODI y los avisos que los abren.
+    // «Cierres (detalle)» y «Gastos (lista)» salieron del menú el 18 dic 2026 (Johan: lo mismo ya se ve en Finanzas).
+    // Sus paneles siguen en la página para FODI y los avisos que los abren.
     { id: 'finanzas', icono: '🔒', etiqueta: 'Finanzas', items: [
         { id: 'caja.movimientos', etiqueta: 'Finanzas', target: 'informes', seccion: 'libro-contable' }
     ] },
-    { id: 'informes', icono: '📊', etiqueta: 'Informes anteriores', items: [
-        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' },
-        { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
+    // 18 dic 2026, Johan: Informes anteriores sale del menú (todo el dinero ya está en Finanzas). Métricas queda como
+    // botón propio y Resultado (costos fijos, margen) pasa a Catálogo. Los ids no cambian; las dos siguen con PIN
+    // porque el candado va por pantalla (FINANZAS_VISTAS), no por grupo.
+    { id: 'metricas', icono: '📈', etiqueta: 'Métricas', items: [
+        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' }
     ] },
     { id: 'catalogo', icono: '🍔', etiqueta: 'Catálogo', items: [
         { id: 'catalogo.articulos', etiqueta: 'Artículos', target: 'menu' },
         { id: 'catalogo.costos', etiqueta: 'Costos y recetas', target: 'costos' },
-        { id: 'catalogo.costosnuevo', etiqueta: 'Costos (nuevo)', target: 'costosnuevo' }
+        { id: 'catalogo.costosnuevo', etiqueta: 'Costos (nuevo)', target: 'costosnuevo' },
+        { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
     ] },
     { id: 'clientes', icono: '👥', etiqueta: 'Clientes', items: [
         { id: 'clientes.clientes', etiqueta: 'Clientes', target: 'clientes' },
