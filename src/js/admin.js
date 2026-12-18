@@ -37989,6 +37989,7 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
     const tE = cuentas.reduce((t, k) => t + (entra[k] || 0), 0);
     const tS = cuentas.reduce((t, k) => t + (sale[k] || 0), 0);
     const q = tE - tS;
+    const quedoHtml = (v, grande) => `<span style="color:${v >= 0 ? '#ff9540' : '#ff5c5c'};font-weight:800;${grande ? 'font-size:1.05rem;' : ''}">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
     const n = cuentas.length + 2; // Ventas + cuentas + Total
     // click: 'gastos' = la fila «Sale» abre cada gasto (Balance) · 'cierre' = toda la hoja abre la factura del cierre (Por día).
     const modo = click || (gastosClick ? 'gastos' : null);
@@ -38008,7 +38009,10 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
         ${celda(3, 2, nadaRojo, 'hg-v hg-na hg-sale', tocaS)}
         ${cuentas.map((k, i) => celda(3, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), 'hg-v hg-sale', tocaS)).join('')}
         ${celda(3, n + 1, plata(-tS, 'caja-cell-salida'), 'hg-v hg-tot hg-sale', tocaS)}
-        ${celda(4, n + 1, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo', tocaE)}
+        ${celda(4, 1, 'Quedó', 'hg-lab hg-quedo-lab', tocaE)}
+        ${celda(4, 2, '', 'hg-v hg-na', tocaE)}
+        ${cuentas.map((k, i) => { const v = (entra[k] || 0) - (sale[k] || 0); return celda(4, i + 3, Math.round(v) ? quedoHtml(v) : nada, 'hg-v hg-quedo-fila', tocaE); }).join('')}
+        ${celda(4, n + 1, quedoHtml(q, true), 'hg-v hg-tot hg-quedo', tocaE)}
     </div>`;
 }
 
@@ -38494,10 +38498,11 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
     const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : '<span style="color:var(--admin-muted);">—</span>');
     const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : '<span style="color:rgba(252,165,165,0.55);">—</span>');
-    const celda = (r, c, html, cls, attr = '', span = false) => `<div class="${cls}" style="--r:${span ? `${r} / span 2` : r};--c:${c};"${attr}>${html}</div>`;
+    const celda = (r, c, html, cls, attr = '', span = false) => `<div class="${cls}" style="--r:${span ? `${r} / span 3` : r};--c:${c};"${attr}>${html}</div>`;
     const n = cuentas.length + 2; // Ventas + cuentas + Total
     const out = [['', '', 'Ventas', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, i === 0 ? primera : t, i === 0 ? 'hg-h hg-h1' : 'hg-h')).join('')];
     let r = 2;
+    const quedoHtml = (v, grande) => `<span style="color:${v >= 0 ? '#ff9540' : '#ff5c5c'};font-weight:800;${grande ? 'font-size:1.05rem;' : ''}">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
     const bloque = (titulo, sub, h, attr, extra) => {
         const tE = cuentas.reduce((t, k) => t + (h.entra[k] || 0), 0);
         const tS = cuentas.reduce((t, k) => t + (h.sale[k] || 0), 0);
@@ -38514,19 +38519,26 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
             ...cuentas.map((k, i) => celda(r + 1, i + 4, rojo(h.sale[k] || 0), `hg-v hg-sale${ck}${extra}`, at)),
             celda(r + 1, n + 2, rojo(tS), `hg-v hg-tot hg-sale${ck}${extra}`, at),
         );
-        r += 2;
-        return tE - tS;
+        // Tercera línea: lo que quedó en cada cuenta y en el total.
+        const q = tE - tS;
+        out.push(
+            celda(r + 2, 2, 'Quedó', `hg-lab hg-quedo-lab${ck}`, at),
+            celda(r + 2, 3, '', `hg-v hg-na${ck}`, at),
+            ...cuentas.map((k, i) => { const v = (h.entra[k] || 0) - (h.sale[k] || 0); return celda(r + 2, i + 4, Math.round(v) ? quedoHtml(v) : '<span style="color:var(--admin-muted);">—</span>', `hg-v hg-quedo-fila${ck}`, at); }),
+            celda(r + 2, n + 2, quedoHtml(q, true), `hg-v hg-tot hg-quedo${ck}`, at),
+        );
+        r += 3;
+        return q;
     };
     filas.forEach((f) => bloque(f.titulo, f.sub, f.h, f.attr, ''));
-    // Total del periodo (dos líneas) y el cuadrito «Quedó» abajo en la columna Total.
+    // Total del periodo, con las mismas tres líneas: Entra, Sale y Quedó.
     const sum = { ventas: 0, entra: {}, sale: {} };
     filas.forEach((f) => {
         sum.ventas += Number(f.h.ventas || 0);
         Object.entries(f.h.entra || {}).forEach(([k, v]) => { sum.entra[k] = (sum.entra[k] || 0) + Number(v || 0); });
         Object.entries(f.h.sale || {}).forEach(([k, v]) => { sum.sale[k] = (sum.sale[k] || 0) + Number(v || 0); });
     });
-    const q = bloque('Total', '', sum, '', ' hg-pie');
-    out.push(celda(r, n + 2, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo'));
+    bloque('Total', '', sum, '', ' hg-pie');
     const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(120px,0.9fr) 76px repeat(${n - 1},minmax(min-content,1fr)) minmax(min-content,1.2fr);">${out.join('')}</div>`;
     const movil = `<div class="lista-movil">${filas.map((f) => `<div class="lista-movil-dia hg-click" ${f.attr} title="Ver el detalle">
             <div class="lista-movil-tit">${escapeHtml(f.titulo)}${f.sub ? ` <small>${escapeHtml(f.sub)}</small>` : ''} <span>›</span></div>
