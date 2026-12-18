@@ -37948,6 +37948,16 @@ function hojaDelDia({ dia, hasta, cierres = [], externos = [], normalizar = (k) 
 // Columnas de cuentas de la hoja: Efectivo, Bancolombia y Nequi siempre; otra cuenta (Bold, Otro…) solo si tiene
 // algún valor en lo que se está viendo. Así la hoja no se llena de columnas vacías y los números no se pegan.
 const _CUENTAS_FIJAS = ['efectivo', 'bancolombia', 'nequi'];
+// En la hoja, toda cuenta que no sea Efectivo, Bancolombia o Nequi (Bold, etc.) se suma en «Otro» (pedido de Johan, 18 dic).
+function _agruparOtro(o) {
+    const r = {};
+    Object.entries(o || {}).forEach(([k, v]) => {
+        if (k === 'split') return;
+        const d = _CUENTAS_FIJAS.includes(k) ? k : 'otro';
+        r[d] = (r[d] || 0) + Number(v || 0);
+    });
+    return r;
+}
 function _cuentasHoja(hojas) {
     const usadas = new Set();
     hojas.forEach((h) => ['entra', 'sale'].forEach((lado) => Object.entries((h && h[lado]) || {}).forEach(([k, v]) => { if (Math.round(Number(v) || 0)) usadas.add(k); })));
@@ -37957,6 +37967,7 @@ function _cuentasHoja(hojas) {
 }
 
 function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null }) {
+    entra = _agruparOtro(entra); sale = _agruparOtro(sale);
     const cuentas = _cuentasHoja([{ entra, sale }]);
     const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
     const nadaRojo = '<span class="hg-nada" style="color:rgba(252,165,165,0.55);">—</span>';
@@ -37990,7 +38001,9 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
 
 // Saldos de cada cuenta con el mismo formato de la hoja (Balance de Finanzas).
 function _saldosGridHtml(porCuenta, total) {
-    const cuentas = Object.keys(porCuenta);
+    porCuenta = _agruparOtro(porCuenta);
+    const cuentas = [..._CUENTAS_FIJAS.filter((k) => k in porCuenta || getPaymentMethods().some((m) => m.id === k)), ...(Math.round(porCuenta.otro || 0) ? ['otro'] : [])];
+    cuentas.forEach((k) => { porCuenta[k] = Math.round(porCuenta[k] || 0); });
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
     const plata = (n) => `<span style="color:${n >= 0 ? '#6ee7b7' : '#fca5a5'};">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>`;
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
@@ -38463,6 +38476,7 @@ document.addEventListener('click', (e) => {
 function _listaGridHtml({ primera = 'Día', filas = [] }) {
     // Cada fila (día o mes) en dos líneas, igual que la hoja: Entra y Sale, con Ventas · cada cuenta · Total.
     // En el celular cada día se muestra como su propia hoja (la misma que se voltea), para que quepa sin deslizar.
+    filas = filas.map((f) => ({ ...f, h: { ...f.h, entra: _agruparOtro(f.h.entra), sale: _agruparOtro(f.h.sale) } }));
     const cuentas = _cuentasHoja(filas.map((f) => f.h));
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
     const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : '<span style="color:var(--admin-muted);">—</span>');
