@@ -18608,6 +18608,11 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 18px 50px rgba(0, 0, 0, .45);
         }
         html body #adminAccordionNav { position: relative; }
+        /* Barra de desplazamiento fina y discreta para que no corte el borde redondeado del vidrio */
+        html body .admin-sidebar { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .16) transparent; }
+        html body .admin-sidebar::-webkit-scrollbar { width: 6px; }
+        html body .admin-sidebar::-webkit-scrollbar-track { background: transparent; }
+        html body .admin-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); border-radius: 6px; }
         html body .admin-sidebar .admin-header {
             background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03));
             border: 1px solid rgba(255, 255, 255, .14);
