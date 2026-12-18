@@ -39740,6 +39740,38 @@ document.getElementById('gastosClearFilterBtn')?.addEventListener('click', async
     renderGastosInformes();
 });
 
+// Filtros de fecha plegados en un solo botón 📅 (Ventas y Gastos): mismo componente que el de Cierres.
+// Los atajos, las fechas y Buscar/Filtrar siguen con sus mismos ids y manejadores; aquí solo se abre,
+// se cierra y se pone en el botón qué fechas se están viendo.
+(() => {
+    const corta = (v) => (v ? v.split('-').reverse().slice(0, 2).join('/') : '…');
+    document.querySelectorAll('[data-drp]').forEach((wrap) => {
+        const btn = wrap.querySelector('[data-drp-btn]');
+        const panel = wrap.querySelector('[data-drp-panel]');
+        const lbl = wrap.querySelector('[data-drp-label]');
+        if (!btn || !panel || !lbl) return;
+        const abrir = (si) => { panel.style.display = si ? 'flex' : 'none'; };
+        const poner = (texto, activo) => { lbl.textContent = texto; btn.classList.toggle('active', !!activo); };
+        btn.addEventListener('click', (e) => { e.stopPropagation(); abrir(panel.style.display === 'none'); });
+        document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) abrir(false); });
+        panel.addEventListener('click', (e) => {
+            const atajo = e.target.closest('[data-date-preset]');
+            if (atajo) { poner(atajo.textContent.trim(), true); abrir(false); return; }
+            if (e.target.closest('[data-drp-apply]')) {
+                const [d, h] = [...panel.querySelectorAll('input[type="date"]')].map((i) => i.value);
+                poner(d || h ? `${corta(d)} – ${corta(h)}` : 'Todas las fechas', !!(d || h));
+                abrir(false);
+                return;
+            }
+            if (e.target.closest('[data-drp-all]')) { poner('Todas las fechas', false); abrir(false); }
+        });
+    });
+    // Menús «📋 Hojas» y similares: se cierran al elegir una opción.
+    document.querySelectorAll('details.act-menu .act-menu-list').forEach((lista) => {
+        lista.addEventListener('click', () => { const d = lista.closest('details'); if (d) d.open = false; });
+    });
+})();
+
 document.getElementById('gastosDatePresets')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-date-preset]');
     if (!btn) return;
