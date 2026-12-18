@@ -1171,9 +1171,10 @@ function showConfirmModal({ icon = '⚠️', title, message = '', confirmText = 
 // SYNC:finanzas-candado:inicio
 const FINANZAS_ABIERTO_MS = 10 * 60 * 1000;
 const FINANZAS_SECCIONES_INFORMES = ['historial', 'libro-contable', 'gastos'];
-const FINANZAS_VISTAS = ['finanzas'];
+const FINANZAS_VISTAS = ['finanzas', 'metricas'];
 function finanzasPideCandado(scope, target) {
     if (scope === 'informes') return FINANZAS_SECCIONES_INFORMES.includes(target);
+    if (scope === 'configuracion') return target === 'categorias_gastos';
     if (scope === 'vista') return FINANZAS_VISTAS.includes(target);
     return false;
 }
@@ -3364,18 +3365,22 @@ const NAV2_GRUPOS = [
     { id: 'pos', icono: '🧾', etiqueta: 'POS', items: [
         { id: 'pos.pedidos', etiqueta: 'POS', target: 'pedidos' }
     ] },
+    // Caja = el cajero (sin PIN). Finanzas e Informes anteriores = solo el dueño (PIN de supervisor, ver CANDADO DE FINANZAS).
+    // Los ids viejos de cada elemento se conservan para que FODI y los avisos que los abren sigan funcionando.
     { id: 'caja', icono: '💵', etiqueta: 'Caja', items: [
         { id: 'caja.hoy', etiqueta: 'Caja de hoy', target: 'informes', seccion: 'caja-diaria' },
-        { id: 'caja.gastos', etiqueta: 'Gastos', target: 'informes', seccion: 'gastos' },
-        { id: 'caja.categorias', etiqueta: 'Categorías de gastos', target: 'configuracion', seccion: 'categorias_gastos' },
-        { id: 'caja.movimientos', etiqueta: 'Movimientos', target: 'informes', seccion: 'libro-contable' },
-        { id: 'caja.cierres', etiqueta: 'Cierres', target: 'informes', seccion: 'historial' },
+        { id: 'informes.ventas', etiqueta: 'Ventas', target: 'informes', seccion: 'tickets' },
         { id: 'caja.pagos', etiqueta: 'Pagos digitales', target: 'banco' }
     ] },
-    { id: 'informes', icono: '📊', etiqueta: 'Informes', items: [
-        { id: 'informes.ventas', etiqueta: 'Ventas', target: 'informes', seccion: 'tickets' },
-        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' },
+    { id: 'finanzas', icono: '🔒', etiqueta: 'Finanzas', items: [
+        { id: 'caja.cierres', etiqueta: 'Saldos y cierres', target: 'informes', seccion: 'historial' },
+        { id: 'caja.movimientos', etiqueta: 'Por día y balance', target: 'informes', seccion: 'libro-contable' },
+        { id: 'caja.gastos', etiqueta: 'Gastos', target: 'informes', seccion: 'gastos' },
+        { id: 'caja.categorias', etiqueta: 'Categorías de gastos', target: 'configuracion', seccion: 'categorias_gastos' },
         { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
+    ] },
+    { id: 'informes', icono: '📊', etiqueta: 'Informes anteriores', items: [
+        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' }
     ] },
     { id: 'catalogo', icono: '🍔', etiqueta: 'Catálogo', items: [
         { id: 'catalogo.articulos', etiqueta: 'Artículos', target: 'menu' },

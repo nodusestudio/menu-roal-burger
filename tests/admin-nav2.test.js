@@ -1,4 +1,4 @@
-// Menú principal nuevo (8 grupos): garantiza que NINGUNA pestaña se pierde y que todo elemento del menú nuevo
+// Menú principal nuevo (9 grupos: Caja del cajero, Finanzas e Informes anteriores con PIN): garantiza que NINGUNA pestaña se pierde y que todo elemento del menú nuevo
 // apunta a un botón y a una pestaña interna que existen de verdad en admin.html.
 //   node --test tests/admin-nav2.test.js
 const test = require('node:test');
@@ -21,9 +21,9 @@ const viejos = [...nav.matchAll(/class="admin-accordion-trigger[^"]*"[^>]*data-a
 const itemsTodos = GRUPOS.flatMap((g) => g.items.map((it) => ({ g: g.id, ...it })));
 const seccionesInformes = [...html.matchAll(/data-section-tab="([a-z_-]+)" data-section-scope="informes"/g)].map((m) => m[1]);
 
-test('hay exactamente 8 grupos', () => {
-    assert.equal(GRUPOS.length, 8);
-    assert.deepEqual(GRUPOS.map((g) => g.etiqueta), ['POS', 'Caja', 'Informes', 'Catálogo', 'Clientes', 'Comunicación', 'FODI', 'Configuración']);
+test('hay exactamente 9 grupos', () => {
+    assert.equal(GRUPOS.length, 9);
+    assert.deepEqual(GRUPOS.map((g) => g.etiqueta), ['POS', 'Caja', 'Finanzas', 'Informes anteriores', 'Catálogo', 'Clientes', 'Comunicación', 'FODI', 'Configuración']);
 });
 
 test('ids de grupos y de elementos son únicos', () => {
@@ -57,19 +57,20 @@ test('las 5 pestañas internas de Informes están cubiertas, una sola vez cada u
     assert.equal(new Set(usadas).size, usadas.length);
 });
 
-test('las 10 pestañas internas de Configuración están cubiertas, una sola vez cada una (Categorías de gastos vive en Caja)', () => {
+test('las 10 pestañas internas de Configuración están cubiertas, una sola vez cada una (Categorías de gastos vive en Finanzas)', () => {
     assert.equal(seccionesConfig.length, 10);
     const usadas = itemsTodos.filter((i) => i.seccion && ambitoDe(i) === 'configuracion').map((i) => i.seccion);
     assert.deepEqual([...usadas].sort(), [...seccionesConfig].sort(), 'cada pestaña de Configuración debe tener un elemento y solo uno');
     assert.equal(new Set(usadas).size, usadas.length);
     const cat = itemsTodos.find((i) => i.seccion === 'categorias_gastos');
-    assert.equal(cat.g, 'caja', 'Categorías de gastos debe estar en Caja, junto a Gastos');
+    assert.equal(cat.g, 'finanzas', 'Categorías de gastos debe estar en Finanzas, junto a Gastos');
 });
 
-test('Configuración queda con 9 elementos con nombre claro y Caja con 6', () => {
+test('Configuración queda con 9 elementos con nombre claro y Caja con 3', () => {
     assert.deepEqual(GRUPOS.find((g) => g.id === 'config').items.map((i) => i.etiqueta),
         ['Negocio', 'Horario y cierres', 'Barrios especiales', 'Juego (Block ROAL)', 'Formas de pago', 'Meseros', 'Impresora', 'Menú público', 'Seguridad']);
-    assert.equal(GRUPOS.find((g) => g.id === 'caja').items.length, 6);
+    assert.equal(GRUPOS.find((g) => g.id === 'caja').items.length, 3);
+    assert.equal(GRUPOS.find((g) => g.id === 'finanzas').items.length, 5);
 });
 
 test('un botón viejo sin pestaña interna no se repite en dos elementos', () => {
