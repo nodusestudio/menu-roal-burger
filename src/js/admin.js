@@ -34071,15 +34071,15 @@ function _gastoActualizarOrigen() {
 }
 // Una fila «Sale» con el formato de la hoja (Efectivo · Bancolombia · Nequi · Total).
 function _gastoHojaSaleHtml(sale) {
-    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
-    Object.keys(sale).forEach((k) => { if (!cuentas.includes(k)) cuentas.push(k); });
+    sale = _agruparOtro(sale);
+    const cuentas = _cuentasHoja([{ sale }]);
     const nada = '<span style="color:var(--admin-muted);">—</span>';
     const plata = (n) => (Math.round(n) ? `<span class="caja-cell-salida">−${formatMoney(n)}</span>` : nada);
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : escapeHtml(k); };
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
     const n = cuentas.length + 1;
     const total = Object.values(sale).reduce((t, v) => t + v, 0);
-    return `<div class="hoja-grid" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
         ${['', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Sale', 'hg-lab hg-sale')}
         ${cuentas.map((k, i) => celda(2, i + 2, plata(sale[k] || 0), 'hg-v')).join('')}
@@ -35578,7 +35578,7 @@ function renderCajaDiaria() {
             if (methodKeys.includes(t.methodFrom)) sumMethod[t.methodFrom] -= amt; else sumOtro -= amt;
             if (methodKeys.includes(t.methodTo))   sumMethod[t.methodTo]   += amt; else sumOtro += amt;
             // grandTotal no cambia (traslado interno)
-            _hSale(t.methodFrom, amt); _hEntra(t.methodTo, amt);
+            // Un traslado no es venta ni gasto: no entra en la hoja (igual que en Finanzas después del cierre).
 
             const mTrasladoCells = _renderMethodCells(methodKeys, 'caja-cell-traslado', (k) => {
                 if (k === t.methodFrom) return `−${formatMoney(amt)}`;
@@ -37916,18 +37916,31 @@ function hojaDelDia({ dia, hasta, cierres = [], externos = [], normalizar = (k) 
     const enRango = (d) => d >= dia && d <= fin;
     const delDia = cierres.filter((c) => enRango(c._dia));
     delDia.forEach((c) => {
-        ventas += Number(c.ingresosTotal ?? c.grandTotal ?? 0);
+        const vCierre = Number(c.ingresosTotal ?? c.grandTotal ?? 0);
+        ventas += vCierre;
         pedidos += Number(c.transactionCount || 0) - Number(c.voidedCount || 0);
-        Object.entries(c.ingresosMethod || c.methodTotals || {}).forEach(([k, v]) => {
+        // Cierres viejos sin «ingresosMethod»: methodTotals es lo que QUEDÓ (ventas − gastos); se le suman los gastos.
+        const ingM = c.ingresosMethod
+            || Object.fromEntries(Object.entries(c.methodTotals || {}).map(([k, v]) => [k, Number(v || 0) + Number((c.gastosMethod || {})[k] || 0)]));
+        let sumE = 0;
+        Object.entries(ingM).forEach(([k, v]) => {
             const id = normalizar(k);
             if (!id || id === 'split') return;
             entra[id] = (entra[id] || 0) + Number(v || 0);
+            sumE += Number(v || 0);
         });
+        // Lo que no tiene cuenta (pagos divididos viejos, redondeos) va a «Otro», para que Entra sume siempre lo mismo que Ventas.
+        const restoE = Math.round(vCierre - sumE);
+        if (restoE) entra.otro = (entra.otro || 0) + restoE;
+        let sumS = 0;
         Object.entries(c.gastosMethod || {}).forEach(([k, v]) => {
             const id = normalizar(k);
             if (!id || !Number(v)) return;
             sale[id] = (sale[id] || 0) + Number(v || 0);
+            sumS += Number(v || 0);
         });
+        const restoS = Math.round(Number(c.gastosTotal ?? sumS) - sumS);
+        if (restoS) sale.otro = (sale.otro || 0) + restoS;
         (c.gastosDetalle || []).forEach((g, i) => gastos.push({ ...g, origen: 'caja', _dia: c._dia, _cierreId: c.id, _idx: i }));
     });
     externos.filter((g) => enRango(g._dia)).forEach((g) => {
@@ -37985,7 +37998,7 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
     const tocaS = modo === 'cierre' || modo === 'gastos';
     const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
     // «Quedó» es un solo cuadrito, abajo, en la columna Total (como en Roal Caja).
-    return `<div class="hoja-grid hoja-grid--quedo" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid hoja-grid--quedo" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
         ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Entra', 'hg-lab', tocaE)}
         ${celda(2, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v', tocaE)}
@@ -38008,7 +38021,7 @@ function _saldosGridHtml(porCuenta, total) {
     const plata = (n) => `<span style="color:${n >= 0 ? '#6ee7b7' : '#fca5a5'};">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>`;
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
     const n = cuentas.length + 1;
-    return `<div class="hoja-grid hoja-grid--saldos" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid hoja-grid--saldos" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
         ${['', ...cuentas.map(etiqueta), 'Total Roal'].map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Hay', 'hg-lab')}
         ${cuentas.map((k, i) => celda(2, i + 2, plata(porCuenta[k]), 'hg-v')).join('')}
@@ -38514,7 +38527,7 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
     });
     const q = bloque('Total', '', sum, '', ' hg-pie');
     out.push(celda(r, n + 2, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo'));
-    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(120px,0.9fr) 76px repeat(${n - 1},minmax(0,1fr)) minmax(0,1.2fr);">${out.join('')}</div>`;
+    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(120px,0.9fr) 76px repeat(${n - 1},minmax(min-content,1fr)) minmax(min-content,1.2fr);">${out.join('')}</div>`;
     const movil = `<div class="lista-movil">${filas.map((f) => `<div class="lista-movil-dia hg-click" ${f.attr} title="Ver el detalle">
             <div class="lista-movil-tit">${escapeHtml(f.titulo)}${f.sub ? ` <small>${escapeHtml(f.sub)}</small>` : ''} <span>›</span></div>
             ${_hojaTablaHtml(f.h)}
