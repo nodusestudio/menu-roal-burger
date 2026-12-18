@@ -38088,7 +38088,7 @@ function _renderLcHoja() {
                 .map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ') || 'Gasto sin descripción';
             const m = findPaymentMethodOrOtro(_normalizePaymentMethodId(g.paymentMethod));
             const de = g.origen === 'caja' ? 'del cajón' : `desde ${m ? escapeHtml(m.label) : 'una cuenta'}`;
-            return { dia: g._dia || h.dia, html: `<tr class="hg-click" data-hoja-gastos title="Ver, cambiar la cuenta o borrar"><td class="col-left">${desc}<span style="font-size:0.72rem;color:#fca5a5;display:block;">Gasto ${de}${unDia ? '' : ` · ${corta(g._dia || h.dia)}`} · <span style="color:#ff9540;">editar ›</span></span></td>
+            return { dia: g._dia || h.dia, html: `<tr class="hg-click" data-hoja-gastos title="Ver el detalle"><td class="col-left">${desc}<span style="font-size:0.72rem;color:#fca5a5;display:block;">Gasto ${de}${unDia ? '' : ` · ${corta(g._dia || h.dia)}`}</span></td>
                 <td>${plata(-Number(g.monto || 0), 'caja-cell-salida')}</td></tr>` };
         }),
     ].sort((x, y) => x.dia.localeCompare(y.dia));
@@ -38155,7 +38155,7 @@ document.getElementById('lcHojaWrap')?.addEventListener('click', (e) => {
     if (e.target.closest('[data-lc-hoja-gasto]')) { openGastoModal(); return; }
     if (e.target.closest('[data-hoja-gastos]') && _lcHojaUltima) {
         const h = _lcHojaUltima;
-        _openGastosDetalleModal(h.dia, h.hasta);
+        _openGastosDetalleModal(h.dia, h.hasta, { soloVer: true });
         return;
     }
     if (e.target.closest('[data-lc-hoja-ventas]')) {
@@ -38174,7 +38174,7 @@ document.addEventListener('click', (e) => {
 //  · Gasto desde una cuenta o con efectivo guardado (tipo «externo»): es su propio documento en gastos_caja.
 //  · Gasto del cajón de un día ya cerrado: quedó copiado en el cierre (gastosDetalle, gastosMethod, methodTotals,
 //    totales y conteo del efectivo). Se corrige el cierre con esos mismos números y, si existe, su documento original.
-let _gdRango = null; // { desde, hasta } de la ventana abierta
+let _gdRango = null; // { desde, hasta, soloVer } de la ventana abierta (Por día = solo ver; Balance = editar)
 
 function _gastosDelRango(desde, hasta) {
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
@@ -38263,7 +38263,7 @@ async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
     try { renderCajaDiaria(); renderGastosInformes(); } catch (_) { /* pantallas que quizá no están abiertas */ }
 }
 
-function _gastoDetalleItemHtml(g, i) {
+function _gastoDetalleItemHtml(g, i, soloVer = false) {
     const cat = getCategoriasGastos().find((x) => x.id === g.categoria);
     const titulo = [cat ? `${cat.icon} ${cat.nombre}` : '🧾 Gasto', g.subcategoria || ''].map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ');
     const extra = [g.proveedor || '', g.descripcion || ''].map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ');
@@ -38284,16 +38284,16 @@ function _gastoDetalleItemHtml(g, i) {
             </div>
             <div class="gd-monto">−${formatMoney(Number(g.monto || 0))}</div>
         </div>
-        <div class="gd-acciones">
+        ${soloVer ? `<div class="gd-meta" style="text-transform:none;">Cuenta: ${escapeHtml((cuentas.find((m) => m.id === actual) || {}).label || actual || '—')}</div>` : `<div class="gd-acciones">
             <select class="vd-input gd-cuenta" data-gd-cuenta="${i}" data-gd-actual="${escapeHtml(actual)}" aria-label="Cuenta de la que salió">${opciones}</select>
             <button type="button" class="informes-action-btn informes-action-btn--primary" data-gd-guardar="${i}" disabled>Guardar</button>
             <button type="button" class="informes-action-btn informes-action-btn--danger" data-gd-borrar="${i}" aria-label="Borrar gasto">🗑️ Borrar</button>
-        </div>
+        </div>`}
     </div>`;
 }
 
-function _openGastosDetalleModal(desde, hasta) {
-    _gdRango = { desde, hasta: hasta || desde };
+function _openGastosDetalleModal(desde, hasta, { soloVer = false } = {}) {
+    _gdRango = { desde, hasta: hasta || desde, soloVer };
     document.getElementById('gastosDetalleModal')?.remove();
     const overlay = document.createElement('div');
     overlay.id = 'gastosDetalleModal';
@@ -38306,7 +38306,7 @@ function _openGastosDetalleModal(desde, hasta) {
 function _pintarGastosDetalle() {
     const overlay = document.getElementById('gastosDetalleModal');
     if (!overlay || !_gdRango) return;
-    const { desde, hasta } = _gdRango;
+    const { desde, hasta, soloVer } = _gdRango;
     const gastos = _gastosDelRango(desde, hasta);
     overlay._gastos = gastos;
     const corta = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: desde === hasta ? 'long' : undefined, day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -38318,11 +38318,11 @@ function _pintarGastosDetalle() {
             <div>
                 <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Gastos</div>
                 <div style="font-size:1rem;font-weight:700;color:#fff;text-transform:capitalize;">${escapeHtml(rango)}</div>
-                <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">${gastos.length} gasto${gastos.length === 1 ? '' : 's'} · cambia la cuenta o bórralo si te equivocaste</div>
+                <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">${gastos.length} gasto${gastos.length === 1 ? '' : 's'} · ${soloVer ? 'para corregir uno, ve a Balance' : 'cambia la cuenta o bórralo si te equivocaste'}</div>
             </div>
             <button type="button" data-gd-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
         </div>
-        <div class="gd-lista">${gastos.length ? gastos.map(_gastoDetalleItemHtml).join('') : '<div class="empty-state">No hay gastos en estas fechas.</div>'}</div>
+        <div class="gd-lista">${gastos.length ? gastos.map((g, i) => _gastoDetalleItemHtml(g, i, soloVer)).join('') : '<div class="empty-state">No hay gastos en estas fechas.</div>'}</div>
         <div class="gd-pie">
             <span>Total gastos</span>
             <span style="color:#fca5a5;">−${formatMoney(total)}</span>
@@ -38347,6 +38347,7 @@ document.addEventListener('click', async (e) => {
     const bGuardar = e.target.closest('[data-gd-guardar]');
     const bBorrar = e.target.closest('[data-gd-borrar]');
     if (!bGuardar && !bBorrar) return;
+    if (_gdRango?.soloVer) return;
     const i = Number((bGuardar || bBorrar).dataset.gdGuardar ?? (bGuardar || bBorrar).dataset.gdBorrar);
     const g = (overlay._gastos || [])[i];
     if (!g) return;
@@ -38372,6 +38373,84 @@ document.addEventListener('click', async (e) => {
     _pintarGastosDetalle();
 });
 
+// ── BALANCE CON EL FORMATO DE POR DÍA (18 dic 2026, pedido de Johan) ─────────────────────────────────────────────
+// Arriba la hoja del periodo (Entra / Sale por cuenta, como Roal Caja), luego lo que hay hoy en cada cuenta y abajo
+// los días del periodo, recogidos con su flechita. Tocar «Sale» abre cada gasto para cambiarle la cuenta o borrarlo.
+// Por día queda solo para ver.
+let _lcBalDesde = null, _lcBalHasta = null, _lcBalDrp = false, _lcBalDias = false;
+
+function _renderLcBalHoja() {
+    const wrap = document.getElementById('lcBalHoja');
+    if (!wrap) return null;
+    if (!_lcBalDesde) { const r = _datePresetRange('mes'); _lcBalDesde = r.from; _lcBalHasta = r.to; }
+    if (!_lcBalHasta || _lcBalHasta < _lcBalDesde) _lcBalHasta = _lcBalDesde;
+    const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const h = hojaDelDia({ dia: _lcBalDesde, hasta: _lcBalHasta, cierres, externos, normalizar: _normalizePaymentMethodId });
+    const unDia = h.dia === h.hasta;
+    const fechaLarga = (k) => { const t = new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+    const corta = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const etiqueta = unDia ? fechaLarga(h.dia) : `${corta(h.dia)} – ${corta(h.hasta)}`;
+    const atajos = [['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Esta semana'], ['mes', 'Este mes'], ['mesant', 'Mes pasado']];
+    wrap.innerHTML = `
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px;">
+            <button type="button" class="informes-action-btn" data-lc-bal-mover="-1" aria-label="Anterior">◀</button>
+            <div class="cierre-drp">
+                <button type="button" class="cierre-drp-btn active" data-lc-bal-drp>📅 ${escapeHtml(etiqueta)}</button>
+                <div class="cierre-drp-panel" style="display:${_lcBalDrp ? 'flex' : 'none'};">
+                    <div class="date-preset-row">${atajos.map(([k, l]) => `<button type="button" class="date-preset-btn" data-lc-bal-preset="${k}">${l}</button>`).join('')}</div>
+                    <div class="cierre-drp-row"><span class="cierre-drp-lbl">Inicio</span><input type="date" class="cierre-drp-input" id="lcBalDesde" value="${h.dia}" max="${_diaBogota()}"></div>
+                    <div class="cierre-drp-row"><span class="cierre-drp-lbl">Fin</span><input type="date" class="cierre-drp-input" id="lcBalHasta" value="${h.hasta}" max="${_diaBogota()}"></div>
+                    <button type="button" class="informes-action-btn informes-action-btn--primary" data-lc-bal-ver>Ver</button>
+                </div>
+            </div>
+            <button type="button" class="informes-action-btn" data-lc-bal-mover="1" aria-label="Siguiente">▶</button>
+            <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'} · ${h.gastos.length} gasto${h.gastos.length === 1 ? '' : 's'}</span>
+        </div>
+        ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0 })}
+        ${h.gastos.length ? '<p style="margin:6px 0 14px;font-size:0.78rem;color:var(--admin-muted);">Toca «Sale» para ver cada gasto, cambiarle la cuenta o borrarlo.</p>' : '<div style="height:14px;"></div>'}`;
+    return { desde: h.dia, hasta: h.hasta };
+}
+
+document.getElementById('lcMovimientosWrap')?.addEventListener('click', (e) => {
+    if (_lcModo !== 'dia') return;
+    const mover = e.target.closest('[data-lc-bal-mover]');
+    if (mover) {
+        const paso = Number(mover.dataset.lcBalMover);
+        const largo = Math.round((Date.parse(`${_lcBalHasta}T12:00:00Z`) - Date.parse(`${_lcBalDesde}T12:00:00Z`)) / 86400000) + 1;
+        const desde = _lcHojaMoverDia(_lcBalDesde, paso * largo);
+        const hasta = _lcHojaMoverDia(_lcBalHasta, paso * largo);
+        if (desde > _diaBogota()) return;
+        _lcBalDesde = desde; _lcBalHasta = hasta > _diaBogota() ? _diaBogota() : hasta;
+        _renderLcTable();
+        return;
+    }
+    if (e.target.closest('[data-lc-bal-drp]')) { _lcBalDrp = !_lcBalDrp; _renderLcTable(); return; }
+    const atajo = e.target.closest('[data-lc-bal-preset]');
+    if (atajo) {
+        const { from, to } = _datePresetRange(atajo.dataset.lcBalPreset);
+        _lcBalDesde = from; _lcBalHasta = to > _diaBogota() ? _diaBogota() : to; _lcBalDrp = false;
+        _renderLcTable();
+        return;
+    }
+    if (e.target.closest('[data-lc-bal-ver]')) {
+        const d = document.getElementById('lcBalDesde')?.value, h = document.getElementById('lcBalHasta')?.value;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d || '')) {
+            _lcBalDesde = d;
+            _lcBalHasta = /^\d{4}-\d{2}-\d{2}$/.test(h || '') && h >= d ? h : d;
+        }
+        _lcBalDrp = false;
+        _renderLcTable();
+        return;
+    }
+    if (e.target.closest('[data-lc-bal-dias]')) { _lcBalDias = !_lcBalDias; _renderLcTable(); return; }
+    if (e.target.closest('#lcBalHoja [data-hoja-gastos]')) { _openGastosDetalleModal(_lcBalDesde, _lcBalHasta); }
+});
+document.addEventListener('click', (e) => {
+    if (!_lcBalDrp || !e.target.isConnected) return; // un clic que repintó la hoja no la cierra
+    if (!e.target.closest('#lcBalHoja .cierre-drp')) { _lcBalDrp = false; _renderLcTable(); }
+});
+
 function _renderLcTable() {
     const lcHead = document.getElementById('lcHead');
     const lcBody = document.getElementById('lcBody');
@@ -38383,8 +38462,18 @@ function _renderLcTable() {
     if (_movWrap) _movWrap.style.display = _lcModo === 'hoja' ? 'none' : '';
     const _saldosGrid = document.getElementById('lcSaldosGrid');
     if (_saldosGrid) _saldosGrid.innerHTML = '';
+    const _balHoja = document.getElementById('lcBalHoja');
+    const _balDiasBtn = document.getElementById('lcBalDiasBtn');
+    const _tablaWrap = document.getElementById('lcTablaWrap');
+    const _tablaHint = document.getElementById('lcTablaHint');
+    if (_balHoja) _balHoja.innerHTML = '';
+    if (_balDiasBtn) _balDiasBtn.innerHTML = '';
+    if (_tablaWrap) _tablaWrap.style.display = '';
+    if (_tablaHint) _tablaHint.style.display = '';
     if (_lcModo === 'hoja') { _renderLcHoja(); return; }
     if (_lcModo === 'mes') { _renderLcMeses(lcHead, lcBody, lcFoot); return; }
+    // Balance: la hoja del periodo (como Por día), lo que hay en cada cuenta y los días recogidos.
+    const _bal = _renderLcBalHoja();
 
     const getMs  = (c) => _tsMs(c.closedAt);
     const getIng = (c) => Number(c.ingresosTotal ?? 0);
@@ -38487,13 +38576,25 @@ function _renderLcTable() {
         <th style="width:60px;text-align:center;"></th>
     </tr>`;
 
-    if (!dayOrder.length) {
-        lcBody.innerHTML = `<tr><td class="caja-empty" colspan="6">Sin registros.</td></tr>`;
+    // Solo los días del periodo elegido (el acumulado sigue contando desde el primer día).
+    const diasVer = _bal ? dayOrder.filter((dk) => dk >= _bal.desde && dk <= _bal.hasta) : dayOrder;
+    if (_balDiasBtn) {
+        _balDiasBtn.innerHTML = `<button type="button" class="hg-plegar" data-lc-bal-dias aria-expanded="${_lcBalDias}">${_lcBalDias ? '▼' : '▶'} Días (${diasVer.length})</button>`;
+    }
+    if (_tablaWrap) _tablaWrap.style.display = _lcBalDias ? '' : 'none';
+    if (_tablaHint) _tablaHint.style.display = _lcBalDias ? '' : 'none';
+    const pIng = diasVer.reduce((t, dk) => t + dayGroups[dk].ingT, 0);
+    const pEgr = diasVer.reduce((t, dk) => t + dayGroups[dk].gasT, 0);
+    const pNet = diasVer.reduce((t, dk) => t + dayGroups[dk].netT, 0);
+    const pAju = diasVer.reduce((t, dk) => t + dayGroups[dk].ajustes.reduce((a, x) => a + x._monto, 0), 0);
+
+    if (!diasVer.length) {
+        lcBody.innerHTML = `<tr><td class="caja-empty" colspan="6">Sin movimientos en estas fechas.</td></tr>`;
         if (lcFoot) lcFoot.innerHTML = '';
         return;
     }
 
-    lcBody.innerHTML = dayOrder.map((dk) => {
+    lcBody.innerHTML = diasVer.map((dk) => {
         const dg = dayGroups[dk];
         const d  = new Date(dk + 'T12:00:00Z');
         const diaStr = DIAS[d.getUTCDay()];
@@ -38600,18 +38701,18 @@ function _renderLcTable() {
         return mainRow + detailRows;
     }).join('');
 
-    if (lcFoot) lcFoot.innerHTML = (totalAjustes !== 0 ? `<tr>
+    if (lcFoot) lcFoot.innerHTML = (pAju !== 0 ? `<tr>
         <td class="col-left foot-label" title="Correcciones de saldo hechas con «Ajustar saldos»: mueven el saldo, no son ingreso ni egreso">⚖️ AJUSTES DE SALDO</td>
         <td></td>
         <td></td>
-        <td class="foot-total" style="color:#fde68a;">${totalAjustes < 0 ? '−' : '+'}${formatMoney(Math.abs(totalAjustes))}</td>
+        <td class="foot-total" style="color:#fde68a;">${pAju < 0 ? '−' : '+'}${formatMoney(Math.abs(pAju))}</td>
         <td></td>
         <td></td>
     </tr>` : '') + `<tr>
-        <td class="col-left foot-label">TOTAL HISTÓRICO</td>
-        <td class="foot-entrada">${formatMoney(totalIng)}</td>
-        <td class="foot-salida">${totalEgr > 0 ? `−${formatMoney(totalEgr)}` : '$0'}</td>
-        <td class="foot-total">${totalNet < 0 ? '−' : ''}${formatMoney(Math.abs(totalNet))}</td>
+        <td class="col-left foot-label">TOTAL</td>
+        <td class="foot-entrada">${formatMoney(pIng)}</td>
+        <td class="foot-salida">${pEgr > 0 ? `−${formatMoney(pEgr)}` : '$0'}</td>
+        <td class="foot-total">${pNet < 0 ? '−' : ''}${formatMoney(Math.abs(pNet))}</td>
         <td></td>
         <td></td>
     </tr>`;
