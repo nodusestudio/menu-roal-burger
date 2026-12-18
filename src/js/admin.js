@@ -3372,10 +3372,12 @@ const NAV2_GRUPOS = [
         { id: 'informes.ventas', etiqueta: 'Ventas', target: 'informes', seccion: 'tickets' },
         { id: 'caja.pagos', etiqueta: 'Pagos digitales', target: 'banco' }
     ] },
+    // Finanzas abre en el formato de Roal Caja (Por día y balance). La vista vieja de cierres queda más abajo,
+    // porque desde ahí se exporta y se mueve dinero entre cuentas.
     { id: 'finanzas', icono: '🔒', etiqueta: 'Finanzas', items: [
-        { id: 'caja.cierres', etiqueta: 'Saldos y cierres', target: 'informes', seccion: 'historial' },
         { id: 'caja.movimientos', etiqueta: 'Por día y balance', target: 'informes', seccion: 'libro-contable' },
         { id: 'caja.gastos', etiqueta: 'Gastos', target: 'informes', seccion: 'gastos' },
+        { id: 'caja.cierres', etiqueta: 'Cierres y mover dinero', target: 'informes', seccion: 'historial' },
         { id: 'caja.categorias', etiqueta: 'Categorías de gastos', target: 'configuracion', seccion: 'categorias_gastos' },
         { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
     ] },
