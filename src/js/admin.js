@@ -37883,45 +37883,26 @@ function _renderLcMeses(lcHead, lcBody, lcFoot) {
         ajustes: _ajustesSaldoState.map((a) => ({ ...a, _dia: _diaBogota(_tsMs(a.registradoAt)) })),
         normalizar: _normalizePaymentMethodId,
     });
-    // Mismas columnas que Balance (Entró · Salió · Neto · Acumulado), para que todo quepa en la pantalla.
-    const nada = '<span style="color:var(--admin-muted);">—</span>';
-    const plata = (n, cls = '') => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
-    const neto = (n) => `<span style="color:${n >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>`;
-    const nombreMes = (k) => {
-        const t = new Date(`${k}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-        return t.charAt(0).toUpperCase() + t.slice(1);
-    };
-    if (lcHead) lcHead.innerHTML = `<tr>
-        <th class="col-left">Mes</th>
-        <th class="col-entrada">Entró</th>
-        <th class="col-salida">Salió</th>
-        <th>Neto</th>
-        <th>Acumulado</th>
-    </tr>`;
-    if (!meses.length) {
-        lcBody.innerHTML = `<tr><td class="caja-empty" colspan="5">Sin registros.</td></tr>`;
-        if (lcFoot) lcFoot.innerHTML = '';
-        return;
-    }
+    // Mismo formato de la hoja: Mes · Entró · Salió · Quedó · Acumulado. Tocar un mes lo abre en Balance.
+    const tablaWrap = document.getElementById('lcTablaWrap');
+    const tablaHint = document.getElementById('lcTablaHint');
+    if (tablaWrap) tablaWrap.style.display = 'none';
+    if (tablaHint) tablaHint.style.display = 'none';
+    const lista = document.getElementById('lcListaGrid');
+    if (!lista) return;
+    lista.style.display = '';
     const acum = {};
     [...meses].reverse().reduce((t, m) => { acum[m.mes] = t + m.neto; return acum[m.mes]; }, 0);
-    lcBody.innerHTML = meses.map((m) => `<tr style="border-top:1px solid rgba(255,255,255,0.06);">
-        <td class="col-left" style="font-weight:700;white-space:nowrap;">${nombreMes(m.mes)}
-            <span style="font-size:0.7rem;color:var(--admin-muted);display:block;">${m.dias} cierre${m.dias === 1 ? '' : 's'} · ${m.pedidos.toLocaleString('es-CO')} ventas${Math.round(m.ajustes) ? ` · ajustes ${m.ajustes < 0 ? '−' : '+'}${formatMoney(Math.abs(m.ajustes))}` : ''}</span>
-        </td>
-        <td>${plata(m.ventas, 'caja-cell-entrada')}</td>
-        <td>${plata(-(m.gastosCaja + m.gastosCuenta), 'caja-cell-salida')}</td>
-        <td>${neto(m.neto)}</td>
-        <td style="font-weight:700;">${plata(acum[m.mes])}</td>
-    </tr>`).join('');
-    const tot = (f) => meses.reduce((t, m) => t + f(m), 0);
-    if (lcFoot) lcFoot.innerHTML = `<tr>
-        <td class="col-left foot-label">TOTAL</td>
-        <td class="foot-total">${plata(tot((m) => m.ventas), 'caja-cell-entrada')}</td>
-        <td class="foot-total">${plata(-tot((m) => m.gastosCaja + m.gastosCuenta), 'caja-cell-salida')}</td>
-        <td class="foot-total">${neto(tot((m) => m.neto))}</td>
-        <td class="foot-total"></td>
-    </tr>`;
+    lista.innerHTML = meses.length ? _listaGridHtml({
+        primera: 'Mes',
+        filas: meses.map((m) => {
+            const d = new Date(`${m.mes}-15T12:00:00Z`);
+            return { attr: `data-lc-mes="${m.mes}"`, titulo: d.toLocaleDateString('es-CO', { month: 'short', timeZone: 'UTC' }).replace('.', ''),
+                sub: `${d.getUTCFullYear()} · ${m.dias} cierre${m.dias === 1 ? '' : 's'}`,
+                entra: m.ventas, sale: m.gastosCaja + m.gastosCuenta, quedo: m.neto, acum: acum[m.mes] };
+        }),
+    }) + '<p style="margin:6px 0 0;font-size:0.78rem;color:var(--admin-muted);">Toca un mes para verlo en Balance.</p>'
+        : '<div class="hg-estado">Sin registros.</div>';
 }
 
 // ── POR DÍA (Finanzas → «Por día y balance» → Por día) ───────────────────────────────────────────────────────────────
@@ -37964,33 +37945,39 @@ function hojaDelDia({ dia, hasta, cierres = [], externos = [], normalizar = (k) 
 // Hoja del día, compartida por Caja de hoy y Finanzas → Por día. Mismo formato que Roal Caja: una fila para lo que
 // ENTRA y otra para lo que SALE, con columnas Ventas · Efectivo · Bancolombia · Nequi · Total. En el celular la hoja
 // se voltea (como Roal Caja): las columnas pasan a ser filas para que quepa sin deslizar.
-function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false }) {
+function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null }) {
     const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
     Object.keys({ ...entra, ...sale }).forEach((k) => {
         if (!cuentas.includes(k) && (Math.round(entra[k] || 0) || Math.round(sale[k] || 0))) cuentas.push(k);
     });
-    const nada = '<span style="color:var(--admin-muted);">—</span>';
-    const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
+    const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
+    const nadaRojo = '<span class="hg-nada" style="color:rgba(252,165,165,0.55);">—</span>';
+    const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : (cls === 'caja-cell-salida' ? nadaRojo : nada));
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
     const tE = cuentas.reduce((t, k) => t + (entra[k] || 0), 0);
     const tS = cuentas.reduce((t, k) => t + (sale[k] || 0), 0);
+    const q = tE - tS;
     const n = cuentas.length + 2; // Ventas + cuentas + Total
-    // Con gastosClick, la fila «Sale» abre el detalle de cada gasto (Finanzas → Por día).
-    const ck = gastosClick ? ' hg-click' : '';
-    const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};"${cls.includes('hg-click') ? ' data-hoja-gastos title="Ver cada gasto"' : ''}>${html}</div>`;
+    // click: 'gastos' = la fila «Sale» abre cada gasto (Balance) · 'cierre' = toda la hoja abre la factura del cierre (Por día).
+    const modo = click || (gastosClick ? 'gastos' : null);
+    const attrDe = { gastos: ' data-hoja-gastos title="Ver cada gasto"', cierre: ' data-hoja-cierre title="Ver la factura del cierre"' };
+    const celda = (r, c, html, cls = '', toca = false) => `<div class="${cls}${toca ? ' hg-click' : ''}" style="--r:${r};--c:${c};"${toca ? attrDe[modo] : ''}>${html}</div>`;
+    const tocaE = modo === 'cierre';
+    const tocaS = modo === 'cierre' || modo === 'gastos';
     const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
-    return `<div class="hoja-grid" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
+    // «Quedó» es un solo cuadrito, abajo, en la columna Total (como en Roal Caja).
+    return `<div class="hoja-grid hoja-grid--quedo" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
         ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
-        ${celda(2, 1, 'Entra', 'hg-lab')}
-        ${celda(2, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v')}
-        ${cuentas.map((k, i) => celda(2, i + 3, plata(entra[k] || 0, 'caja-cell-entrada'), 'hg-v')).join('')}
-        ${celda(2, n + 1, plata(tE, 'caja-cell-entrada'), 'hg-v hg-tot')}
-        ${celda(3, 1, gastosClick ? 'Sale ›' : 'Sale', `hg-lab hg-sale${ck}`)}
-        ${celda(3, 2, nada, 'hg-v hg-na')}
-        ${cuentas.map((k, i) => celda(3, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), `hg-v${ck}`)).join('')}
-        ${celda(3, n + 1, plata(-tS, 'caja-cell-salida'), `hg-v hg-tot${ck}`)}
-    </div>
-    <div style="margin-top:8px;font-size:0.85rem;color:var(--admin-muted);">Quedó: <strong style="color:${tE - tS >= 0 ? '#ff9540' : '#fca5a5'};font-size:1rem;">${tE - tS < 0 ? '−' : ''}${formatMoney(Math.abs(tE - tS))}</strong></div>`;
+        ${celda(2, 1, 'Entra', 'hg-lab', tocaE)}
+        ${celda(2, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v', tocaE)}
+        ${cuentas.map((k, i) => celda(2, i + 3, plata(entra[k] || 0, 'caja-cell-entrada'), 'hg-v', tocaE)).join('')}
+        ${celda(2, n + 1, plata(tE, 'caja-cell-entrada'), 'hg-v hg-tot', tocaE)}
+        ${celda(3, 1, modo === 'gastos' ? 'Sale ›' : 'Sale', 'hg-lab hg-sale', tocaS)}
+        ${celda(3, 2, nadaRojo, 'hg-v hg-na hg-sale', tocaS)}
+        ${cuentas.map((k, i) => celda(3, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), 'hg-v hg-sale', tocaS)).join('')}
+        ${celda(3, n + 1, plata(-tS, 'caja-cell-salida'), 'hg-v hg-tot hg-sale', tocaS)}
+        ${celda(4, n + 1, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo', tocaE)}
+    </div>`;
 }
 
 // Saldos de cada cuenta con el mismo formato de la hoja (Balance de Finanzas).
@@ -38079,7 +38066,7 @@ function _renderLcHoja() {
         ...h.cierres.map((c) => {
             const hora = new Date(_tsMs(c.closedAt)).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
             const n = Number(c.transactionCount || 0) - Number(c.voidedCount || 0);
-            return { dia: c._dia, html: `<tr><td class="col-left">🔒 Cierre de caja${unDia ? '' : ` · ${corta(c._dia)}`} · ${hora}<span style="font-size:0.72rem;color:var(--admin-muted);display:block;">${n.toLocaleString('es-CO')} venta${n === 1 ? '' : 's'} · <a href="#" data-lc-hoja-ventas style="color:#ff9540;">ver venta por venta</a></span></td>
+            return { dia: c._dia, html: `<tr class="hg-click" data-lc-cierre="${escapeHtml(c.id || '')}" title="Ver la factura del cierre"><td class="col-left">🧾 Cierre de caja${unDia ? '' : ` · ${corta(c._dia)}`} · ${hora}<span style="font-size:0.72rem;color:var(--admin-muted);display:block;">${n.toLocaleString('es-CO')} venta${n === 1 ? '' : 's'} · <a href="#" data-lc-hoja-ventas style="color:#ff9540;">ver venta por venta</a></span></td>
                 <td>${plata(Number(c.ingresosTotal ?? c.grandTotal ?? 0), 'caja-cell-entrada')}</td></tr>` };
         }),
         ...h.gastos.map((g) => {
@@ -38088,7 +38075,7 @@ function _renderLcHoja() {
                 .map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ') || 'Gasto sin descripción';
             const m = findPaymentMethodOrOtro(_normalizePaymentMethodId(g.paymentMethod));
             const de = g.origen === 'caja' ? 'del cajón' : `desde ${m ? escapeHtml(m.label) : 'una cuenta'}`;
-            return { dia: g._dia || h.dia, html: `<tr class="hg-click" data-hoja-gastos title="Ver el detalle"><td class="col-left">${desc}<span style="font-size:0.72rem;color:#fca5a5;display:block;">Gasto ${de}${unDia ? '' : ` · ${corta(g._dia || h.dia)}`}</span></td>
+            return { dia: g._dia || h.dia, html: `<tr><td class="col-left">${desc}<span style="font-size:0.72rem;color:#fca5a5;display:block;">Gasto ${de}${unDia ? '' : ` · ${corta(g._dia || h.dia)}`}</span></td>
                 <td>${plata(-Number(g.monto || 0), 'caja-cell-salida')}</td></tr>` };
         }),
     ].sort((x, y) => x.dia.localeCompare(y.dia));
@@ -38109,7 +38096,8 @@ function _renderLcHoja() {
             <button type="button" class="informes-action-btn" data-lc-hoja-mover="1" aria-label="Siguiente">▶</button>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}${unDia ? '' : ` · ${h.cierres.length} cierre${h.cierres.length === 1 ? '' : 's'}`}</span>
         </div>
-        ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0 })}
+        ${_hojaTablaHtml({ ...h, click: h.cierres.length ? 'cierre' : null })}
+        ${h.cierres.length ? `<p style="margin:6px 0 0;font-size:0.78rem;color:var(--admin-muted);">${h.cierres.length === 1 ? 'Toca la hoja para ver la factura del cierre de caja.' : 'Toca un cierre en Movimientos para ver su factura.'}</p>` : ''}
         <div style="margin:12px 0;">${estado}</div>
         <button type="button" class="hg-plegar" data-lc-hoja-mov aria-expanded="${_lcHojaMov}">${_lcHojaMov ? '▼' : '▶'} Movimientos (${filas.length})</button>
         <div class="caja-ledger-wrap" style="${_lcHojaMov ? '' : 'display:none;'}margin-top:8px;">
@@ -38153,9 +38141,18 @@ document.getElementById('lcHojaWrap')?.addEventListener('click', (e) => {
     }
     if (e.target.closest('[data-lc-hoja-mov]')) { _lcHojaMov = !_lcHojaMov; _renderLcHoja(); return; }
     if (e.target.closest('[data-lc-hoja-gasto]')) { openGastoModal(); return; }
-    if (e.target.closest('[data-hoja-gastos]') && _lcHojaUltima) {
+    const fCierre = e.target.closest('[data-lc-cierre]');
+    if (fCierre && !e.target.closest('[data-lc-hoja-ventas]')) {
+        const c = _cierresCajaState.find((x) => x.id === fCierre.dataset.lcCierre);
+        if (c) _openCierreDetalleModal(c);
+        return;
+    }
+    if (e.target.closest('[data-hoja-cierre]') && _lcHojaUltima) {
         const h = _lcHojaUltima;
-        _openGastosDetalleModal(h.dia, h.hasta, { soloVer: true });
+        if (h.cierres.length === 1) {
+            const c = _cierresCajaState.find((x) => x.id === h.cierres[0].id) || h.cierres[0];
+            _openCierreDetalleModal(c);
+        } else if (h.cierres.length > 1 && !_lcHojaMov) { _lcHojaMov = true; _renderLcHoja(); }
         return;
     }
     if (e.target.closest('[data-lc-hoja-ventas]')) {
@@ -38260,6 +38257,7 @@ async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
     await loadCierresCaja();
     try { await loadGastosCaja(); } catch (_) { /* no bloquea */ }
     _renderLcTable();
+    if (document.getElementById('diaDetalleModal')) _pintarDiaDetalle();
     try { renderCajaDiaria(); renderGastosInformes(); } catch (_) { /* pantallas que quizá no están abiertas */ }
 }
 
@@ -38451,6 +38449,121 @@ document.addEventListener('click', (e) => {
     if (!e.target.closest('#lcBalHoja .cierre-drp')) { _lcBalDrp = false; _renderLcTable(); }
 });
 
+// ── LISTA CON EL FORMATO DE LA HOJA (días de Balance y meses de Por mes, 18 dic 2026) ─────────────────────────────
+// Encabezado naranja, Entró en verde, Salió en rojo, Quedó y Acumulado; una fila del total abajo. Se toca la fila
+// para ver el detalle (sin botones «Ver»).
+function _listaGridHtml({ primera = 'Día', filas = [] }) {
+    const nada = (rojo) => `<span style="color:${rojo ? 'rgba(252,165,165,0.55)' : 'var(--admin-muted)'};">—</span>`;
+    const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : nada(false));
+    const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : nada(true));
+    const neto = (v, grande) => `<span style="color:${v >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;${grande ? 'font-size:1rem;' : ''}">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
+    const blanco = (v) => `<span style="color:${v >= 0 ? 'rgba(255,255,255,0.85)' : '#fca5a5'};">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
+    const celda = (r, c, html, cls, attr = '') => `<div class="${cls}" style="--r:${r};--c:${c};"${attr}>${html}</div>`;
+    const cab = [primera, 'Entró', 'Salió', 'Quedó', 'Acumulado'];
+    let r = 1;
+    const out = [cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')];
+    filas.forEach((f) => {
+        r += 1;
+        const at = ` ${f.attr} title="Ver el detalle"`;
+        out.push(
+            celda(r, 1, `${escapeHtml(f.titulo)}${f.sub ? `<small>${escapeHtml(f.sub)}</small>` : ''}`, 'hg-lab hg-fila hg-click', at),
+            celda(r, 2, verde(f.entra), 'hg-v hg-fila hg-click', at),
+            celda(r, 3, rojo(f.sale), 'hg-v hg-sale hg-fila hg-click', at),
+            celda(r, 4, neto(f.quedo), 'hg-v hg-fila hg-click', at),
+            celda(r, 5, blanco(f.acum), 'hg-v hg-fila hg-click', at),
+        );
+    });
+    const tot = (k) => filas.reduce((t, f) => t + Number(f[k] || 0), 0);
+    r += 1;
+    out.push(
+        celda(r, 1, 'Total', 'hg-lab hg-pie'),
+        celda(r, 2, verde(tot('entra')), 'hg-v hg-pie'),
+        celda(r, 3, rojo(tot('sale')), 'hg-v hg-sale hg-pie'),
+        celda(r, 4, neto(tot('quedo'), true), 'hg-v hg-pie'),
+        celda(r, 5, '', 'hg-v hg-pie'),
+    );
+    return `<div class="hoja-grid hoja-grid--lista" style="grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,1fr));">${out.join('')}</div>`;
+}
+
+// Ventana de un día de Balance: la hoja del día (tocar «Sale» corrige gastos), sus cierres (factura) y lo demás.
+let _diaDetalleDk = null;
+function _openDiaDetalleModal(dk) {
+    _diaDetalleDk = dk;
+    document.getElementById('diaDetalleModal')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'diaDetalleModal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:15000;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    document.body.appendChild(overlay);
+    _bindOverlayClose(overlay, () => overlay.remove());
+    _pintarDiaDetalle();
+}
+
+function _pintarDiaDetalle() {
+    const overlay = document.getElementById('diaDetalleModal');
+    const dk = _diaDetalleDk;
+    if (!overlay || !dk) return;
+    const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const h = hojaDelDia({ dia: dk, cierres, externos, normalizar: _normalizePaymentMethodId });
+    const delDia = (lista) => lista.filter((x) => _diaBogota(_tsMs(x.registradoAt)) === dk);
+    const etiq = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon ? m.icon + ' ' : ''}${escapeHtml(m.label)}` : escapeHtml(k || ''); };
+    const hora = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '');
+    const items = [
+        ...h.cierres.map((c) => `<div class="gd-item hg-click" data-dia-cierre="${escapeHtml(c.id || '')}" style="background:rgba(110,231,183,0.05);border-color:rgba(110,231,183,0.16);">
+            <div class="gd-fila"><div><div class="gd-titulo">🧾 Cierre de caja · ${hora(_tsMs(c.closedAt))}</div>
+            <div class="gd-meta" style="text-transform:none;">${(Number(c.transactionCount || 0) - Number(c.voidedCount || 0)).toLocaleString('es-CO')} ventas · toca para ver la factura</div></div>
+            <div class="gd-monto" style="color:#6ee7b7;">${formatMoney(Number(c.ingresosTotal ?? c.grandTotal ?? 0))}</div></div></div>`),
+        ...delDia(_trasladosState).map((t) => `<div class="gd-item" style="background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.1);">
+            <div class="gd-fila"><div><div class="gd-titulo">🔄 Traslado · ${hora(_tsMs(t.registradoAt))}</div>
+            <div class="gd-meta" style="text-transform:none;">${etiq(t.methodFrom)} → ${etiq(t.methodTo)}</div></div>
+            <div class="gd-monto" style="color:rgba(255,255,255,0.8);">${formatMoney(Number(t.monto || 0))}</div></div></div>`),
+        ...delDia(_ajustesSaldoState).map((a) => `<div class="gd-item" style="background:rgba(250,204,21,0.05);border-color:rgba(250,204,21,0.18);">
+            <div class="gd-fila"><div><div class="gd-titulo">⚖️ Ajuste de saldo · ${hora(_tsMs(a.registradoAt))}</div>
+            <div class="gd-meta" style="text-transform:none;">${Object.entries(a.porMetodo || {}).filter(([, v]) => Number(v)).map(([k, v]) => `${etiq(k)} ${Number(v) > 0 ? '+' : '−'}${formatMoney(Math.abs(Number(v)))}`).join(' · ') || 'Sin detalle'}</div></div></div></div>`),
+    ];
+    const fecha = new Date(`${dk}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    overlay.innerHTML = `
+    <div class="gd-caja" style="max-width:720px;">
+        <div class="gd-cab">
+            <div>
+                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Balance del día</div>
+                <div style="font-size:1rem;font-weight:700;color:#fff;text-transform:capitalize;">${escapeHtml(fecha)}</div>
+            </div>
+            <button type="button" data-dia-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
+        </div>
+        <div class="gd-lista">
+            ${_hojaTablaHtml({ ...h, click: h.gastos.length ? 'gastos' : null })}
+            ${h.gastos.length ? '<p style="margin:0;font-size:0.78rem;color:var(--admin-muted);">Toca «Sale» para ver cada gasto, cambiarle la cuenta o borrarlo.</p>' : ''}
+            ${items.join('')}
+        </div>
+    </div>`;
+}
+
+document.addEventListener('click', (e) => {
+    const modal = e.target.closest('#diaDetalleModal');
+    if (modal) {
+        if (e.target.closest('[data-dia-cerrar]')) { modal.remove(); return; }
+        if (e.target.closest('[data-hoja-gastos]')) { _openGastosDetalleModal(_diaDetalleDk, _diaDetalleDk); return; }
+        const ci = e.target.closest('[data-dia-cierre]');
+        if (ci) { const c = _cierresCajaState.find((x) => x.id === ci.dataset.diaCierre); if (c) _openCierreDetalleModal(c); }
+        return;
+    }
+    const dia = e.target.closest('#lcListaGrid [data-lc-dia]');
+    if (dia) { _openDiaDetalleModal(dia.dataset.lcDia); return; }
+    const mes = e.target.closest('#lcListaGrid [data-lc-mes]');
+    if (mes) {
+        // Por mes → abre ese mes en Balance (la hoja del mes y sus días).
+        const k = mes.dataset.lcMes;
+        const ultimo = new Date(Date.UTC(Number(k.slice(0, 4)), Number(k.slice(5, 7)), 0)).toISOString().slice(0, 10);
+        _lcBalDesde = `${k}-01`;
+        _lcBalHasta = ultimo > _diaBogota() ? _diaBogota() : ultimo;
+        _lcBalDias = true;
+        _lcModo = 'dia';
+        document.querySelectorAll('#lcModoRow [data-lc-modo]').forEach((x) => x.classList.toggle('active', x.dataset.lcModo === 'dia'));
+        _renderLcTable();
+    }
+});
+
 function _renderLcTable() {
     const lcHead = document.getElementById('lcHead');
     const lcBody = document.getElementById('lcBody');
@@ -38464,6 +38577,8 @@ function _renderLcTable() {
     if (_saldosGrid) _saldosGrid.innerHTML = '';
     const _balHoja = document.getElementById('lcBalHoja');
     const _balDiasBtn = document.getElementById('lcBalDiasBtn');
+    const _listaGrid = document.getElementById('lcListaGrid');
+    if (_listaGrid) { _listaGrid.innerHTML = ''; _listaGrid.style.display = 'none'; }
     const _tablaWrap = document.getElementById('lcTablaWrap');
     const _tablaHint = document.getElementById('lcTablaHint');
     if (_balHoja) _balHoja.innerHTML = '';
@@ -38581,8 +38696,24 @@ function _renderLcTable() {
     if (_balDiasBtn) {
         _balDiasBtn.innerHTML = `<button type="button" class="hg-plegar" data-lc-bal-dias aria-expanded="${_lcBalDias}">${_lcBalDias ? '▼' : '▶'} Días (${diasVer.length})</button>`;
     }
-    if (_tablaWrap) _tablaWrap.style.display = _lcBalDias ? '' : 'none';
-    if (_tablaHint) _tablaHint.style.display = _lcBalDias ? '' : 'none';
+    // La tabla vieja ya no se muestra: los días van en la lista con el formato de la hoja.
+    if (_tablaWrap) _tablaWrap.style.display = 'none';
+    if (_tablaHint) _tablaHint.style.display = 'none';
+    const _listaEl = document.getElementById('lcListaGrid');
+    if (_listaEl) {
+        const DIAS_L = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        _listaEl.style.display = _lcBalDias ? '' : 'none';
+        _listaEl.innerHTML = _listaGridHtml({
+            primera: 'Día',
+            filas: diasVer.map((dk) => {
+                const dg = dayGroups[dk];
+                const d = new Date(`${dk}T12:00:00Z`);
+                return { attr: `data-lc-dia="${dk}"`, titulo: `${DIAS_L[d.getUTCDay()]} ${d.getUTCDate()}`,
+                    sub: d.toLocaleDateString('es-CO', { month: 'short', timeZone: 'UTC' }),
+                    entra: dg.ingT, sale: dg.gasT, quedo: dg.netT, acum: acum[dk] || 0 };
+            }),
+        });
+    }
     const pIng = diasVer.reduce((t, dk) => t + dayGroups[dk].ingT, 0);
     const pEgr = diasVer.reduce((t, dk) => t + dayGroups[dk].gasT, 0);
     const pNet = diasVer.reduce((t, dk) => t + dayGroups[dk].netT, 0);
