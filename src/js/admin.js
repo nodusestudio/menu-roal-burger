@@ -34079,7 +34079,7 @@ function _gastoHojaSaleHtml(sale) {
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
     const n = cuentas.length + 1;
     const total = Object.values(sale).reduce((t, v) => t + v, 0);
-    return `<div class="hoja-grid" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
         ${['', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Sale', 'hg-lab hg-sale')}
         ${cuentas.map((k, i) => celda(2, i + 2, plata(sale[k] || 0), 'hg-v')).join('')}
@@ -37985,7 +37985,7 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
     const tocaS = modo === 'cierre' || modo === 'gastos';
     const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
     // «Quedó» es un solo cuadrito, abajo, en la columna Total (como en Roal Caja).
-    return `<div class="hoja-grid hoja-grid--quedo" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid hoja-grid--quedo" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
         ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Entra', 'hg-lab', tocaE)}
         ${celda(2, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v', tocaE)}
@@ -38008,7 +38008,7 @@ function _saldosGridHtml(porCuenta, total) {
     const plata = (n) => `<span style="color:${n >= 0 ? '#6ee7b7' : '#fca5a5'};">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>`;
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
     const n = cuentas.length + 1;
-    return `<div class="hoja-grid hoja-grid--saldos" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid hoja-grid--saldos" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
         ${['', ...cuentas.map(etiqueta), 'Total Roal'].map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Hay', 'hg-lab')}
         ${cuentas.map((k, i) => celda(2, i + 2, plata(porCuenta[k]), 'hg-v')).join('')}
@@ -38483,7 +38483,7 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
     const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : '<span style="color:rgba(252,165,165,0.55);">—</span>');
     const celda = (r, c, html, cls, attr = '', span = false) => `<div class="${cls}" style="--r:${span ? `${r} / span 2` : r};--c:${c};"${attr}>${html}</div>`;
     const n = cuentas.length + 2; // Ventas + cuentas + Total
-    const out = [['', '', 'Ventas', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, i === 0 ? primera : t, 'hg-h')).join('')];
+    const out = [['', '', 'Ventas', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, i === 0 ? primera : t, i === 0 ? 'hg-h hg-h1' : 'hg-h')).join('')];
     let r = 2;
     const bloque = (titulo, sub, h, attr, extra) => {
         const tE = cuentas.reduce((t, k) => t + (h.entra[k] || 0), 0);
@@ -38514,7 +38514,7 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
     });
     const q = bloque('Total', '', sum, '', ' hg-pie');
     out.push(celda(r, n + 2, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo'));
-    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(96px,0.8fr) 58px repeat(${n - 1},minmax(0,1fr)) minmax(0,1.2fr);">${out.join('')}</div>`;
+    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(120px,0.9fr) 76px repeat(${n - 1},minmax(0,1fr)) minmax(0,1.2fr);">${out.join('')}</div>`;
     const movil = `<div class="lista-movil">${filas.map((f) => `<div class="lista-movil-dia hg-click" ${f.attr} title="Ver el detalle">
             <div class="lista-movil-tit">${escapeHtml(f.titulo)}${f.sub ? ` <small>${escapeHtml(f.sub)}</small>` : ''} <span>›</span></div>
             ${_hojaTablaHtml(f.h)}
