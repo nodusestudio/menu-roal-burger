@@ -13922,6 +13922,16 @@
             .cierre-drp-panel { max-width: calc(100vw - 32px); }
         }
         /* ── Celular: encabezados de tarjeta y botones que no se salgan del margen (18 dic 2026) ── */
+        /* Mismo formato en todo Caja y Finanzas: encabezados naranja como Roal Caja, movimientos plegables. */
+        .caja-ledger-table thead th { background: rgba(255,122,26,0.9); color: #fff !important; border-bottom-color: rgba(255,122,26,0.9); }
+        .hg-estado { padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: var(--admin-muted); }
+        .hg-estado.ok { font-weight: 700; background: rgba(110,231,183,0.08); border-color: rgba(110,231,183,0.25); color: #6ee7b7; }
+        .hg-estado.bad { font-weight: 700; background: rgba(252,165,165,0.08); border-color: rgba(252,165,165,0.25); color: #fca5a5; }
+        .hg-plegar { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: inherit; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .hg-plegar:hover { border-color: rgba(255,122,26,0.5); }
+        #card-caja-diaria.caja-mov-cerrado > .table-scroll-hint,
+        #card-caja-diaria.caja-mov-cerrado > .caja-ledger-wrap { display: none; }
+        #lcSaldosGrid { display: block !important; }
         /* Hoja del día como Roal Caja: filas Entra / Sale, columnas por cuenta; en el celular se voltea. */
         .hoja-grid { display: grid; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,0.03); }
         .hoja-grid > * { grid-row: var(--r); grid-column: var(--c); display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding: 6px 10px; border-right: 1px solid rgba(255,255,255,0.07); border-bottom: 1px solid rgba(255,255,255,0.07); font-weight: 700; white-space: nowrap; min-width: 0; }
@@ -13933,6 +13943,7 @@
             .hoja-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) !important; }
             .hoja-grid > * { grid-row: var(--c); grid-column: var(--r); font-size: 0.85rem; padding: 6px 8px; }
             .hoja-grid .hg-h { justify-content: flex-start; }
+            .hoja-grid--saldos { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) !important; }
         }
         @media (max-width: 700px) {
             .menu-inner-panel .card-head { flex-wrap: wrap; }
@@ -13941,8 +13952,6 @@
             #lcModoRow { flex: 1 1 100%; }
             #lcModoRow .date-preset-btn { flex: 1 1 0; }
             #lcHojaWrap { padding: 0 2px; }
-            #lcSaldosGrid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-            #lcSaldosGrid > div { min-width: 0 !important; }
         }
     </style>
     <style>
