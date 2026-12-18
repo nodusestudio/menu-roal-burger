@@ -37891,15 +37891,15 @@ function _renderLcMeses(lcHead, lcBody, lcFoot) {
     const lista = document.getElementById('lcListaGrid');
     if (!lista) return;
     lista.style.display = '';
-    const acum = {};
-    [...meses].reverse().reduce((t, m) => { acum[m.mes] = t + m.neto; return acum[m.mes]; }, 0);
+    const _cM = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const _eM = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
     lista.innerHTML = meses.length ? _listaGridHtml({
         primera: 'Mes',
         filas: meses.map((m) => {
             const d = new Date(`${m.mes}-15T12:00:00Z`);
             return { attr: `data-lc-mes="${m.mes}"`, titulo: d.toLocaleDateString('es-CO', { month: 'short', timeZone: 'UTC' }).replace('.', ''),
                 sub: `${d.getUTCFullYear()} · ${m.dias} cierre${m.dias === 1 ? '' : 's'}`,
-                entra: m.ventas, sale: m.gastosCaja + m.gastosCuenta, quedo: m.neto, acum: acum[m.mes] };
+                h: hojaDelDia({ dia: `${m.mes}-01`, hasta: `${m.mes}-31`, cierres: _cM, externos: _eM, normalizar: _normalizePaymentMethodId }) };
         }),
     }) + '<p style="margin:6px 0 0;font-size:0.78rem;color:var(--admin-muted);">Toca un mes para verlo en Balance.</p>'
         : '<div class="hg-estado">Sin registros.</div>';
@@ -38453,36 +38453,56 @@ document.addEventListener('click', (e) => {
 // Encabezado naranja, Entró en verde, Salió en rojo, Quedó y Acumulado; una fila del total abajo. Se toca la fila
 // para ver el detalle (sin botones «Ver»).
 function _listaGridHtml({ primera = 'Día', filas = [] }) {
-    const nada = (rojo) => `<span style="color:${rojo ? 'rgba(252,165,165,0.55)' : 'var(--admin-muted)'};">—</span>`;
-    const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : nada(false));
-    const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : nada(true));
-    const neto = (v, grande) => `<span style="color:${v >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;${grande ? 'font-size:1rem;' : ''}">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
-    const blanco = (v) => `<span style="color:${v >= 0 ? 'rgba(255,255,255,0.85)' : '#fca5a5'};">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
-    const celda = (r, c, html, cls, attr = '') => `<div class="${cls}" style="--r:${r};--c:${c};"${attr}>${html}</div>`;
-    const cab = [primera, 'Entró', 'Salió', 'Quedó', 'Acumulado'];
-    let r = 1;
-    const out = [cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')];
-    filas.forEach((f) => {
-        r += 1;
-        const at = ` ${f.attr} title="Ver el detalle"`;
+    // Cada fila (día o mes) en dos líneas, igual que la hoja: Entra y Sale, con Ventas · cada cuenta · Total.
+    // En el celular cada día se muestra como su propia hoja (la misma que se voltea), para que quepa sin deslizar.
+    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
+    filas.forEach((f) => Object.keys({ ...(f.h.entra || {}), ...(f.h.sale || {}) }).forEach((k) => {
+        if (!cuentas.includes(k) && (Math.round(f.h.entra[k] || 0) || Math.round(f.h.sale[k] || 0))) cuentas.push(k);
+    }));
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : '<span style="color:var(--admin-muted);">—</span>');
+    const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : '<span style="color:rgba(252,165,165,0.55);">—</span>');
+    const celda = (r, c, html, cls, attr = '', span = false) => `<div class="${cls}" style="--r:${span ? `${r} / span 2` : r};--c:${c};"${attr}>${html}</div>`;
+    const n = cuentas.length + 2; // Ventas + cuentas + Total
+    const out = [['', '', 'Ventas', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, i === 0 ? primera : t, 'hg-h')).join('')];
+    let r = 2;
+    const bloque = (titulo, sub, h, attr, extra) => {
+        const tE = cuentas.reduce((t, k) => t + (h.entra[k] || 0), 0);
+        const tS = cuentas.reduce((t, k) => t + (h.sale[k] || 0), 0);
+        const at = attr ? ` ${attr} title="Ver el detalle"` : '';
+        const ck = attr ? ' hg-click' : '';
         out.push(
-            celda(r, 1, `${escapeHtml(f.titulo)}${f.sub ? `<small>${escapeHtml(f.sub)}</small>` : ''}`, 'hg-lab hg-fila hg-click', at),
-            celda(r, 2, verde(f.entra), 'hg-v hg-fila hg-click', at),
-            celda(r, 3, rojo(f.sale), 'hg-v hg-sale hg-fila hg-click', at),
-            celda(r, 4, neto(f.quedo), 'hg-v hg-fila hg-click', at),
-            celda(r, 5, blanco(f.acum), 'hg-v hg-fila hg-click', at),
+            celda(r, 1, `${escapeHtml(titulo)}${sub ? `<small>${escapeHtml(sub)}</small>` : ''}`, `hg-lab hg-dia hg-ini${ck}${extra}`, at, true),
+            celda(r, 2, 'Entra', `hg-lab hg-ini${ck}${extra}`, at),
+            celda(r, 3, verde(h.ventas || 0), `hg-v hg-ini${ck}${extra}`, at),
+            ...cuentas.map((k, i) => celda(r, i + 4, verde(h.entra[k] || 0), `hg-v hg-ini${ck}${extra}`, at)),
+            celda(r, n + 2, verde(tE), `hg-v hg-tot hg-ini${ck}${extra}`, at),
+            celda(r + 1, 2, 'Sale', `hg-lab hg-sale${ck}${extra}`, at),
+            celda(r + 1, 3, rojo(0), `hg-v hg-na hg-sale${ck}${extra}`, at),
+            ...cuentas.map((k, i) => celda(r + 1, i + 4, rojo(h.sale[k] || 0), `hg-v hg-sale${ck}${extra}`, at)),
+            celda(r + 1, n + 2, rojo(tS), `hg-v hg-tot hg-sale${ck}${extra}`, at),
         );
+        r += 2;
+        return tE - tS;
+    };
+    filas.forEach((f) => bloque(f.titulo, f.sub, f.h, f.attr, ''));
+    // Total del periodo (dos líneas) y el cuadrito «Quedó» abajo en la columna Total.
+    const sum = { ventas: 0, entra: {}, sale: {} };
+    filas.forEach((f) => {
+        sum.ventas += Number(f.h.ventas || 0);
+        Object.entries(f.h.entra || {}).forEach(([k, v]) => { sum.entra[k] = (sum.entra[k] || 0) + Number(v || 0); });
+        Object.entries(f.h.sale || {}).forEach(([k, v]) => { sum.sale[k] = (sum.sale[k] || 0) + Number(v || 0); });
     });
-    const tot = (k) => filas.reduce((t, f) => t + Number(f[k] || 0), 0);
-    r += 1;
-    out.push(
-        celda(r, 1, 'Total', 'hg-lab hg-pie'),
-        celda(r, 2, verde(tot('entra')), 'hg-v hg-pie'),
-        celda(r, 3, rojo(tot('sale')), 'hg-v hg-sale hg-pie'),
-        celda(r, 4, neto(tot('quedo'), true), 'hg-v hg-pie'),
-        celda(r, 5, '', 'hg-v hg-pie'),
-    );
-    return `<div class="hoja-grid hoja-grid--lista" style="grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,1fr));">${out.join('')}</div>`;
+    const q = bloque('Total', '', sum, '', ' hg-pie');
+    out.push(celda(r, n + 2, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo'));
+    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(78px,0.9fr) 52px repeat(${n},minmax(0,1fr));">${out.join('')}</div>`;
+    const movil = `<div class="lista-movil">${filas.map((f) => `<div class="lista-movil-dia hg-click" ${f.attr} title="Ver el detalle">
+            <div class="lista-movil-tit">${escapeHtml(f.titulo)}${f.sub ? ` <small>${escapeHtml(f.sub)}</small>` : ''} <span>›</span></div>
+            ${_hojaTablaHtml(f.h)}
+        </div>`).join('')}
+        <div class="lista-movil-dia"><div class="lista-movil-tit">Total</div>${_hojaTablaHtml(sum)}</div>
+    </div>`;
+    return escritorio + movil;
 }
 
 // Ventana de un día de Balance: la hoja del día (tocar «Sale» corrige gastos), sus cierres (factura) y lo demás.
@@ -38702,6 +38722,8 @@ function _renderLcTable() {
     const _listaEl = document.getElementById('lcListaGrid');
     if (_listaEl) {
         const DIAS_L = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const _cierresDia = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+        const _externosDia = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
         _listaEl.style.display = _lcBalDias ? '' : 'none';
         _listaEl.innerHTML = _listaGridHtml({
             primera: 'Día',
@@ -38710,7 +38732,7 @@ function _renderLcTable() {
                 const d = new Date(`${dk}T12:00:00Z`);
                 return { attr: `data-lc-dia="${dk}"`, titulo: `${DIAS_L[d.getUTCDay()]} ${d.getUTCDate()}`,
                     sub: d.toLocaleDateString('es-CO', { month: 'short', timeZone: 'UTC' }),
-                    entra: dg.ingT, sale: dg.gasT, quedo: dg.netT, acum: acum[dk] || 0 };
+                    h: hojaDelDia({ dia: dk, cierres: _cierresDia, externos: _externosDia, normalizar: _normalizePaymentMethodId }) };
             }),
         });
     }
