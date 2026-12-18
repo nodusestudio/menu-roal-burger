@@ -3375,14 +3375,13 @@ const NAV2_GRUPOS = [
     // Finanzas abre en el formato de Roal Caja (Por día y balance). La vista vieja de cierres queda más abajo,
     // porque desde ahí se exporta y se mueve dinero entre cuentas.
     // Finanzas es UNA sola hoja: la de Roal Caja (Por día · Balance · Por mes), con Registrar gasto y Mover dinero adentro.
-    // Las pantallas viejas (lista de gastos, detalle de cierres, resultado) quedan en Informes anteriores, también con PIN.
+    // Informes anteriores: solo Métricas y Resultado. «Cierres (detalle)» y «Gastos (lista)» salieron del menú el 18 dic 2026
+    // (Johan: lo mismo ya se ve en Finanzas). Sus paneles siguen en la página para FODI y los avisos que los abren.
     { id: 'finanzas', icono: '🔒', etiqueta: 'Finanzas', items: [
         { id: 'caja.movimientos', etiqueta: 'Finanzas', target: 'informes', seccion: 'libro-contable' }
     ] },
     { id: 'informes', icono: '📊', etiqueta: 'Informes anteriores', items: [
         { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' },
-        { id: 'caja.cierres', etiqueta: 'Cierres (detalle)', target: 'informes', seccion: 'historial' },
-        { id: 'caja.gastos', etiqueta: 'Gastos (lista)', target: 'informes', seccion: 'gastos' },
         { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
     ] },
     { id: 'catalogo', icono: '🍔', etiqueta: 'Catálogo', items: [

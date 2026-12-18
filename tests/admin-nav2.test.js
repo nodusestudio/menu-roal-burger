@@ -50,10 +50,12 @@ test('todo elemento del menú nuevo apunta a un botón viejo que existe', () => 
 const seccionesConfig = [...html.matchAll(/data-section-tab="([a-z_-]+)" data-section-scope="configuracion"/g)].map((m) => m[1]);
 const ambitoDe = (i) => (i.target === 'configuracion' ? 'configuracion' : 'informes');
 
-test('las 5 pestañas internas de Informes están cubiertas, una sola vez cada una', () => {
+test('pestañas internas de Informes: cada una a lo sumo una vez; Cierres (detalle) y Gastos (lista) salieron del menú', () => {
     assert.deepEqual([...seccionesInformes].sort(), ['caja-diaria', 'gastos', 'historial', 'libro-contable', 'tickets']);
     const usadas = itemsTodos.filter((i) => i.seccion && ambitoDe(i) === 'informes').map((i) => i.seccion);
-    assert.deepEqual([...usadas].sort(), [...seccionesInformes].sort(), 'cada pestaña de Informes debe tener un elemento y solo uno');
+    // 18 dic 2026, Johan: «Cierres (detalle)» y «Gastos (lista)» se quitan del menú (lo mismo se ve en Finanzas).
+    // Sus paneles siguen en la página para FODI y los avisos.
+    assert.deepEqual([...usadas].sort(), ['caja-diaria', 'libro-contable', 'tickets']);
     assert.equal(new Set(usadas).size, usadas.length);
 });
 

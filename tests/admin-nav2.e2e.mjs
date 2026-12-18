@@ -69,8 +69,9 @@ try {
   ok(await pag.locator('[data-nav2-lista="caja"]').isVisible(), 'el grupo Caja muestra sus 6 elementos');
   await pag.waitForTimeout(450); await pag.screenshot({ path: `${out}/nav2-2-caja.png` });
 
-  await pag.locator('.nav2-sub[data-nav2-item="caja.cierres"]').click();
-  ok(await pag.evaluate(() => { const p = document.querySelector('[data-section-panel="historial"][data-section-scope="informes"]'); return !p.hidden && getComputedStyle(p).display !== 'none' && p.closest('.admin-tab-panel').classList.contains('active'); }), '«Cierres» abre el Historial de Cajas');
+  await pag.locator('.nav2-sub[data-nav2-item="caja.movimientos"]').click();
+  ok(await pag.evaluate(() => { const p = document.querySelector('[data-section-panel="libro-contable"][data-section-scope="informes"]'); return !p.hidden && getComputedStyle(p).display !== 'none' && p.closest('.admin-tab-panel').classList.contains('active'); }), '«Finanzas» abre la hoja de Finanzas');
+  ok(await pag.locator('.nav2-sub[data-nav2-item="caja.cierres"]').count() === 0, '«Cierres (detalle)» ya no está en el menú');
   ok(await pag.evaluate(() => { const p = document.querySelector('[data-section-panel="caja-diaria"][data-section-scope="informes"]'); return p.hidden || getComputedStyle(p).display === 'none'; }), 'y oculta Caja Diaria');
   ok(await pag.locator('nav[aria-label="Secciones de Informes"]').isHidden(), 'las pestañas internas de Informes quedan ocultas (están en el menú)');
 
