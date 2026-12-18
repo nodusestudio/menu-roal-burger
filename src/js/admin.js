@@ -3374,15 +3374,16 @@ const NAV2_GRUPOS = [
     ] },
     // Finanzas abre en el formato de Roal Caja (Por día y balance). La vista vieja de cierres queda más abajo,
     // porque desde ahí se exporta y se mueve dinero entre cuentas.
+    // Finanzas es UNA sola hoja: la de Roal Caja (Por día · Balance · Por mes), con Registrar gasto y Mover dinero adentro.
+    // Las pantallas viejas (lista de gastos, detalle de cierres, resultado) quedan en Informes anteriores, también con PIN.
     { id: 'finanzas', icono: '🔒', etiqueta: 'Finanzas', items: [
-        { id: 'caja.movimientos', etiqueta: 'Por día y balance', target: 'informes', seccion: 'libro-contable' },
-        { id: 'caja.gastos', etiqueta: 'Gastos', target: 'informes', seccion: 'gastos' },
-        { id: 'caja.cierres', etiqueta: 'Cierres y mover dinero', target: 'informes', seccion: 'historial' },
-        { id: 'caja.categorias', etiqueta: 'Categorías de gastos', target: 'configuracion', seccion: 'categorias_gastos' },
-        { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
+        { id: 'caja.movimientos', etiqueta: 'Finanzas', target: 'informes', seccion: 'libro-contable' }
     ] },
     { id: 'informes', icono: '📊', etiqueta: 'Informes anteriores', items: [
-        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' }
+        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' },
+        { id: 'caja.cierres', etiqueta: 'Cierres (detalle)', target: 'informes', seccion: 'historial' },
+        { id: 'caja.gastos', etiqueta: 'Gastos (lista)', target: 'informes', seccion: 'gastos' },
+        { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
     ] },
     { id: 'catalogo', icono: '🍔', etiqueta: 'Catálogo', items: [
         { id: 'catalogo.articulos', etiqueta: 'Artículos', target: 'menu' },
@@ -3411,7 +3412,8 @@ const NAV2_GRUPOS = [
         { id: 'config.meseros', etiqueta: 'Meseros', target: 'configuracion', seccion: 'meseros' },
         { id: 'config.impresora', etiqueta: 'Impresora', target: 'configuracion', seccion: 'impresora' },
         { id: 'config.publico', etiqueta: 'Menú público', target: 'configuracion', seccion: 'botones' },
-        { id: 'config.seguridad', etiqueta: 'Seguridad', target: 'configuracion', seccion: 'seguridad' }
+        { id: 'config.seguridad', etiqueta: 'Seguridad', target: 'configuracion', seccion: 'seguridad' },
+        { id: 'caja.categorias', etiqueta: 'Categorías de gastos', target: 'configuracion', seccion: 'categorias_gastos' }
     ] }
 ];
 const NAV2_STORAGE_KEY = 'roal_admin_menu';
@@ -34764,6 +34766,10 @@ async function openAjusteSaldosModal() {
     });
 }
 document.getElementById('ajusteSaldosBtn')?.addEventListener('click', openAjusteSaldosModal);
+// Los mismos dos, ahora dentro de Finanzas (menú «🔄 Mover dinero»).
+document.getElementById('finTrasladoBtn')?.addEventListener('click', openTrasladoModal);
+document.getElementById('finAjusteBtn')?.addEventListener('click', openAjusteSaldosModal);
+document.getElementById('finGastoBtn')?.addEventListener('click', () => openGastoModal());
 document.getElementById('gastoCancelBtn')?.addEventListener('click', closeGastoModal);
 document.getElementById('gastoCloseBtn')?.addEventListener('click', closeGastoModal);
 document.getElementById('gastoModal')?.addEventListener('click', (e) => {
@@ -37825,51 +37831,44 @@ function _renderLcMeses(lcHead, lcBody, lcFoot) {
         ajustes: _ajustesSaldoState.map((a) => ({ ...a, _dia: _diaBogota(_tsMs(a.registradoAt)) })),
         normalizar: _normalizePaymentMethodId,
     });
-    // Columnas de cuentas: las de Configuración en su orden, y al final cualquier otra que tenga plata.
-    const conPlata = new Set();
-    meses.forEach((m) => Object.entries(m.porMetodo).forEach(([k, v]) => { if (Math.round(v)) conPlata.add(k); }));
-    const orden = getPaymentMethods().map((m) => m.id).filter((k) => conPlata.has(k));
-    conPlata.forEach((k) => { if (!orden.includes(k)) orden.push(k); });
-    const col = orden.length + 5;
-    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : escapeHtml(k); };
-    const plata = (n, cls = '') => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : '<span style="color:var(--admin-muted);">—</span>');
+    // Mismas columnas que Balance (Entró · Salió · Neto · Acumulado), para que todo quepa en la pantalla.
+    const nada = '<span style="color:var(--admin-muted);">—</span>';
+    const plata = (n, cls = '') => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : nada);
+    const neto = (n) => `<span style="color:${n >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>`;
     const nombreMes = (k) => {
         const t = new Date(`${k}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
         return t.charAt(0).toUpperCase() + t.slice(1);
     };
-
     if (lcHead) lcHead.innerHTML = `<tr>
         <th class="col-left">Mes</th>
-        <th class="col-entrada">Ventas</th>
-        ${orden.map((k) => `<th>${etiqueta(k)}</th>`).join('')}
-        <th class="col-salida" title="Gastos pagados con el efectivo del cajón (dentro de los cierres)">Gastos del cajón</th>
-        <th class="col-salida" title="Gastos pagados desde una cuenta o con efectivo guardado (Finanzas)">Gastos desde cuenta</th>
+        <th class="col-entrada">Entró</th>
+        <th class="col-salida">Salió</th>
         <th>Neto</th>
+        <th>Acumulado</th>
     </tr>`;
     if (!meses.length) {
-        lcBody.innerHTML = `<tr><td class="caja-empty" colspan="${col}">Sin registros.</td></tr>`;
+        lcBody.innerHTML = `<tr><td class="caja-empty" colspan="5">Sin registros.</td></tr>`;
         if (lcFoot) lcFoot.innerHTML = '';
         return;
     }
+    const acum = {};
+    [...meses].reverse().reduce((t, m) => { acum[m.mes] = t + m.neto; return acum[m.mes]; }, 0);
     lcBody.innerHTML = meses.map((m) => `<tr style="border-top:1px solid rgba(255,255,255,0.06);">
         <td class="col-left" style="font-weight:700;white-space:nowrap;">${nombreMes(m.mes)}
-            <span style="font-size:0.7rem;color:var(--admin-muted);display:block;">${m.dias} cierre${m.dias === 1 ? '' : 's'} · ${m.pedidos.toLocaleString('es-CO')} pedidos${Math.round(m.ajustes) ? ` · ajustes ${m.ajustes < 0 ? '−' : '+'}${formatMoney(Math.abs(m.ajustes))}` : ''}</span>
+            <span style="font-size:0.7rem;color:var(--admin-muted);display:block;">${m.dias} cierre${m.dias === 1 ? '' : 's'} · ${m.pedidos.toLocaleString('es-CO')} ventas${Math.round(m.ajustes) ? ` · ajustes ${m.ajustes < 0 ? '−' : '+'}${formatMoney(Math.abs(m.ajustes))}` : ''}</span>
         </td>
         <td>${plata(m.ventas, 'caja-cell-entrada')}</td>
-        ${orden.map((k) => `<td>${plata(m.porMetodo[k] || 0)}</td>`).join('')}
-        <td>${plata(-m.gastosCaja, 'caja-cell-salida')}</td>
-        <td>${plata(-m.gastosCuenta, 'caja-cell-salida')}</td>
-        <td style="color:${m.neto >= 0 ? '#ff9540' : '#fca5a5'};font-weight:800;">${m.neto < 0 ? '−' : ''}${formatMoney(Math.abs(m.neto))}</td>
+        <td>${plata(-(m.gastosCaja + m.gastosCuenta), 'caja-cell-salida')}</td>
+        <td>${neto(m.neto)}</td>
+        <td style="font-weight:700;">${plata(acum[m.mes])}</td>
     </tr>`).join('');
-    const tot = (f) => meses.reduce((s, m) => s + f(m), 0);
-    const neto = tot((m) => m.neto);
+    const tot = (f) => meses.reduce((t, m) => t + f(m), 0);
     if (lcFoot) lcFoot.innerHTML = `<tr>
         <td class="col-left foot-label">TOTAL</td>
         <td class="foot-total">${plata(tot((m) => m.ventas), 'caja-cell-entrada')}</td>
-        ${orden.map((k) => `<td class="foot-total">${plata(tot((m) => m.porMetodo[k] || 0))}</td>`).join('')}
-        <td class="foot-total">${plata(-tot((m) => m.gastosCaja), 'caja-cell-salida')}</td>
-        <td class="foot-total">${plata(-tot((m) => m.gastosCuenta), 'caja-cell-salida')}</td>
-        <td class="foot-total" style="color:${neto >= 0 ? '#ff9540' : '#fca5a5'};">${neto < 0 ? '−' : ''}${formatMoney(Math.abs(neto))}</td>
+        <td class="foot-total">${plata(-tot((m) => m.gastosCaja + m.gastosCuenta), 'caja-cell-salida')}</td>
+        <td class="foot-total">${neto(tot((m) => m.neto))}</td>
+        <td class="foot-total"></td>
     </tr>`;
 }
 
@@ -38063,10 +38062,7 @@ function _renderLcHoja() {
                 <tbody>${filas.length ? filas.map((f) => f.html).join('') : `<tr><td class="caja-empty" colspan="2">Sin movimientos en estas fechas.</td></tr>`}</tbody>
             </table>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;">
-            <button type="button" class="informes-action-btn informes-action-btn--primary" data-lc-hoja-gasto>💸 Registrar gasto (proveedor, arriendo, sueldo)</button>
-            <span style="font-size:0.78rem;color:var(--admin-muted);">Las ventas llegan solas del cierre de caja. En el gasto eliges de qué cuenta salió.</span>
-        </div>`;
+`;
 }
 
 document.getElementById('lcHojaWrap')?.addEventListener('click', (e) => {

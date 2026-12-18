@@ -12190,7 +12190,7 @@
         details.act-menu .act-menu-list .informes-action-btn { width: 100%; text-align: left; }
         /* Las tarjetas recortan su contenido (overflow:hidden): con pocos cierres el menú desplegable se cortaría, así que el panel guarda altura para él */
         [data-section-panel="historial"] { min-height: 340px; }
-        [data-section-panel="tickets"], [data-section-panel="gastos"] { min-height: 420px; }
+        [data-section-panel="tickets"], [data-section-panel="gastos"], [data-section-panel="libro-contable"] { min-height: 420px; }
 
         /* ── Ticket de detalle — Historial de Cajas ── */
         .hist-ticket { display:flex; flex-direction:column; gap:8px; padding:8px 4px 4px; }
@@ -14894,8 +14894,16 @@
                         <div class="menu-inner-panel" data-section-panel="libro-contable" data-section-scope="informes" role="tabpanel" hidden style="display:none;">
                             <article class="admin-card">
                                 <div class="card-head">
-                                    <h2>Por día y balance</h2>
+                                    <h2>Finanzas</h2>
                                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                        <button type="button" class="informes-action-btn informes-action-btn--primary" id="finGastoBtn">💸 Registrar gasto</button>
+                                        <details class="act-menu" id="finMoverMenu">
+                                            <summary class="informes-action-btn">🔄 Mover dinero</summary>
+                                            <div class="act-menu-list">
+                                                <button type="button" class="informes-action-btn" id="finTrasladoBtn" title="Pasar plata de una cuenta a otra (no cambia el total)">🔄 Traslado entre cuentas</button>
+                                                <button type="button" class="informes-action-btn" id="finAjusteBtn" title="Registrar el saldo real de cada cuenta (no cuenta como ingreso ni gasto)">⚖️ Ajustar saldos</button>
+                                            </div>
+                                        </details>
                                         <div id="lcModoRow" style="display:flex;gap:6px;">
                                             <button type="button" class="date-preset-btn active" data-lc-modo="hoja">Por día</button>
                                             <button type="button" class="date-preset-btn" data-lc-modo="dia">Balance</button>
@@ -14911,7 +14919,7 @@
                                     <div class="lc-kpi-grid" id="lcSaldosGrid"></div>
                                     <div class="table-scroll-hint">⇆ Desliza para ver todo</div>
                                     <div class="caja-ledger-wrap">
-                                        <table class="caja-ledger-table" style="min-width:580px;">
+                                        <table class="caja-ledger-table">
                                             <thead id="lcHead"></thead>
                                             <tbody id="lcBody"><tr><td class="caja-empty" colspan="5">Cargando libro contable…</td></tr></tbody>
                                             <tfoot id="lcFoot"></tfoot>

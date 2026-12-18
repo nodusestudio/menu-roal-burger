@@ -57,20 +57,20 @@ test('las 5 pestañas internas de Informes están cubiertas, una sola vez cada u
     assert.equal(new Set(usadas).size, usadas.length);
 });
 
-test('las 10 pestañas internas de Configuración están cubiertas, una sola vez cada una (Categorías de gastos vive en Finanzas)', () => {
+test('las 10 pestañas internas de Configuración están cubiertas, una sola vez cada una (Categorías de gastos vive en Configuración)', () => {
     assert.equal(seccionesConfig.length, 10);
     const usadas = itemsTodos.filter((i) => i.seccion && ambitoDe(i) === 'configuracion').map((i) => i.seccion);
     assert.deepEqual([...usadas].sort(), [...seccionesConfig].sort(), 'cada pestaña de Configuración debe tener un elemento y solo uno');
     assert.equal(new Set(usadas).size, usadas.length);
     const cat = itemsTodos.find((i) => i.seccion === 'categorias_gastos');
-    assert.equal(cat.g, 'finanzas', 'Categorías de gastos debe estar en Finanzas, junto a Gastos');
+    assert.equal(cat.g, 'config', 'Categorías de gastos vive en Configuración (Finanzas es una sola hoja)');
 });
 
-test('Configuración queda con 9 elementos con nombre claro y Caja con 3', () => {
+test('Configuración queda con 10 elementos con nombre claro, Caja con 3 y Finanzas es una sola hoja', () => {
     assert.deepEqual(GRUPOS.find((g) => g.id === 'config').items.map((i) => i.etiqueta),
-        ['Negocio', 'Horario y cierres', 'Barrios especiales', 'Juego (Block ROAL)', 'Formas de pago', 'Meseros', 'Impresora', 'Menú público', 'Seguridad']);
+        ['Negocio', 'Horario y cierres', 'Barrios especiales', 'Juego (Block ROAL)', 'Formas de pago', 'Meseros', 'Impresora', 'Menú público', 'Seguridad', 'Categorías de gastos']);
     assert.equal(GRUPOS.find((g) => g.id === 'caja').items.length, 3);
-    assert.equal(GRUPOS.find((g) => g.id === 'finanzas').items.length, 5);
+    assert.equal(GRUPOS.find((g) => g.id === 'finanzas').items.length, 1);
 });
 
 test('un botón viejo sin pestaña interna no se repite en dos elementos', () => {
