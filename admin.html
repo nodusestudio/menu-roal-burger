@@ -14844,17 +14844,21 @@
                         <div class="menu-inner-panel" data-section-panel="libro-contable" data-section-scope="informes" role="tabpanel" hidden style="display:none;">
                             <article class="admin-card">
                                 <div class="card-head">
-                                    <h2>Movimientos</h2>
+                                    <h2>Por día y balance</h2>
                                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                                         <div id="lcModoRow" style="display:flex;gap:6px;">
-                                            <button type="button" class="date-preset-btn active" data-lc-modo="dia">Por día</button>
+                                            <button type="button" class="date-preset-btn active" data-lc-modo="hoja">Por día</button>
+                                            <button type="button" class="date-preset-btn" data-lc-modo="dia">Balance</button>
                                             <button type="button" class="date-preset-btn" data-lc-modo="mes">Por mes</button>
                                         </div>
                                         <button type="button" class="informes-action-btn" id="refreshLibroContableBtn">↺ Actualizar</button>
                                     </div>
                                 </div>
-                                <!-- Tabla de movimientos diarios -->
-                                <div id="lcMovimientosWrap">
+                                <!-- Por día: la hoja del día (como Roal Caja), lo llena _renderLcHoja() -->
+                                <div id="lcHojaWrap"></div>
+                                <!-- Balance / Por mes: tabla de movimientos -->
+                                <div id="lcMovimientosWrap" style="display:none;">
+                                    <div class="lc-kpi-grid" id="lcSaldosGrid"></div>
                                     <div class="table-scroll-hint">⇆ Desliza para ver todo</div>
                                     <div class="caja-ledger-wrap">
                                         <table class="caja-ledger-table" style="min-width:580px;">

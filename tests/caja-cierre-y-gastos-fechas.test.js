@@ -95,3 +95,33 @@ test('Resumen del mes: ventas, cuentas, gastos del cajón y desde cuenta, ajuste
     assert.equal(nov.ajustes, -5000);
     assert.equal(nov.neto, 450000 + 300000 - 120000 - 5000);
 });
+
+test('Por día (Finanzas): entró y salió por cuenta salen del cierre y de los gastos desde cuenta de ese día', () => {
+    const a = js.indexOf('// SYNC:hoja-dia:inicio');
+    const b = js.indexOf('// SYNC:hoja-dia:fin');
+    assert.ok(a > 0 && b > a);
+    const { hojaDelDia } = new Function(`${js.slice(a, b)}\n return { hojaDelDia };`)();
+    const h = hojaDelDia({
+        dia: '2026-12-17',
+        cierres: [
+            { _dia: '2026-12-17', ingresosTotal: 912000, transactionCount: 35, voidedCount: 1,
+                ingresosMethod: { efectivo: 384000, bancolombia: 473000, nequi: 55000, split: 0 },
+                gastosMethod: { efectivo: 61000 }, gastosDetalle: [{ descripcion: 'Hielo', monto: 61000, paymentMethod: 'efectivo' }] },
+            { _dia: '2026-12-16', ingresosTotal: 500000, ingresosMethod: { efectivo: 500000 } },
+        ],
+        externos: [
+            { _dia: '2026-12-17', paymentMethod: 'bancolombia', monto: 584000, descripcion: 'Arriendo' },
+            { _dia: '2026-12-15', paymentMethod: 'bancolombia', monto: 10000 },
+        ],
+    });
+    assert.equal(h.ventas, 912000);
+    assert.equal(h.pedidos, 34);
+    assert.deepEqual(h.entra, { efectivo: 384000, bancolombia: 473000, nequi: 55000 });
+    assert.deepEqual(h.sale, { efectivo: 61000, bancolombia: 584000 });
+    assert.equal(h.totalEntra, 912000);
+    assert.equal(h.totalSale, 645000);
+    assert.deepEqual(h.gastos.map((g) => g.origen), ['caja', 'cuenta']);
+    const vacio = hojaDelDia({ dia: '2026-12-18', cierres: [], externos: [] });
+    assert.equal(vacio.totalEntra, 0);
+    assert.equal(vacio.cierres.length, 0);
+});
