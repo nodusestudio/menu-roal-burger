@@ -48,7 +48,8 @@ test('descripción de más de 100 caracteres se recorta', () => {
 test('con la caja cerrada el formulario SÍ se abre: el efectivo queda bloqueado y las cuentas siguen disponibles', () => {
     const f = js.slice(js.indexOf('function openGastoModal(prefill) {'));
     assert.ok(!/openGastoCajaCerradaModal\(\); return;/.test(f.slice(0, 500)), 'ya no se desvía al recordatorio: las cuentas no dependen de la caja');
-    assert.match(js, /const sinCaja = gastoEsEfectivo\(m\.id\) && !cajaAbierta;/);
+    // Ventana única (18 dic 2026): «Cajón de hoy» es el efectivo del turno y queda bloqueado con la caja cerrada.
+    assert.match(js, /fuente: 'hoy', icono: '💵', nombre: 'Cajón de hoy', hay: Number\(hoy\[m\.id\] \|\| 0\), bloqueado: !cajaAbierta/);
     assert.match(js, /nota\.hidden = cajaAbierta;/);
     assert.match(js, /data-gasto-recordar/);
 });

@@ -34012,7 +34012,7 @@ function _gastoEsDelGuardado(metodo) { return _gastoFuenteEfectivo === 'guardado
 function _gastoRenderFuenteEfectivo() {
     const el = document.getElementById('gastoFuenteEfectivo');
     if (!el) return;
-    const metodo = _gastoSplitOn ? (Object.keys(_gastoSplitAmounts).find((k) => Number(_gastoSplitAmounts[k]) > 0) || null) : _gastoSelectedMethod;
+    const metodo = _gastoSplitOn ? (Object.keys(_gastoSplitAmounts).find((k) => Number(_gastoSplitAmounts[k]) > 0) || null) : null;
     const estabaOculto = el.hidden;
     el.hidden = !metodo;
     if (!metodo) { el.innerHTML = ''; return; }
@@ -34045,44 +34045,81 @@ function _gastoOrigenTexto(metodo, o) {
 }
 function _gastoActualizarOrigen() {
     const el = document.getElementById('gastoOrigenInfo');
-    if (!el) return;
+    const prev = document.getElementById('gastoHojaPreview');
     const monto = _gastoMontoTotal();
-    const partes = _gastoSplitOn ? _gastoSplitPartes().map((p) => ({ metodo: p.method, monto: p.amount })) : (_gastoSelectedMethod ? [{ metodo: _gastoSelectedMethod, monto }] : []);
-    const lineas = partes.filter((p) => p.monto > 0).map((p) => _gastoOrigenTexto(p.metodo, _gastoOrigenDe(p.metodo, p.monto)));
-    if (!lineas.length) { el.hidden = true; el.innerHTML = ''; return; }
-    el.hidden = false;
-    el.className = 'gasto-origen gasto-origen--' + (lineas.some((l) => l.clase === 'warn') ? 'warn' : lineas.some((l) => l.clase === 'info') ? 'info' : 'ok');
-    el.innerHTML = lineas.map((l) => `<div>${escapeHtml(l.texto)}</div>`).join('');
+    const partes = (_gastoSplitOn ? _gastoSplitPartes().map((p) => ({ metodo: p.method, monto: p.amount })) : (_gastoSelectedMethod ? [{ metodo: _gastoSelectedMethod, monto }] : [])).filter((p) => p.monto > 0);
+    if (prev) {
+        if (!partes.length) prev.innerHTML = '<div class="hg-estado">Escribe el monto y escoge de dónde salió la plata.</div>';
+        else {
+            const sale = {};
+            partes.forEach((p) => { sale[p.metodo] = (sale[p.metodo] || 0) + p.monto; });
+            const quedan = partes.map((p) => {
+                const o = _gastoOrigenDe(p.metodo, p.monto);
+                const m = findPaymentMethodOrOtro(p.metodo);
+                const nombre = gastoEsEfectivo(p.metodo) && !_gastoSplitOn ? (_gastoFuenteEfectivo === 'guardado' ? 'El efectivo guardado' : 'El cajón de hoy') : (m ? m.label : p.metodo);
+                const queda = (gastoEsEfectivo(p.metodo) && _gastoFuenteEfectivo === 'hoy' && !_gastoSplitOn ? o.hoyReal : o.disponible) - p.monto;
+                return `<div class="hg-estado ${queda < 0 ? 'bad' : 'ok'}" style="margin-top:8px;">${escapeHtml(nombre)} queda con ${queda < 0 ? '−' : ''}${formatMoney(Math.abs(queda))}.</div>`;
+            }).join('');
+            prev.innerHTML = _gastoHojaSaleHtml(sale) + quedan;
+        }
+    }
+    if (!el) return;
+    const avisos = partes.map((p) => ({ p, o: _gastoOrigenDe(p.metodo, p.monto) })).filter((x) => x.o.insuficiente).map((x) => _gastoOrigenTexto(x.p.metodo, x.o));
+    el.hidden = !avisos.length;
+    el.className = 'gasto-origen gasto-origen--warn';
+    el.innerHTML = avisos.map((l) => `<div>${escapeHtml(l.texto)}</div>`).join('');
+}
+// Una fila «Sale» con el formato de la hoja (Efectivo · Bancolombia · Nequi · Total).
+function _gastoHojaSaleHtml(sale) {
+    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
+    Object.keys(sale).forEach((k) => { if (!cuentas.includes(k)) cuentas.push(k); });
+    const nada = '<span style="color:var(--admin-muted);">—</span>';
+    const plata = (n) => (Math.round(n) ? `<span class="caja-cell-salida">−${formatMoney(n)}</span>` : nada);
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : escapeHtml(k); };
+    const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
+    const n = cuentas.length + 1;
+    const total = Object.values(sale).reduce((t, v) => t + v, 0);
+    return `<div class="hoja-grid" style="grid-template-columns:52px repeat(${n},minmax(0,1fr));">
+        ${['', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
+        ${celda(2, 1, 'Sale', 'hg-lab hg-sale')}
+        ${cuentas.map((k, i) => celda(2, i + 2, plata(sale[k] || 0), 'hg-v')).join('')}
+        ${celda(2, n + 1, plata(total), 'hg-v hg-tot')}
+    </div>`;
 }
 
 function renderGastoMethodButtons() {
     const grid = document.getElementById('gastoMethodsGrid');
     if (!grid) return;
-    // Se agrega "Otro" al final: sin esta opción no había cómo descontar un gasto del dinero que
-    // quedó en el saldo "Otro" (métodos de pago eliminados de Configuración).
-    const todos = [...getEnabledPaymentMethods(), OTRO_PAYMENT_METHOD];
+    // Una opción por cada lugar de donde puede salir la plata, con lo que hay ahí:
+    // el efectivo se parte en «Cajón de hoy» (lo del turno) y «Efectivo guardado» (de días anteriores).
+    // «Otro» (métodos de pago que ya no existen) solo aparece si todavía tiene saldo.
+    const hist = _historicoSumMethod || {}, hoy = _cajaDiariaSumMethod || {};
     const cajaAbierta = cajaAperturaAt > 0;
-    if (_gastoSelectedMethod && gastoEsEfectivo(_gastoSelectedMethod) && !cajaAbierta) _gastoSelectedMethod = null;
-    const boton = (m) => {
-        const sinCaja = gastoEsEfectivo(m.id) && !cajaAbierta;
-        const titulo = sinCaja ? 'La caja está cerrada: el efectivo solo se paga con la caja abierta'
-            : (m.id === OTRO_PAYMENT_METHOD.id ? 'Saldo de métodos de pago anteriores que ya no existen en Configuración' : '');
-        return `<button type="button" class="dpm-method-btn" data-gasto-method="${m.id}"${sinCaja ? ' disabled' : ''}${titulo ? ` title="${titulo}"` : ''}>
-            <span class="dpm-method-icon">${m.icon}</span>
-            <span>${m.label}</span>
-            <small class="dpm-method-saldo" title="Lo que hay hoy más el saldo de días anteriores">${sinCaja ? 'Caja cerrada' : `Disp. ${formatMoney(Number((_historicoSumMethod || {})[m.id] || 0) + Number((_cajaDiariaSumMethod || {})[m.id] || 0))}`}</small>
+    if (_gastoSelectedMethod && gastoEsEfectivo(_gastoSelectedMethod) && _gastoFuenteEfectivo === 'hoy' && !cajaAbierta) { _gastoSelectedMethod = null; _gastoFuenteEfectivo = null; }
+    const opciones = [];
+    getEnabledPaymentMethods().forEach((m) => {
+        if (gastoEsEfectivo(m.id)) {
+            opciones.push({ metodo: m.id, fuente: 'hoy', icono: '💵', nombre: 'Cajón de hoy', hay: Number(hoy[m.id] || 0), bloqueado: !cajaAbierta, nota: cajaAbierta ? '' : 'Caja cerrada' });
+            opciones.push({ metodo: m.id, fuente: 'guardado', icono: '🗄️', nombre: 'Efectivo guardado', hay: Number(hist[m.id] || 0) });
+        } else {
+            opciones.push({ metodo: m.id, fuente: 'hoy', icono: m.icon, nombre: m.label, hay: Number(hist[m.id] || 0) + Number(hoy[m.id] || 0) });
+        }
+    });
+    const otro = Number(hist[OTRO_PAYMENT_METHOD.id] || 0) + Number(hoy[OTRO_PAYMENT_METHOD.id] || 0);
+    if (Math.round(otro)) opciones.push({ metodo: OTRO_PAYMENT_METHOD.id, fuente: 'hoy', icono: OTRO_PAYMENT_METHOD.icon, nombre: OTRO_PAYMENT_METHOD.label, hay: otro });
+    grid.innerHTML = opciones.map((o) => {
+        const activo = _gastoSelectedMethod === o.metodo && _gastoFuenteEfectivo === o.fuente;
+        return `<button type="button" class="dpm-method-btn${activo ? ' dpm-method-btn--active' : ''}" data-gasto-cuenta="${escapeHtml(o.metodo)}" data-gasto-cuenta-fuente="${o.fuente}"${o.bloqueado ? ' disabled title="La caja está cerrada: el efectivo del cajón solo se paga con la caja abierta"' : ''}>
+            <span class="dpm-method-icon">${o.icono}</span>
+            <span>${escapeHtml(o.nombre)}</span>
+            <small class="dpm-method-saldo">${o.nota || `hay ${o.hay < 0 ? '−' : ''}${formatMoney(Math.abs(o.hay))}`}</small>
         </button>`;
-    };
-    const efectivo = todos.filter((m) => gastoEsEfectivo(m.id));
-    const cuentas = todos.filter((m) => !gastoEsEfectivo(m.id));
-    grid.innerHTML = (efectivo.length ? `<div class="gasto-fuente-titulo">💵 Del cajón <small>(efectivo, con la caja abierta)</small></div>${efectivo.map(boton).join('')}` : '')
-        + `<div class="gasto-fuente-titulo">🏦 Desde una cuenta <small>(🔒 Finanzas, con PIN; no pasa por el cajón)</small></div>${cuentas.map(boton).join('')}`;
+    }).join('');
     const nota = document.getElementById('gastoFuenteNota');
     if (nota) {
         nota.hidden = cajaAbierta;
-        nota.innerHTML = cajaAbierta ? '' : '🔒 La caja está cerrada: <strong>el efectivo solo se paga con la caja abierta</strong>. Lo que salió de una cuenta (Bancolombia, Nequi…) sí se puede registrar ahora. ¿Fue en efectivo? <button type="button" class="informes-action-btn" data-gasto-recordar>Dejar recordatorio</button>';
+        nota.innerHTML = cajaAbierta ? '' : '🔒 La caja está cerrada: <strong>el efectivo del cajón solo se paga con la caja abierta</strong>. ¿Fue con efectivo del cajón? <button type="button" class="informes-action-btn" data-gasto-recordar>Dejar recordatorio</button>';
     }
-    if (_gastoSelectedMethod) grid.querySelector(`[data-gasto-method="${_gastoSelectedMethod}"]`)?.classList.add('dpm-method-btn--active');
 }
 
 // Pago dividido: un solo gasto (ej. un sueldo) repartido entre varios métodos. Se guarda un
@@ -34146,12 +34183,13 @@ function _updateGastoConfirmState() {
     const monto = _gastoMontoTotal();
     if (_gastoSplitOn) {
         const { falta } = _gastoSplitResumen();
-        btn.disabled = !(monto > 0 && falta === 0 && _gastoSplitPartes().length > 0 && _gastoFuenteEfectivo);
+        btn.disabled = !(monto > 0 && falta === 0 && _gastoSplitPartes().length > 0 && _gastoFuenteEfectivo && _gastoCategoriaId);
         _updateGastoSplitStatus();
         _gastoActualizarOrigen();
         return;
     }
-    btn.disabled = !(monto > 0 && _gastoSelectedMethod && _gastoFuenteEfectivo);
+    btn.disabled = !(monto > 0 && _gastoSelectedMethod && _gastoFuenteEfectivo && _gastoCategoriaId);
+    if (!btn.textContent.startsWith('Guardando')) btn.textContent = monto > 0 ? `Guardar gasto de ${formatMoney(monto)}` : 'Guardar gasto';
     _gastoActualizarOrigen();
 }
 
@@ -34300,52 +34338,51 @@ function _gastoShowStep1() {
     }
 }
 
-function _gastoShowStep2(catId) {
+function _gastoShowStep2(catId) { _gastoShowUnico(catId); } // nombre viejo: ahora todo va en una sola ventana
+
+// Registro de gastos en UNA sola ventana: monto, de dónde salió la plata, en qué, y cómo queda en la hoja.
+function _gastoShowUnico(catId) {
+    const title = document.getElementById('gastoModalTitle');
+    if (title) title.textContent = 'Registrar gasto';
+    document.getElementById('gastoBackBtn')?.setAttribute('hidden', '');
+    document.getElementById('gastoStep1')?.setAttribute('hidden', '');
+    document.getElementById('gastoStep2')?.removeAttribute('hidden');
+    document.getElementById('gastoNextBtn')?.setAttribute('hidden', '');
+    document.getElementById('gastoRegistrarBtn')?.removeAttribute('hidden');
+    _gastoStages = []; _gastoStage = '';
+    ['gastoFldMonto', 'gastoPagoBox', 'gastoFldDesc'].forEach((id) => document.getElementById(id)?.removeAttribute('hidden'));
+    document.getElementById('gastoSubSection')?.setAttribute('hidden', '');
+    const descEl = document.getElementById('gastoDescripcion');
+    const montoEl = document.getElementById('gastoMonto');
+    if (descEl) descEl.value = _gastoPrefill ? (_gastoPrefill.descripcion || '') : '';
+    if (montoEl) montoEl.value = _gastoPrefill && Number(_gastoPrefill.monto) > 0 ? String(Math.round(_gastoPrefill.monto)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    _gastoSelectedMethod = null; _gastoFuenteEfectivo = null;
+    _gastoSplitOn = false; _gastoSplitAmounts = {};
+    _gastoCategoriaId = null; _gastoSubcategoria = null;
+    renderGastoMethodButtons();
+    _renderGastoSplitBox();
+    _gastoRenderCatChips();
+    if (catId) _gastoElegirCat(catId);
+    _updateGastoConfirmState();
+}
+function _gastoRenderCatChips() {
+    const box = document.getElementById('gastoCatChips');
+    if (!box) return;
+    box.innerHTML = getCategoriasGastos().map((c) =>
+        `<button type="button" class="gasto-sub-chip${c.id === _gastoCategoriaId ? ' active' : ''}" data-gasto-catchip="${escapeHtml(c.id)}">${c.icon} ${escapeHtml(c.nombre)}</button>`).join('');
+}
+function _gastoElegirCat(catId) {
     const cat = getCategoriasGastos().find((c) => c.id === catId);
     if (!cat) return;
     _gastoCategoriaId = catId;
-    _gastoSubcategoria = null;
-
-    const title   = document.getElementById('gastoModalTitle');
-    const backBtn = document.getElementById('gastoBackBtn');
-    const step1   = document.getElementById('gastoStep1');
-    const step2   = document.getElementById('gastoStep2');
-    const regBtn  = document.getElementById('gastoRegistrarBtn');
-    if (title)   title.textContent = `${cat.icon} ${cat.nombre}`;
-    if (backBtn) backBtn.removeAttribute('hidden');
-    if (step1)   step1.setAttribute('hidden', '');
-    if (step2)   step2.removeAttribute('hidden');
-    if (regBtn)  regBtn.setAttribute('hidden', '');
-
-    // La sección de subcategorías siempre está visible (aunque la categoría no tenga ninguna):
-    // así el botón "+ Nueva" está disponible para agregarlas desde acá mismo.
-    const _ultCat = (_gastoUlt().c || {})[catId] || {};
-    if (_ultCat.sub && (cat.subs || []).includes(_ultCat.sub)) _gastoSubcategoria = _ultCat.sub;
-    const addRow = document.getElementById('gastoSubAddRow');
-    if (addRow) addRow.setAttribute('hidden', '');
-    const addInput = document.getElementById('gastoSubAddInput');
-    if (addInput) addInput.value = '';
+    const ult = (_gastoUlt().c || {})[catId] || {};
+    _gastoSubcategoria = ult.sub && (cat.subs || []).includes(ult.sub) ? ult.sub : null;
+    document.getElementById('gastoSubSection')?.removeAttribute('hidden');
+    document.getElementById('gastoSubAddRow')?.setAttribute('hidden', '');
     _renderGastoSubChips(cat);
-
-    const descEl   = document.getElementById('gastoDescripcion');
-    const montoEl  = document.getElementById('gastoMonto');
-    if (descEl)  descEl.value  = '';
-    if (montoEl) montoEl.value = '';
-    _gastoSelectedMethod = null; _gastoFuenteEfectivo = null;
-    _gastoSplitOn = false;
-    _gastoSplitAmounts = {};
-    document.querySelectorAll('#gastoMethodsGrid .dpm-method-btn').forEach((b) => b.classList.remove('dpm-method-btn--active'));
-    renderGastoMethodButtons();
-    _renderGastoSplitBox();
+    _gastoRenderCatChips();
+    _gastoRenderDescRecientes();
     _updateGastoConfirmState();
-    if (_gastoPrefill) { // viene de un recordatorio: descripción y monto ya puestos
-        if (descEl) descEl.value = _gastoPrefill.descripcion || '';
-        if (montoEl) montoEl.value = Number(_gastoPrefill.monto) > 0 ? String(Math.round(_gastoPrefill.monto)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
-        _updateGastoConfirmState();
-    }
-    // Pasos: proveedor (solo si el tipo tiene) → descripción → monto → pago.
-    _gastoStages = [...((cat.subs || []).length ? ['sub'] : []), 'desc', 'monto', 'pago'];
-    _gastoStageGo(_gastoStages[0]);
 }
 
 // ── GASTOS: SOLO CON LA CAJA ABIERTA + RECORDATORIOS ─────────────────────────────────────────────────────────
@@ -34534,8 +34571,9 @@ function openGastoModal(prefill) {
     _gastoSubcategoria = null;
     const modal = document.getElementById('gastoModal');
     if (!modal) return;
-    _gastoShowStep1();
+    _gastoShowUnico();
     modal.removeAttribute('hidden');
+    setTimeout(() => document.getElementById('gastoMonto')?.focus(), 50);
 }
 
 function closeGastoModal() {
@@ -34777,6 +34815,16 @@ document.getElementById('gastoModal')?.addEventListener('click', (e) => {
 });
 
 document.getElementById('gastoModal')?.addEventListener('click', (e) => {
+    const cuentaBtn = e.target.closest('[data-gasto-cuenta]');
+    if (cuentaBtn && !cuentaBtn.disabled) {
+        _gastoSelectedMethod = cuentaBtn.dataset.gastoCuenta;
+        _gastoFuenteEfectivo = cuentaBtn.dataset.gastoCuentaFuente === 'guardado' ? 'guardado' : 'hoy';
+        renderGastoMethodButtons();
+        _updateGastoConfirmState();
+        return;
+    }
+    const catChip = e.target.closest('[data-gasto-catchip]');
+    if (catChip) { _gastoElegirCat(catChip.dataset.gastoCatchip); return; }
     const catBtn = e.target.closest('[data-gasto-cat]');
     if (catBtn) { _gastoShowStep2(catBtn.dataset.gastoCat); return; }
 
@@ -34785,7 +34833,7 @@ document.getElementById('gastoModal')?.addEventListener('click', (e) => {
         document.querySelectorAll('[data-gasto-sub]').forEach((b) => b.classList.remove('active'));
         subBtn.classList.add('active');
         _gastoSubcategoria = subBtn.dataset.gastoSub;
-        _gastoStageNext(); // tocar un proveedor ya avanza a la siguiente pregunta (omitir = «Siguiente»)
+        _gastoRenderDescRecientes();
         return;
     }
     const descBtn = e.target.closest('[data-gasto-desc]');
@@ -34821,6 +34869,8 @@ document.getElementById('gastoModal')?.addEventListener('click', (e) => {
     if (e.target.closest('#gastoSplitToggle')) {
         _gastoSplitOn = !_gastoSplitOn;
         _gastoSplitAmounts = {};
+        _gastoSelectedMethod = null; _gastoFuenteEfectivo = null;
+        renderGastoMethodButtons();
         _renderGastoSplitBox();
         _updateGastoConfirmState();
         return;
@@ -35092,6 +35142,7 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
     if (!monto || monto <= 0) return;
     if (_gastoSplitOn ? (!partes.length || partes.reduce((s, p) => s + p.amount, 0) !== monto) : !_gastoSelectedMethod) return;
     if (!_gastoFuenteEfectivo) { showNotice('Elige de cuál sale el gasto: de lo de hoy o del guardado.', 'error'); return; }
+    if (!_gastoCategoriaId) { showNotice('Escoge en qué fue el gasto (3. ¿En qué?).', 'error'); return; }
 
     const registrarBtn = document.getElementById('gastoRegistrarBtn');
     if (registrarBtn) { registrarBtn.disabled = true; registrarBtn.textContent = 'Guardando...'; }
@@ -35175,7 +35226,8 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
     } catch (err) {
         showNotice('Error al registrar gasto: ' + (err.message || 'error'), 'error');
     } finally {
-        if (registrarBtn) { registrarBtn.disabled = false; registrarBtn.textContent = 'Registrar gasto'; }
+        if (registrarBtn) { registrarBtn.disabled = false; registrarBtn.textContent = 'Guardar gasto'; }
+        if (!document.getElementById('gastoModal')?.hasAttribute('hidden')) _updateGastoConfirmState();
     }
 });
 

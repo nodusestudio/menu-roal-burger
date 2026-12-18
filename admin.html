@@ -13922,6 +13922,17 @@
             .cierre-drp-panel { max-width: calc(100vw - 32px); }
         }
         /* ── Celular: encabezados de tarjeta y botones que no se salgan del margen (18 dic 2026) ── */
+        /* Registro de gastos en una sola ventana (18 dic 2026) */
+        .gasto-paso { margin: 14px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--admin-muted); }
+        #gastoStep2 .gasto-paso:first-of-type { margin-top: 0; }
+        .gasto-monto-grande .dpm-cash-input { font-size: 1.8rem !important; font-weight: 800; }
+        .gasto-monto-grande { border: 2px solid rgba(255,122,26,0.6); border-radius: 14px; }
+        .gasto-cuentas { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .gasto-cuentas .gasto-fuente-titulo { display: none; }
+        .gasto-cuentas[hidden] { display: none !important; }
+        .gasto-cuentas .dpm-method-btn { justify-content: flex-start; text-align: left; }
+        .gasto-cuentas .dpm-method-saldo { color: #6ee7b7; }
+        #gastoHojaPreview .hoja-grid > * { min-height: 38px; }
         /* Mismo formato en todo Caja y Finanzas: encabezados naranja como Roal Caja, movimientos plegables. */
         .caja-ledger-table thead th { background: rgba(255,122,26,0.9); color: #fff !important; border-bottom-color: rgba(255,122,26,0.9); }
         .hg-estado { padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: var(--admin-muted); }
@@ -18072,44 +18083,45 @@
             <div id="gastoStep1" class="dpm-unified-body">
                 <div class="gasto-cat-grid" id="gastoCatGrid"></div>
             </div>
-            <!-- Paso 2: subcategoría + formulario -->
+            <!-- Una sola ventana (18 dic 2026): 1. ¿Cuánto? · 2. ¿De dónde salió la plata? · 3. ¿En qué? · así queda en la hoja -->
             <div id="gastoStep2" class="dpm-unified-body" hidden>
-                <p id="gastoStageQ" style="margin:0 0 12px;font-size:1.05rem;font-weight:700;color:#fff;"></p>
-                <div id="gastoSubSection" hidden style="margin-bottom:14px;">
+                <p id="gastoStageQ" hidden></p>
+                <p class="gasto-paso">1. ¿Cuánto?</p>
+                <div class="gasto-field" id="gastoFldMonto">
+                    <div class="dpm-cash-wrap gasto-monto-grande">
+                        <span class="dpm-cash-prefix">$</span>
+                        <input type="text" id="gastoMonto" class="dpm-cash-input" placeholder="0" inputmode="numeric" autocomplete="off">
+                    </div>
+                </div>
+                <p class="gasto-paso">2. ¿De dónde salió la plata?</p>
+                <div id="gastoPagoBox">
+                    <div class="dpm-methods gasto-cuentas" id="gastoMethodsGrid"></div>
+                    <div id="gastoFuenteEfectivo" class="dpm-methods" hidden style="margin-top:10px;"></div>
+                    <div id="gastoFuenteNota" class="gasto-origen gasto-origen--info" hidden></div>
+                    <button type="button" id="gastoSplitToggle" class="gasto-sub-addbtn" style="margin-top:8px;">✂️ Dividir entre varios métodos</button>
+                    <div id="gastoSplitBox" hidden style="margin-top:10px;"></div>
+                </div>
+                <p class="gasto-paso">3. ¿En qué?</p>
+                <div class="gasto-sub-chips" id="gastoCatChips"></div>
+                <div id="gastoSubSection" hidden style="margin-top:10px;">
                     <div class="dpm-sub-label-row">
-                        <p class="dpm-sub-label">Subcategoría <span class="dpm-sub-optional">(opcional)</span></p>
-                        <button type="button" id="gastoSubAddToggle" class="gasto-sub-addbtn">+ Nueva</button>
+                        <p class="dpm-sub-label">Proveedor o tipo <span class="dpm-sub-optional">(opcional)</span></p>
+                        <button type="button" id="gastoSubAddToggle" class="gasto-sub-addbtn">+ Nuevo</button>
                     </div>
                     <div id="gastoSubAddRow" class="gasto-sub-addrow" hidden>
-                        <input type="text" id="gastoSubAddInput" placeholder="Nombre de la subcategoría…" maxlength="40" autocomplete="off">
+                        <input type="text" id="gastoSubAddInput" placeholder="Nombre…" maxlength="40" autocomplete="off">
                         <button type="button" id="gastoSubAddConfirm" class="gasto-sub-addconfirm">Agregar</button>
                         <button type="button" id="gastoSubAddCancel" class="gasto-sub-addcancel" aria-label="Cancelar">&times;</button>
                     </div>
                     <div class="gasto-sub-chips" id="gastoSubGrid"></div>
                 </div>
-                <div class="gasto-form">
-                    <div class="gasto-field" id="gastoFldDesc">
-                        <label>Descripción <span class="dpm-sub-optional">(opcional)</span></label>
-                        <input type="text" id="gastoDescripcion" placeholder="¿En qué se gastó?" maxlength="100">
-                        <div class="gasto-sub-chips" id="gastoDescRecientes" style="margin-top:6px;"></div>
-                    </div>
-                    <div class="gasto-field" id="gastoFldMonto">
-                        <label>Monto</label>
-                        <div class="dpm-cash-wrap">
-                            <span class="dpm-cash-prefix">$</span>
-                            <input type="text" id="gastoMonto" class="dpm-cash-input" placeholder="0" inputmode="numeric" autocomplete="off">
-                        </div>
-                    </div>
+                <div class="gasto-field" id="gastoFldDesc" style="margin-top:10px;">
+                    <input type="text" id="gastoDescripcion" placeholder="Detalle (opcional)" maxlength="100">
+                    <div class="gasto-sub-chips" id="gastoDescRecientes" style="margin-top:6px;"></div>
                 </div>
-                <div id="gastoPagoBox" hidden>
-                <div class="dpm-pay-divider"><span>¿CON QUÉ SE PAGÓ?</span></div>
-                <div class="dpm-methods" id="gastoMethodsGrid"></div>
-                <div id="gastoFuenteEfectivo" class="dpm-methods" hidden style="margin-top:10px;"></div>
-                <div id="gastoFuenteNota" class="gasto-origen gasto-origen--info" hidden></div>
+                <p class="gasto-paso">Así queda en la hoja</p>
+                <div id="gastoHojaPreview"></div>
                 <div id="gastoOrigenInfo" class="gasto-origen" hidden aria-live="polite"></div>
-                <button type="button" id="gastoSplitToggle" class="gasto-sub-addbtn" style="margin-top:10px;">✂️ Dividir entre varios métodos</button>
-                <div id="gastoSplitBox" hidden style="margin-top:10px;"></div>
-                </div>
             </div>
             <div class="dpm-footer">
                 <button type="button" class="dpm-btn-cancel" id="gastoCancelBtn">Cancelar</button>
