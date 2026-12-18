@@ -13990,6 +13990,20 @@
         .hoja-grid .hg-quedo-fila { background: rgba(110,231,183,0.04); }
         .hoja-grid .hg-quedo small { font-size: 0.68rem; font-weight: 600; color: var(--admin-muted); text-transform: uppercase; letter-spacing: 0.04em; }
         .hoja-grid .hg-tot, .hoja-grid .hg-na { background: rgba(255,255,255,0.05); }
+        .hoja-grid .hg-habia { color: rgba(255,255,255,0.82); }
+        .hoja-grid .hg-ajuste { color: #fbbf24; }
+        /* Balance en el celular (Finanzas → Balance): una tarjetica por cuenta, 2 por fila, mismos colores de la hoja. */
+        .bal-movil { display: none; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .bal-movil .bm-ventas { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); font-weight: 700; font-size: 0.85rem; }
+        .bal-movil .bm-c { border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,0.03); min-width: 0; }
+        .bal-movil .bm-t { background: rgba(255,122,26,0.9); color: #fff; font-weight: 700; font-size: 0.78rem; padding: 7px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bal-movil .bm-l { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 10px; font-size: 0.74rem; font-weight: 700; border-top: 1px solid rgba(255,255,255,0.07); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .bal-movil .bm-l > span:first-child { color: var(--admin-muted); font-weight: 600; }
+        .bal-movil .bm-l.hg-habia > span:first-child { color: rgba(255,255,255,0.82); }
+        .bal-movil .bm-l.hg-sale, .bal-movil .bm-l.hg-sale * { color: #ff5c5c !important; }
+        .bal-movil .bm-l.hg-ajuste > span:first-child { color: #fbbf24; }
+        .bal-movil .bm-l.bm-tot { background: rgba(110,231,183,0.08); }
+        .bal-movil .bm-l.bm-tot > span:first-child { color: #6ee7b7; }
         .lista-movil { display: none; flex-direction: column; gap: 14px; }
         .lista-movil-tit { font-weight: 800; margin: 0 0 6px; padding: 0 4px; text-transform: capitalize; display: flex; gap: 6px; align-items: baseline; }
         .lista-movil-tit small { color: var(--admin-muted); font-weight: 600; }
@@ -14002,6 +14016,9 @@
             .hoja-grid .hg-h { justify-content: flex-start; text-align: left; padding: 8px 10px; }
             .hoja-grid--saldos { grid-template-columns: minmax(min-content,1.2fr) minmax(min-content,1fr) !important; }
             .hoja-grid--quedo { grid-template-columns: minmax(min-content,1.2fr) repeat(3,minmax(min-content,1fr)) !important; }
+            /* Balance en el celular: la tabla de 5 columnas no cabe; se ve una tarjetica por cuenta (ver .bal-movil). */
+            .hoja-grid.hoja-grid--balance { display: none !important; }
+            .bal-movil { display: grid; }
             .hoja-grid.hoja-grid--dias { display: none !important; }
             .lista-movil { display: flex; }
         }

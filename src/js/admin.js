@@ -37981,7 +37981,8 @@ function _cuentasHoja(hojas) {
     return cuentas;
 }
 
-function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null }) {
+function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null, habia = null, ajuste = null }) {
+    if (habia) return _hojaBalanceHtml({ entra, sale, ventas, gastosClick, click, habia, ajuste });
     entra = _agruparOtro(entra); sale = _agruparOtro(sale);
     const cuentas = _cuentasHoja([{ entra, sale }]);
     const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
@@ -38017,6 +38018,117 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
         ${celda(4, n + 1, quedoHtml(q, true), 'hg-v hg-tot hg-quedo', tocaE)}
     </div>`;
 }
+
+// Hoja del Balance (18 dic 2026, pedido de Johan: «esos totales sí tienen que servir»). Además de Entra y Sale lleva
+// «Había» (lo que había en cada cuenta al empezar el periodo) y «Ajuste» (ajustes de saldo y dinero movido entre
+// cuentas, que no son venta ni gasto). Así: Total = Había + Entra − Sale + Ajuste = lo que hay al terminar el periodo.
+// Si el periodo termina hoy, el Total es igual a «Hay».
+function _hojaBalanceHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null, habia = {}, ajuste = null }) {
+    entra = _agruparOtro(entra); sale = _agruparOtro(sale); habia = _agruparOtro(habia); ajuste = _agruparOtro(ajuste || {});
+    const cuentas = _cuentasHoja([{ entra, sale }, { entra: habia, sale: ajuste }]);
+    const conAjuste = cuentas.some((k) => Math.round(ajuste[k] || 0));
+    const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
+    const nadaRojo = '<span class="hg-nada" style="color:rgba(252,165,165,0.55);">—</span>';
+    const fmt = (n) => `${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}`;
+    const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${fmt(n)}</span>` : (cls === 'caja-cell-salida' ? nadaRojo : nada));
+    const neutro = (n) => (Math.round(n) ? `<span style="color:${n < 0 ? '#fca5a5' : 'inherit'};">${fmt(n)}</span>` : nada);
+    const ajusteHtml = (n) => (Math.round(n) ? `<span style="color:#fbbf24;">${n > 0 ? '+' : ''}${fmt(n)}</span>` : nada);
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const suma = (o) => cuentas.reduce((t, k) => t + (o[k] || 0), 0);
+    const tH = suma(habia), tE = suma(entra), tS = suma(sale), tA = suma(ajuste);
+    const final = (k) => (habia[k] || 0) + (entra[k] || 0) - (sale[k] || 0) + (ajuste[k] || 0);
+    const q = tH + tE - tS + tA;
+    const quedoHtml = (v, grande) => `<span style="color:${v >= 0 ? '#6ee7b7' : '#ff5c5c'};font-weight:800;${grande ? 'font-size:1.05rem;' : ''}">${fmt(v)}</span>`;
+    const n = cuentas.length + 2; // Ventas + cuentas + Total
+    const modo = click || (gastosClick ? 'gastos' : null);
+    const attrDe = { gastos: ' data-hoja-gastos title="Ver cada gasto"', cierre: ' data-hoja-cierre title="Ver la factura del cierre"' };
+    const celda = (r, c, html, cls = '', toca = false) => `<div class="${cls}${toca ? ' hg-click' : ''}" style="--r:${r};--c:${c};"${toca ? attrDe[modo] : ''}>${html}</div>`;
+    const tocaS = modo === 'cierre' || modo === 'gastos';
+    const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
+    const filas = [];
+    let r = 2;
+    filas.push(
+        celda(r, 1, 'Había', 'hg-lab hg-habia', false),
+        celda(r, 2, '', 'hg-v hg-na hg-habia'),
+        ...cuentas.map((k, i) => celda(r, i + 3, neutro(habia[k] || 0), 'hg-v hg-habia')),
+        celda(r, n + 1, neutro(tH), 'hg-v hg-tot hg-habia'),
+    );
+    r += 1;
+    filas.push(
+        celda(r, 1, 'Entra', 'hg-lab'),
+        celda(r, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v'),
+        ...cuentas.map((k, i) => celda(r, i + 3, plata(entra[k] || 0, 'caja-cell-entrada'), 'hg-v')),
+        celda(r, n + 1, plata(tE, 'caja-cell-entrada'), 'hg-v hg-tot'),
+    );
+    r += 1;
+    filas.push(
+        celda(r, 1, modo === 'gastos' ? 'Sale ›' : 'Sale', 'hg-lab hg-sale', tocaS),
+        celda(r, 2, nadaRojo, 'hg-v hg-na hg-sale', tocaS),
+        ...cuentas.map((k, i) => celda(r, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), 'hg-v hg-sale', tocaS)),
+        celda(r, n + 1, plata(-tS, 'caja-cell-salida'), 'hg-v hg-tot hg-sale', tocaS),
+    );
+    if (conAjuste) {
+        r += 1;
+        filas.push(
+            celda(r, 1, 'Ajuste', 'hg-lab hg-ajuste'),
+            celda(r, 2, '', 'hg-v hg-na'),
+            ...cuentas.map((k, i) => celda(r, i + 3, ajusteHtml(ajuste[k] || 0), 'hg-v')),
+            celda(r, n + 1, ajusteHtml(tA), 'hg-v hg-tot'),
+        );
+    }
+    r += 1;
+    filas.push(
+        celda(r, 1, 'Total', 'hg-lab hg-quedo-lab'),
+        celda(r, 2, '', 'hg-v hg-na'),
+        ...cuentas.map((k, i) => { const v = final(k); return celda(r, i + 3, Math.round(v) ? quedoHtml(v) : nada, 'hg-v hg-quedo-fila'); }),
+        celda(r, n + 1, quedoHtml(q, true), 'hg-v hg-tot hg-quedo'),
+    );
+    // En el celular la tabla de 5 columnas no cabe: cada cuenta va en su propia tarjetica (2 por fila), con las mismas
+    // líneas y los mismos colores. Solo cambia la forma en el celular; el computador sigue con la tabla.
+    const linea = (lab, html, cls = '', toca = false) => `<div class="bm-l${cls ? ` ${cls}` : ''}${toca ? ' hg-click' : ''}"${toca ? attrDe[modo] : ''}><span>${lab}</span>${html}</div>`;
+    const tarjeta = (tit, h0, e0, s0, a0, t0) => `<div class="bm-c">
+            <div class="bm-t">${tit}</div>
+            ${linea('Había', neutro(h0), 'hg-habia')}
+            ${linea('Entra', plata(e0, 'caja-cell-entrada'))}
+            ${linea(modo === 'gastos' ? 'Sale ›' : 'Sale', plata(-s0, 'caja-cell-salida'), 'hg-sale', tocaS)}
+            ${conAjuste ? linea('Ajuste', ajusteHtml(a0), 'hg-ajuste') : ''}
+            ${linea('Total', Math.round(t0) ? quedoHtml(t0) : nada, 'bm-tot')}
+        </div>`;
+    const movil = `<div class="bal-movil">
+        <div class="bm-ventas"><span>Ventas</span>${plata(ventas, 'caja-cell-entrada')}</div>
+        ${cuentas.map((k) => tarjeta(etiqueta(k), habia[k] || 0, entra[k] || 0, sale[k] || 0, ajuste[k] || 0, final(k))).join('')}
+        ${tarjeta('Total', tH, tE, tS, tA, q)}
+    </div>`;
+    return `<div class="hoja-grid hoja-grid--quedo hoja-grid--balance" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
+        ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
+        ${filas.join('')}
+    </div>${movil}`;
+}
+
+// Lo que había en cada cuenta al empezar el periodo y lo que se ajustó o movió entre cuentas dentro de él. Sale del
+// mismo módulo que «Hay» (src/js/caja/saldos.js), así el Total de la hoja del Balance cuadra al peso con «Hay».
+// SYNC:balance-saldos:inicio
+function saldosDelPeriodo({ desde, hasta, cierres = [], gastos = [], entra = {}, sale = {}, methodKeys = [], normalizar = (k) => k, agrupar = (o) => o, calcular }) {
+    const hastaDia = (d) => ({
+        cierres: cierres.filter((c) => c._dia && c._dia <= d),
+        gastos: gastos.filter((g) => g._dia && g._dia <= d),
+    });
+    const antes = (() => { const t = Date.parse(`${desde}T12:00:00Z`) - 86400000; return new Date(t).toISOString().slice(0, 10); })();
+    const porCuenta = (s) => { const o = { ...s.porMetodo }; if (Math.round(s.otro || 0)) o.otro = (o.otro || 0) + s.otro; return o; };
+    const s0 = calcular({ ...hastaDia(antes), methodKeys, todosLosCierres: cierres });
+    const s1 = calcular({ ...hastaDia(hasta), methodKeys, todosLosCierres: cierres });
+    const habia = agrupar(porCuenta(s0)), final = agrupar(porCuenta(s1));
+    // Entra y Sale de la hoja ya vienen por cuenta normalizada; el ajuste es lo que movió el saldo sin ser venta ni gasto.
+    const ajuste = {};
+    new Set([...Object.keys(habia), ...Object.keys(final), ...Object.keys(entra), ...Object.keys(sale)]).forEach((k0) => {
+        const k = normalizar(k0);
+        if (!k || k === 'split' || k in ajuste) return;
+        const v = (final[k] || 0) - (habia[k] || 0) - (entra[k] || 0) + (sale[k] || 0);
+        ajuste[k] = Math.round(v);
+    });
+    return { habia, ajuste, final };
+}
+// SYNC:balance-saldos:fin
 
 // Saldos de cada cuenta con el mismo formato de la hoja (Balance de Finanzas).
 function _saldosGridHtml(porCuenta, total) {
@@ -38425,6 +38537,15 @@ function _renderLcBalHoja() {
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
     const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
     const h = hojaDelDia({ dia: _lcBalDesde, hasta: _lcBalHasta, cierres, externos, normalizar: _normalizePaymentMethodId });
+    // Había y Ajuste: para que el Total de la hoja sea lo que hay en cada cuenta al terminar el periodo (= «Hay» si termina hoy).
+    let saldosBal = null;
+    try {
+        if (window.CajaSaldos) {
+            const otros = [..._trasladosState, ..._ajustesSaldoState].map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+            saldosBal = saldosDelPeriodo({ desde: h.dia, hasta: h.hasta, cierres, gastos: [...externos, ...otros], entra: _agruparOtro(h.entra), sale: _agruparOtro(h.sale),
+                methodKeys: getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split'), normalizar: _normalizePaymentMethodId, agrupar: _agruparOtro, calcular: window.CajaSaldos.calcularSaldosHistorial });
+        }
+    } catch (e) { console.warn('[Caja] No se pudo calcular lo que había al empezar el periodo:', e); }
     const unDia = h.dia === h.hasta;
     const fechaLarga = (k) => { const t = new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t.charAt(0).toUpperCase() + t.slice(1); };
     const corta = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -38445,7 +38566,7 @@ function _renderLcBalHoja() {
             <button type="button" class="informes-action-btn" data-lc-bal-mover="1" aria-label="Siguiente">▶</button>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'} · ${h.gastos.length} gasto${h.gastos.length === 1 ? '' : 's'}</span>
         </div>
-        ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0 })}
+        ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0, habia: saldosBal ? saldosBal.habia : null, ajuste: saldosBal ? saldosBal.ajuste : null })}
         ${h.gastos.length ? '<p style="margin:6px 0 14px;font-size:0.78rem;color:var(--admin-muted);">Toca «Sale» para ver cada gasto, cambiarle la cuenta o borrarlo.</p>' : '<div style="height:14px;"></div>'}`;
     return { desde: h.dia, hasta: h.hasta };
 }
