@@ -52,6 +52,9 @@ const ALLOWED_ORIGINS = [
     'https://roalburger.com',
     'https://www.roalburger.com',
     'https://menu-roal-burger-main.vercel.app',
+    // Dirección por defecto de Vercel: hoy redirige a roalburger.com, pero si alguien llega por
+    // aquí (enlace viejo, caché), el pedido no debe fallar con "internal" por CORS.
+    'https://menu-roal-burger.vercel.app',
     // Panel de administracion — sin este origen, verifyRecaptcha (login admin) queda
     // bloqueado por CORS y el login falla con "revisa tu conexion" aunque la red este bien.
     'https://admin-roal.vercel.app',
