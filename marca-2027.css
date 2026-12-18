@@ -82,3 +82,11 @@ body{font-synthesis:none}
     .roal-hero-img{grid-area:img;align-self:center}
     .roal-info{justify-content:center;padding-left:max(24px,calc((100vw - 1180px)/2));padding-right:max(24px,calc((100vw - 1180px)/2))}
 }
+
+/* El tema del menú (body[data-theme='fodexa']) pinta textos en blanco con !important:
+   sobre tarjetas blancas hay que ganarle con la misma fuerza. */
+body[data-theme='fodexa'] #menuCarouselScreen .menu-carousel-card-price{color:#1B120B !important;font-size:1.15rem}
+body[data-theme='fodexa'] #menuCarouselScreen .pcm-description{color:#5a4636 !important;opacity:1}
+body[data-theme='fodexa'] #menuCarouselScreen .combo-card-name{color:#1B120B !important}
+body[data-theme='fodexa'] #menuCarouselScreen .pcm-add-btn{background:#1B120B !important;border-color:#1B120B !important}
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-chip.is-active{border-color:#1B120B !important}
