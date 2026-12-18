@@ -4703,8 +4703,21 @@ async function fetchHorarioConfig() {
         horarioState = { ...DEFAULT_HORARIO };
     }
     horarioState.cierresProgramados = _normalizeCierresProgramados(horarioState.cierresProgramados);
-    // Borrar del servidor los cierres cuya fecha de fin ya pasó ("al terminar desaparece").
     const hoy = _bogotaDateKey();
+    // Cambios de horario programados que ya llegaron: pasan a ser el horario normal y se borran de la lista
+    // (así el agente de WhatsApp y las tareas del servidor también los ven, sin tocar nada a mano).
+    const cambios = _normalizeCambiosHorario(horarioState.cambiosHorario);
+    const llegados = cambios.filter((c) => c.desde <= hoy);
+    horarioState.cambiosHorario = cambios.filter((c) => c.desde > hoy);
+    if (llegados.length) {
+        const campos = {};
+        llegados.forEach((c) => CAMPOS_CAMBIO_HORARIO.forEach((k) => { if (c[k] !== undefined && c[k] !== null) campos[k] = c[k]; }));
+        horarioState = { ...horarioState, ...campos };
+        try {
+            await firebaseDb.collection(CONFIG_COLLECTION).doc(HORARIO_DOC_ID).set({ ...campos, cambiosHorario: horarioState.cambiosHorario, updatedAt: firestoreNow() }, { merge: true });
+        } catch (_) {}
+    }
+    // Borrar del servidor los cierres cuya fecha de fin ya pasó ("al terminar desaparece").
     const vigentes = horarioState.cierresProgramados.filter((c) => c.fechaFin >= hoy);
     if (vigentes.length !== horarioState.cierresProgramados.length) {
         horarioState.cierresProgramados = vigentes;
@@ -4713,6 +4726,67 @@ async function fetchHorarioConfig() {
         } catch (_) {}
     }
 }
+
+// ── Cambios de horario programados ───────────────────────────────────────────
+// configuracion/config_horario.cambiosHorario: [{ id, desde: 'YYYY-MM-DD', ...campos del horario }]. Se crean desde el
+// mismo formulario de Horario con "Aplicar desde". El menú público y el agente los aplican desde su fecha, y Fodexa
+// los pasa al horario normal y los borra apenas llega el día. SYNC: src/js/script-v2.js y functions/agent/orderLogic.js.
+const CAMPOS_CAMBIO_HORARIO = ['aperturaHora', 'aperturaMinuto', 'cierreHora', 'cierreMinuto', 'diasAbiertos', 'etiquetaHorario', 'mensajeCierre'];
+function _normalizeCambiosHorario(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+        .filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.desde || '')))
+        .map((c) => ({ ...c, id: String(c.id || `ch_${c.desde}`), desde: String(c.desde) }))
+        .sort((a, b) => a.desde.localeCompare(b.desde));
+}
+function _chResumen(c) {
+    const pad = (n) => String(Number(n) || 0).padStart(2, '0');
+    const fmtH = (h, m) => { const H = Number(h) || 0; return `${((H + 11) % 12) + 1}:${pad(m)} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
+    const dias = _parseDiasAbiertos(c.diasAbiertos);
+    const nombres = [[1, 'lun'], [2, 'mar'], [3, 'mié'], [4, 'jue'], [5, 'vie'], [6, 'sáb'], [0, 'dom']];
+    const cerrados = nombres.filter(([d]) => !dias.includes(d)).map(([, n]) => n);
+    return `${fmtH(c.aperturaHora, c.aperturaMinuto)} a ${fmtH(c.cierreHora, c.cierreMinuto)}${cerrados.length ? ` · cerrado: ${cerrados.join(', ')}` : ' · todos los días'}`;
+}
+function renderCambiosHorario() {
+    const panel = document.getElementById('horarioCambiosLista');
+    if (!panel) return;
+    const lista = _normalizeCambiosHorario(horarioState.cambiosHorario);
+    panel.innerHTML = lista.length ? `
+        <label class="pm-form-label" style="display:block;margin:14px 0 6px;">Cambios de horario programados</label>
+        <div class="pm-list">${lista.map((c) => `
+            <div class="pm-method-card" data-ch-id="${escapeHtml(c.id)}">
+                <div class="pm-method-header">
+                    <span class="pm-method-name">
+                        <span class="pm-method-icon">🕓</span>Desde el ${escapeHtml(_cpFmtFecha(c.desde))}
+                        <span class="pm-subs-badges"><span class="pm-sub-badge">📅 Programado</span></span>
+                    </span>
+                    <div class="pm-method-actions">
+                        <button type="button" class="pm-icon-btn pm-icon-btn--del" data-ch-delete="${escapeHtml(c.id)}" title="Eliminar">🗑️</button>
+                    </div>
+                </div>
+                <p style="margin:6px 0 0;font-size:0.8rem;color:var(--admin-muted);">${escapeHtml(_chResumen(c))}${c.etiquetaHorario ? ` · 💬 ${escapeHtml(c.etiquetaHorario)}` : ''}</p>
+            </div>`).join('')}
+        </div>` : '';
+    panel.querySelectorAll('[data-ch-delete]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!window.confirm('¿Quitar este cambio de horario programado?')) return;
+        const quedan = _normalizeCambiosHorario(horarioState.cambiosHorario).filter((c) => c.id !== btn.dataset.chDelete);
+        try {
+            await firebaseDb.collection(CONFIG_COLLECTION).doc(HORARIO_DOC_ID).set({ cambiosHorario: quedan }, { merge: true });
+            horarioState.cambiosHorario = quedan;
+            renderCambiosHorario();
+            showNotice('Cambio de horario quitado.', 'ok');
+        } catch (e) {
+            showNotice('No se pudo quitar: ' + (e.message || 'error inesperado.'), 'error');
+        }
+    }));
+}
+// Si Fodexa queda abierto de un día para otro, el cambio se aplica solo al llegar la fecha.
+setInterval(() => {
+    if (!firebaseDb || !firebaseAuth?.currentUser) return;
+    const hoy = _bogotaDateKey();
+    if (!_normalizeCambiosHorario(horarioState?.cambiosHorario).some((c) => c.desde <= hoy)) return;
+    fetchHorarioConfig().then(() => { renderHorarioForm(); renderCierresProgramados(); }).catch(() => {});
+}, 5 * 60 * 1000);
 
 // ── Cierres programados ──────────────────────────────────────────────────────
 // Lista guardada en configuracion/config_horario campo `cierresProgramados`. La leen el menú
@@ -6332,7 +6406,8 @@ function _posFbRender() {
 
     // Mientras Reactivar está en pausa (dic 2026), su columna muestra la tanda de hoy del aviso de horario a la cuponera:
     // tocar la tarjeta copia el mensaje con el nombre y la marca como enviada (igual que Cuponera › 📢 Avisos).
-    const avisos = _reactPausada() ? _avisosCupTandaHoy() : { tanda: [], copiadosHoy: [] };
+    const conAvisos = _reactPausada() && _avisosCupVigente();
+    const avisos = conAvisos ? _avisosCupTandaHoy() : { tanda: [], copiadosHoy: [] };
     const cardsAvisos = avisos.tanda.map((c) => `<button type="button" data-avisos-abrir="${escapeHtml(c.k)}" title="Abre su número, la imagen y el texto para copiarlos" style="${card}cursor:pointer">
         ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
         ${linea(`📋 ${escapeHtml(c.k)}`, 'font-size:12px;margin-top:2px')}
@@ -6340,7 +6415,7 @@ function _posFbRender() {
         + avisos.copiadosHoy.map((c) => `<button type="button" data-avisos-abrir="${escapeHtml(c.k)}" title="Ver su mensaje o desmarcarlo" style="${card}cursor:pointer;opacity:.6">
         ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
         ${linea('<span style="color:#34d399;font-weight:700">✅ Enviado hoy</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
-        + (_reactPausada() && !avisos.tanda.length ? `<p style="opacity:.6;font-size:12px;text-align:center;padding:10px 0;margin:0">${avisos.faltan ? 'Tanda de hoy completa ✅ Mañana siguen los demás.' : 'Ya avisaste a todos 🎉'}</p>` : '');
+        + (conAvisos && !avisos.tanda.length ? `<p style="opacity:.6;font-size:12px;text-align:center;padding:10px 0;margin:0">${avisos.faltan ? 'Tanda de hoy completa ✅ Mañana siguen los demás.' : 'Ya avisaste a todos 🎉'}</p>` : '');
 
     // Cuatro columnas: encabezado compacto (ícono · nombre · número; al tocarlo va a su sección) y debajo la tarjeta de cada cliente.
     const col = (ico, txt, n, ir, cards) => `<div style="display:flex;flex-direction:column;min-width:0;min-height:0">
@@ -6348,7 +6423,7 @@ function _posFbRender() {
         <div style="flex:1;min-height:0;overflow-y:auto">${cards || vacio}</div></div>`;
     modal.querySelector('.posfb-body').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;height:100%">
         ${col('⏳', 'Feedback', items.filter((x) => x.estado === 'sin_enviar').length, 'general', cardsFeedback)}
-        ${_reactPausada()
+        ${conAvisos
             ? col('📢', 'Aviso horario', avisos.tanda.length, 'cuponera-avisos', cardsAvisos)
             : col('🔁', 'Reactivar', _posPend.cola.length, 'reactivar', cardsReactivar + cardsEnvReact)}
         ${col('🎂', 'Cumpleaños', _posPendCumples(), 'cumple', cardsCumple)}
@@ -14578,6 +14653,10 @@ function _fbRenderCuponera(body) {
 const AVISOS_CUP_TANDA = 15;          // mínimo por día
 const AVISOS_CUP_TANDA_MAX = 25;      // máximo por día (WhatsApp Business: mensajes manuales a clientes que ya escribieron)
 const AVISOS_CUP_META = '2026-12-15';
+// Último día en que el aviso tiene sentido (el horario de mediodía va hasta el 20 dic). Desde el 21 la lista y la columna
+// de Pendientes desaparecen solas; queda solo la respuesta «Si reclama».
+const AVISOS_CUP_FIN = '2026-12-20';
+function _avisosCupVigente() { return _diaBogota() <= AVISOS_CUP_FIN; }
 const AVISOS_CUP_NUEVOS_DESDE = Date.parse('2026-12-13T00:00:00-05:00'); // clientes nuevos de cuponera desde aquí no se avisan (Johan, 12 dic) // Johan (12 dic): terminar de avisar a todos a más tardar este día
 const AVISOS_CUP_IMG = 'promociones/cuponera-papas-dobles.png'; // imagen aprobada (Drive «Flyers hechos»: Papas dobles - Cuponera VIP - post)
 // Reinicio de las marcas (Johan, 12 dic): con el botón viejo tocar = marcado sin haber enviado. Se borran todas una sola vez.
@@ -14705,6 +14784,13 @@ function _avisosCupHtml() {
         <div style="white-space:pre-wrap;font-size:.86rem;line-height:1.5;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">${escapeHtml(txt)}</div>
         <button type="button" class="feedback-pending-btn" data-avisos-msg="${id}" style="margin-top:10px">📋 Copiar</button>
     </article>`;
+    if (!_avisosCupVigente()) {
+        return `<article class="admin-card">
+            <div class="met-section-title">📢 Aviso de horario a la cuponera</div>
+            <p class="admin-hint" style="margin:4px 0 0">El aviso terminó el 20 de diciembre: desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. Si alguien reclama por el horario de mediodía, usa la respuesta de abajo.</p>
+        </article>
+        ${msgCard('reclamo', '🙏 Respuesta si alguien reclama', AVISOS_CUP_MSG_RECLAMO, 'Cópiala y cambia [nombre] por el nombre de la persona.')}`;
+    }
     const pausaTxt = _reactPausada()
         ? `⏸️ Los mensajes de <b>Reactivar</b> están en pausa hasta el ${escapeHtml(_reactPausaFechaTexto())} para no saturar WhatsApp.`
         : '▶️ Los mensajes de <b>Reactivar</b> están activos.';
@@ -15783,7 +15869,7 @@ const FID_FRASES = {
         'No esperes una fecha especial: el día de hoy ya lo es', 'Hay antojos que son una forma de quererse', 'Que hoy te encuentre tranquilo y bien servido',
         'Cuando te cuidas, todo lo demás fluye mejor', 'Date permiso de disfrutar sin culpa', 'Lo que se disfruta con calma se recuerda para siempre',
         'La energía buena se carga comiendo rico', 'Tú pones la actitud, nosotros ponemos el sabor', 'Un buen bocado y a seguir con más ganas',
-        'Quien sabe disfrutar, sabe vivir', 'Hoy vale la pena lo que te haga sonreír', 'Detrás de cada gran día hay un buen almuerzo',
+        'Quien sabe disfrutar, sabe vivir', 'Hoy vale la pena lo que te haga sonreír', 'Detrás de cada gran día hay una buena comida',
         'No tienes que ganarte un gusto: ya te lo mereces', 'Tu historia sigue y hoy trae sabor', 'Sé tu propio plan favorito de hoy',
         'Que lo rico te recuerde lo bueno que eres', 'Hay días para correr y días para saborear: hoy es de los segundos', 'Quien se cuida, se consiente',
         'Lo mejor de crecer es saber qué te hace feliz', 'Valórate hoy: te lo has ganado', 'Que el afán no te quite lo mejor del día',
@@ -24955,6 +25041,8 @@ function renderHorarioForm() {
     horarioForm.elements['horarioMensajeCierre'].value = horarioState.mensajeCierre || '';
     const diasAbiertos = _parseDiasAbiertos(horarioState.diasAbiertos);
     horarioForm.querySelectorAll('input[name="horarioDia"]').forEach((cb) => { cb.checked = diasAbiertos.includes(Number(cb.value)); });
+    if (horarioForm.elements['horarioDesde']) { horarioForm.elements['horarioDesde'].value = ''; horarioForm.elements['horarioDesde'].min = _bogotaDateKey(); }
+    renderCambiosHorario();
 
     const estadoEl = document.getElementById('horarioEstadoActual');
     if (estadoEl) {
@@ -32095,6 +32183,25 @@ if (horarioFormEl) {
             mensajeCierre: String(fd.get('horarioMensajeCierre') || DEFAULT_HORARIO.mensajeCierre).trim(),
             updatedAt: firestoreNow()
         };
+        const desde = String(fd.get('horarioDesde') || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(desde) && desde > _bogotaDateKey()) {
+            // Programado: no cambia el horario de hoy; queda en la lista y se aplica solo ese día.
+            const { updatedAt, ...campos } = payload;
+            const cambios = _normalizeCambiosHorario(horarioState.cambiosHorario).filter((c) => c.desde !== desde);
+            cambios.push({ id: `ch_${desde}`, desde, ...campos });
+            const lista = _normalizeCambiosHorario(cambios);
+            try {
+                await firebaseDb.collection(CONFIG_COLLECTION).doc(HORARIO_DOC_ID).set({ cambiosHorario: lista }, { merge: true });
+                horarioState.cambiosHorario = lista;
+                renderHorarioForm();
+                horarioDirty.markClean();
+                horarioLock.lock();
+                showNotice(`Horario programado: se aplica solo desde el ${_cpFmtFecha(desde)}.`, 'ok');
+            } catch (error) {
+                showNotice(`No se pudo programar el horario: ${error.message || 'Error inesperado.'}`, 'error');
+            }
+            return;
+        }
         try {
             await firebaseDb.collection(CONFIG_COLLECTION).doc(HORARIO_DOC_ID).set(payload, { merge: true });
             horarioState = { ...horarioState, ...payload };

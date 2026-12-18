@@ -1457,8 +1457,9 @@ function validateScheduledOrderSelection(dateStr, timeStr) {
     if (dateStr < todayStr) {
         return 'Elige una fecha válida, no puede ser en el pasado.';
     }
-    if (!ORDERING_SCHEDULE.diasAbiertos.includes(getWeekdayIndexForDate(dateStr))) {
-        return `Ese día no abrimos. Atendemos ${describeDiasAbiertos(ORDERING_SCHEDULE.diasAbiertos)}. Elige otra fecha, por favor.`;
+    const sched = getScheduleForDate(dateStr); // si ese día ya rige otro horario (cambio programado), se valida contra ese
+    if (!sched.diasAbiertos.includes(getWeekdayIndexForDate(dateStr))) {
+        return `Ese día no abrimos. Atendemos ${describeDiasAbiertos(sched.diasAbiertos)}. Elige otra fecha, por favor.`;
     }
 
     const [h, m] = timeStr.split(':').map(Number);
@@ -1466,8 +1467,8 @@ function validateScheduledOrderSelection(dateStr, timeStr) {
         return 'Elige una hora válida.';
     }
     const chosenMinutes = (h * 60) + m;
-    if (chosenMinutes < ORDERING_SCHEDULE.startMinutes || chosenMinutes >= ORDERING_SCHEDULE.endMinutes) {
-        return `Elige una hora dentro de nuestro horario de atención: ${ORDERING_SCHEDULE.label}.`;
+    if (chosenMinutes < sched.startMinutes || chosenMinutes >= sched.endMinutes) {
+        return `Elige una hora dentro de nuestro horario de atención: ${sched.label}.`;
     }
     if (dateStr === todayStr && chosenMinutes <= getCurrentOrderingMinutes()) {
         return 'Elige una hora más adelante, esa ya pasó.';
@@ -2090,25 +2091,65 @@ function loadCombosPackPublic() {
     } catch (_) { _latestCombosPacks = []; }
 }
 
+// ===== CAMBIOS DE HORARIO PROGRAMADOS =====
+// configuracion/config_horario.cambiosHorario: [{ id, desde: 'YYYY-MM-DD', aperturaHora, aperturaMinuto, cierreHora,
+// cierreMinuto, diasAbiertos, etiquetaHorario, mensajeCierre }]. Desde la fecha `desde` (hora Colombia) esos campos
+// reemplazan los normales. Fodexa los pasa a los campos normales y los borra apenas llega el día.
+// SYNC: src/js/admin.js (aplicarCambiosHorario) y functions/agent/orderLogic.js (aplicarCambiosHorario).
+const CAMPOS_CAMBIO_HORARIO = ['aperturaHora', 'aperturaMinuto', 'cierreHora', 'cierreMinuto', 'diasAbiertos', 'etiquetaHorario', 'mensajeCierre'];
+function aplicarCambiosHorario(d, fechaStr) {
+    const base = d || {};
+    const cambios = Array.isArray(base.cambiosHorario) ? base.cambiosHorario : [];
+    const llegados = cambios
+        .filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.desde || '')) && String(c.desde) <= fechaStr)
+        .sort((a, b) => String(a.desde).localeCompare(String(b.desde)));
+    if (!llegados.length) return base;
+    const out = { ...base };
+    llegados.forEach((c) => CAMPOS_CAMBIO_HORARIO.forEach((k) => { if (c[k] !== undefined && c[k] !== null) out[k] = c[k]; }));
+    return out;
+}
+let _horarioRaw = null;
+function _horarioCampos(d) {
+    const aH = Number.isFinite(Number(d.aperturaHora)) ? Number(d.aperturaHora) : 16;
+    const aM = Number.isFinite(Number(d.aperturaMinuto)) ? Number(d.aperturaMinuto) : 0;
+    const cH = Number.isFinite(Number(d.cierreHora)) ? Number(d.cierreHora) : 22;
+    const cM = Number.isFinite(Number(d.cierreMinuto)) ? Number(d.cierreMinuto) : 0;
+    return {
+        startMinutes: aH * 60 + aM,
+        endMinutes: cH * 60 + cM,
+        diasAbiertos: parseDiasAbiertos(d.diasAbiertos),
+        label: String(d.etiquetaHorario || ORDERING_SCHEDULE.label),
+        closedMessage: String(d.mensajeCierre || ORDERING_SCHEDULE.closedMessage)
+    };
+}
+// Horario que regirá en una fecha dada (para pedidos programados a otro día).
+function getScheduleForDate(dateStr) {
+    if (!_horarioRaw) return ORDERING_SCHEDULE;
+    return { ...ORDERING_SCHEDULE, ..._horarioCampos(aplicarCambiosHorario(_horarioRaw, dateStr)) };
+}
+// Si la página queda abierta y cambia el día, vuelve a aplicar el horario que toca.
+let _horarioDiaAplicado = null;
+setInterval(() => {
+    const hoy = getTodayDateStringInScheduleTZ();
+    if (_horarioRaw && _horarioDiaAplicado && hoy !== _horarioDiaAplicado) {
+        _horarioDiaAplicado = hoy;
+        ORDERING_SCHEDULE = { ...ORDERING_SCHEDULE, ..._horarioCampos(aplicarCambiosHorario(_horarioRaw, hoy)) };
+        renderAlmuerzoPromoHome();
+        syncOrderingAvailabilityUI();
+    }
+}, 60000);
+
 async function loadHorarioConfig() {
     try {
         const db = getPublicFirebaseDb();
         const doc = await db.collection('configuracion').doc('config_horario').get();
         if (!doc.exists) return;
-        const d = doc.data();
-        const aH = Number.isFinite(Number(d.aperturaHora)) ? Number(d.aperturaHora) : 16;
-        const aM = Number.isFinite(Number(d.aperturaMinuto)) ? Number(d.aperturaMinuto) : 0;
-        const cH = Number.isFinite(Number(d.cierreHora)) ? Number(d.cierreHora) : 22;
-        const cM = Number.isFinite(Number(d.cierreMinuto)) ? Number(d.cierreMinuto) : 0;
-        ORDERING_SCHEDULE = {
-            ...ORDERING_SCHEDULE,
-            startMinutes: aH * 60 + aM,
-            endMinutes: cH * 60 + cM,
-            diasAbiertos: parseDiasAbiertos(d.diasAbiertos),
-            label: String(d.etiquetaHorario || ORDERING_SCHEDULE.label),
-            closedMessage: String(d.mensajeCierre || ORDERING_SCHEDULE.closedMessage)
-        };
+        _horarioRaw = doc.data();
         const hoyStr = getTodayDateStringInScheduleTZ();
+        // Cambios de horario programados (Admin → Configuración → Horario → "Aplicar desde"): el que ya llegó manda.
+        const d = aplicarCambiosHorario(_horarioRaw, hoyStr);
+        ORDERING_SCHEDULE = { ...ORDERING_SCHEDULE, ..._horarioCampos(d) };
+        _horarioDiaAplicado = hoyStr;
         SCHEDULED_CLOSURES = parseCierresProgramados(d.cierresProgramados).filter((c) => c.fechaFin >= hoyStr);
         _almuerzoPromoCfg = d.almuerzoPromo && typeof d.almuerzoPromo === 'object' ? d.almuerzoPromo : null;
         renderAlmuerzoPromoHome();
@@ -2139,7 +2180,8 @@ function renderAlmuerzoPromoHome() {
     if (!slot) return;
     const cfg = { ...ALMUERZO_PROMO_DEFAULT, ...(_almuerzoPromoCfg || {}) };
     // Si hay un cierre programado activo (p. ej. corte de agua) o hoy no se abre, el anuncio no sale.
-    const visible = _almuerzoPromoVisible(cfg) && !getActiveScheduledClosure() && ORDERING_SCHEDULE.diasAbiertos.includes(getWeekdayIndexNow());
+    // Y solo mientras el negocio está abierto: con el horario de 4 p. m. a 10 p. m. el anuncio (12 m.–4 p. m.) ya no sale nunca.
+    const visible = _almuerzoPromoVisible(cfg) && getOrderingAvailability().isOpen;
     if (!visible) { slot.hidden = true; slot.innerHTML = ''; return; }
     const src = String(cfg.imagen || ALMUERZO_PROMO_DEFAULT.imagen);
     if (!slot.hidden && slot.dataset.src === src) return; // ya pintado

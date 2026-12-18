@@ -282,8 +282,26 @@ function getOrderingAvailability(schedule, now = new Date()) {
 // Construye el objeto de horario en el mismo shape que ORDERING_SCHEDULE del cliente, a partir
 // de configuracion/config_horario (o el default si el doc no existe) — SYNC con
 // src/js/script-v2.js función loadHorarioConfig (línea ~1697).
+// Cambios de horario programados (configuracion/config_horario.cambiosHorario): desde su fecha `desde` (hora Colombia)
+// reemplazan los campos normales. SYNC: src/js/script-v2.js y src/js/admin.js (aplicarCambiosHorario).
+const CAMPOS_CAMBIO_HORARIO = ['aperturaHora', 'aperturaMinuto', 'cierreHora', 'cierreMinuto', 'diasAbiertos', 'etiquetaHorario', 'mensajeCierre'];
+function fechaBogota(now = new Date()) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+function aplicarCambiosHorario(d, fechaStr = fechaBogota()) {
+    const base = d || {};
+    const cambios = Array.isArray(base.cambiosHorario) ? base.cambiosHorario : [];
+    const llegados = cambios
+        .filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.desde || '')) && String(c.desde) <= fechaStr)
+        .sort((a, b) => String(a.desde).localeCompare(String(b.desde)));
+    if (!llegados.length) return base;
+    const out = { ...base };
+    llegados.forEach((c) => CAMPOS_CAMBIO_HORARIO.forEach((k) => { if (c[k] !== undefined && c[k] !== null) out[k] = c[k]; }));
+    return out;
+}
+
 function buildScheduleFromConfigDoc(configData) {
-    const d = configData || {};
+    const d = aplicarCambiosHorario(configData || {});
     const aH = Number.isFinite(Number(d.aperturaHora)) ? Number(d.aperturaHora) : 16;
     const aM = Number.isFinite(Number(d.aperturaMinuto)) ? Number(d.aperturaMinuto) : 0;
     const cH = Number.isFinite(Number(d.cierreHora)) ? Number(d.cierreHora) : 22;
@@ -756,6 +774,7 @@ Gracias por confiar en nosotros${customerName ? `, ${customerName}` : ''} 🙏 C
 }
 
 module.exports = {
+    aplicarCambiosHorario,
     getCheckoutFulfillmentType,
     isPointInPolygon,
     findDeliveryZoneForLocation,

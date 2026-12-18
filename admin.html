@@ -15211,9 +15211,15 @@
                                             <label for="horarioMensajeCierre">Mensaje cuando está cerrado</label>
                                             <textarea id="horarioMensajeCierre" name="horarioMensajeCierre" rows="3" class="admin-textarea" placeholder="Ej: Disculpa, en este momento estamos cerrados. Nuestro horario es de 4:00 P.M. a 10:00 P.M."></textarea>
                                         </div>
+                                        <div class="admin-field full">
+                                            <label for="horarioDesde">Aplicar desde (opcional)</label>
+                                            <input type="date" id="horarioDesde" name="horarioDesde">
+                                            <small style="color:var(--admin-muted);display:block;margin-top:6px;">Vacío = se aplica ya. Con una fecha futura, el horario de hoy no cambia: queda programado y ese día el menú, WhatsApp y Redes cambian solos.</small>
+                                        </div>
                                         <div id="horarioEstadoActual" class="horario-estado-badge"></div>
                                         <button type="submit" id="horarioSaveBtn" hidden aria-hidden="true" disabled></button>
                                     </form>
+                                    <div id="horarioCambiosLista"></div>
                                 </div>
                             </article>
 
@@ -15224,7 +15230,7 @@
                                 </div>
                                 <div class="card-body" id="card-almuerzo-promo">
                                     <p class="card-desc">
-                                        Anuncio del combo de almuerzo que sale SIEMPRE de primero en el menú público, solo los días y en la franja que marques. Fuera de esa franja desaparece solo.
+                                        Anuncio del combo de almuerzo que sale de primero en el menú público, solo los días y en la franja que marques, y solo mientras el negocio está abierto. Fuera de eso desaparece solo.
                                     </p>
                                     <div id="almuerzoPromoPanel">
                                         <!-- renderizado por JS -->
