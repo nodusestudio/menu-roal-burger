@@ -35,3 +35,13 @@ body{font-synthesis:none}
 @media (min-width: 900px){
     .almuerzo-promo-home{max-width:640px;margin-left:auto;margin-right:auto}
 }
+
+/* Computador: el menú no se estira; tarjetas en 3 o 4 columnas */
+@media (min-width: 900px){
+    #menuCarouselScreen .combos-screen-body,
+    #menuCarouselScreen .catalog-chips-bar{max-width:1180px;margin-left:auto;margin-right:auto}
+    .catalog-section-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width: 1200px){
+    .catalog-section-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
