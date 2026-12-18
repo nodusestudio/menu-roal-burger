@@ -37945,11 +37945,19 @@ function hojaDelDia({ dia, hasta, cierres = [], externos = [], normalizar = (k) 
 // Hoja del día, compartida por Caja de hoy y Finanzas → Por día. Mismo formato que Roal Caja: una fila para lo que
 // ENTRA y otra para lo que SALE, con columnas Ventas · Efectivo · Bancolombia · Nequi · Total. En el celular la hoja
 // se voltea (como Roal Caja): las columnas pasan a ser filas para que quepa sin deslizar.
+// Columnas de cuentas de la hoja: Efectivo, Bancolombia y Nequi siempre; otra cuenta (Bold, Otro…) solo si tiene
+// algún valor en lo que se está viendo. Así la hoja no se llena de columnas vacías y los números no se pegan.
+const _CUENTAS_FIJAS = ['efectivo', 'bancolombia', 'nequi'];
+function _cuentasHoja(hojas) {
+    const usadas = new Set();
+    hojas.forEach((h) => ['entra', 'sale'].forEach((lado) => Object.entries((h && h[lado]) || {}).forEach(([k, v]) => { if (Math.round(Number(v) || 0)) usadas.add(k); })));
+    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split' && (_CUENTAS_FIJAS.includes(k) || usadas.has(k)));
+    usadas.forEach((k) => { if (k !== 'split' && !cuentas.includes(k)) cuentas.push(k); });
+    return cuentas;
+}
+
 function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null }) {
-    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
-    Object.keys({ ...entra, ...sale }).forEach((k) => {
-        if (!cuentas.includes(k) && (Math.round(entra[k] || 0) || Math.round(sale[k] || 0))) cuentas.push(k);
-    });
+    const cuentas = _cuentasHoja([{ entra, sale }]);
     const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
     const nadaRojo = '<span class="hg-nada" style="color:rgba(252,165,165,0.55);">—</span>';
     const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : (cls === 'caja-cell-salida' ? nadaRojo : nada));
@@ -38455,10 +38463,7 @@ document.addEventListener('click', (e) => {
 function _listaGridHtml({ primera = 'Día', filas = [] }) {
     // Cada fila (día o mes) en dos líneas, igual que la hoja: Entra y Sale, con Ventas · cada cuenta · Total.
     // En el celular cada día se muestra como su propia hoja (la misma que se voltea), para que quepa sin deslizar.
-    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
-    filas.forEach((f) => Object.keys({ ...(f.h.entra || {}), ...(f.h.sale || {}) }).forEach((k) => {
-        if (!cuentas.includes(k) && (Math.round(f.h.entra[k] || 0) || Math.round(f.h.sale[k] || 0))) cuentas.push(k);
-    }));
+    const cuentas = _cuentasHoja(filas.map((f) => f.h));
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
     const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : '<span style="color:var(--admin-muted);">—</span>');
     const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : '<span style="color:rgba(252,165,165,0.55);">—</span>');
@@ -38495,7 +38500,7 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
     });
     const q = bloque('Total', '', sum, '', ' hg-pie');
     out.push(celda(r, n + 2, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo'));
-    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(78px,0.9fr) 52px repeat(${n},minmax(0,1fr));">${out.join('')}</div>`;
+    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(96px,0.8fr) 58px repeat(${n - 1},minmax(0,1fr)) minmax(0,1.2fr);">${out.join('')}</div>`;
     const movil = `<div class="lista-movil">${filas.map((f) => `<div class="lista-movil-dia hg-click" ${f.attr} title="Ver el detalle">
             <div class="lista-movil-tit">${escapeHtml(f.titulo)}${f.sub ? ` <small>${escapeHtml(f.sub)}</small>` : ''} <span>›</span></div>
             ${_hojaTablaHtml(f.h)}

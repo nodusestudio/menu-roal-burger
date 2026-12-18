@@ -13972,6 +13972,12 @@
         /* Hoja del día como Roal Caja: filas Entra / Sale, columnas por cuenta; en el celular se voltea. */
         .hoja-grid { display: grid; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,0.03); }
         .hoja-grid > * { grid-row: var(--r); grid-column: var(--c); display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding: 6px 10px; border-right: 1px solid rgba(255,255,255,0.07); border-bottom: 1px solid rgba(255,255,255,0.07); font-weight: 700; white-space: nowrap; min-width: 0; }
+        .hoja-grid > * { font-variant-numeric: tabular-nums; }
+        .hoja-grid .hg-h { white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
+        .hoja-grid--dias > * { font-size: 0.9rem; padding: 8px 14px; min-height: 40px; }
+        .hoja-grid--dias .hg-h { font-size: 0.78rem; padding: 10px 6px; }
+        .hoja-grid--dias .hg-lab:not(.hg-dia) { justify-content: center; font-size: 0.8rem; padding: 6px 4px; }
+        .hoja-grid--dias .hg-dia { padding-left: 14px; }
         .hoja-grid .hg-h { background: rgba(255,122,26,0.9); color: #fff; justify-content: center; font-size: 0.8rem; font-weight: 700; text-align: center; }
         .hoja-grid .hg-lab { justify-content: center; background: rgba(255,255,255,0.05); font-size: 0.85rem; }
         /* Todo lo que es gasto va en rojo (etiqueta, números y guiones), como en Roal Caja */
