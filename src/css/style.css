@@ -7744,6 +7744,9 @@ body.has-consent-doc-open .guest-register-banner {
     .checkout-map-panel,
     #checkoutDeliveryMapPanel {
         overflow: hidden;
+        /* El modal es una columna flex con alto máximo: sin esto el panel (con overflow hidden)
+           se encogía a 0 px en celular y el cliente no veía el mapa para poner el pin. */
+        flex-shrink: 0;
     }
 }
 
@@ -8214,7 +8217,7 @@ a,
 }
 
 /* ===== MAPA CHECKOUT ===== */
-.checkout-map-panel { margin: 1rem 0 0; }
+.checkout-map-panel { margin: 1rem 0 0; flex-shrink: 0; }
 .checkout-map-actions {
     display: flex; flex-wrap: wrap; gap: 0.75rem;
     align-items: center; margin-bottom: 0.9rem;

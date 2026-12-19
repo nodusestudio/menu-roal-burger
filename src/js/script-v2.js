@@ -5270,10 +5270,10 @@ function getBurgerClasicasOptions(productName) {
     }
 
     return [
-        { label: 'Pequena | 1 carne', price: '14.000' },
-        { label: 'Pequena | 2 carne', price: '18.000' },
+        { label: 'Pequeña | 1 carne', price: '14.000' },
+        { label: 'Pequeña | 2 carnes', price: '18.000' },
         { label: 'Mediana | 1 carne', price: '17.000' },
-        { label: 'Mediana | 2 carne', price: '22.000' }
+        { label: 'Mediana | 2 carnes', price: '22.000' }
     ];
 }
 
@@ -5285,7 +5285,7 @@ function getSalchipapaOptions(productName) {
     }
 
     return [
-        { label: 'Pequena', price: '19.000' },
+        { label: 'Pequeña', price: '19.000' },
         { label: 'Grande', price: '34.000' }
     ];
 }
@@ -6134,6 +6134,13 @@ async function submitPaymentFlow() {
             paymentFlowUI.tenderAmount.focus();
             return;
         }
+    }
+
+    // El horario se revisa al abrir el checkout; si el cliente se demora y en el medio cerramos
+    // (o empieza un cierre programado), el pedido no puede salir como "para ya".
+    if (!paymentFlowUI.orderData?.isScheduled && !getOrderingAvailability().isOpen) {
+        paymentFlowUI.feedback.textContent = 'Acabamos de cerrar y tu pedido no se envió. Cierra esta ventana y toca otra vez "Enviar pedido" para programarlo.';
+        return;
     }
 
     paymentFlowUI.feedback.textContent = '';
@@ -8070,7 +8077,7 @@ function getEntradaOptions(productName) {
 
     if (normalizedProduct.includes('papas')) {
         return [
-            { label: 'Pequena (150 gr.)', price: '7.000' },
+            { label: 'Pequeña (150 gr.)', price: '7.000' },
             { label: 'Mediana (300 gr.)', price: '11.000' },
             { label: 'Grande (450 gr.)', price: '16.000' }
         ];
@@ -8866,7 +8873,7 @@ function startProductOrderFlow(productName, categoryName, buttonId, extraOptions
         if (burgerOptions.length) {
             openImageOptionModal(productName, safeCategoryName, buttonId, normalizedOptions, {
                 optionItems: burgerOptions,
-                description: 'Selecciona el tamano y la cantidad de carne que ves en la imagen.'
+                description: 'Selecciona el tamaño y la cantidad de carne que ves en la imagen.'
             });
             return;
         }
