@@ -15240,5 +15240,7 @@ function _wmInit() {
     _wmSync();
     _wmAutoAsk();
     _wmRestoreEta();
+    // Para ver el cronómetro sin pedido real: roalburger.com/?prueba-cronometro
+    if (/[?&]prueba-cronometro\b/.test(location.search)) _wmShowEta('PRUEBA', Date.now() + 15000);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _wmInit); else _wmInit();
