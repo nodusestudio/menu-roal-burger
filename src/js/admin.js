@@ -4348,6 +4348,7 @@ function normalizeOrder(raw) {
         scheduledDate: raw.scheduledDate || null,
         scheduledTime: raw.scheduledTime || null,
         scheduledLabel: raw.scheduledLabel ? String(raw.scheduledLabel) : null,
+        contraEntregaTransferencia: raw.contraEntregaTransferencia === true,
         voidedItems: Array.isArray(raw.voidedItems) ? raw.voidedItems : [],
         cajero: String(raw.cajero || '').trim(),
         deliveryFeeVerified: raw.deliveryFeeVerified === true,
@@ -4401,13 +4402,36 @@ function normalizeSalesDayState(raw) {
     };
 }
 
-// Avisos de domicilios: a los 5 min de creado sin domiciliario pedido, y a los 20 min (desde que se
-// pidió el domiciliario, o desde la creación si nunca se pidió) sin marcar entregado. Cada aviso
-// sale una sola vez por pedido; se ignoran pedidos de hace más de 3 h para no avisar de rezagados viejos.
+// Avisos de domicilios: a los 30 min antes de una entrega programada hay que pedir el domiciliario;
+// si ya pasó el tiempo, se avisa con el tiempo exacto que lleva pendiente o sin entregar.
 const DELIVERY_PENDING_COURIER_MS = 5 * 60 * 1000;
 const DELIVERY_LATE_MS = 20 * 60 * 1000;
+const DELIVERY_SCHEDULED_ALERT_MS = 30 * 60 * 1000;
 const DELIVERY_ALERT_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 const _deliveryAlertsShown = new Set();
+
+function _formatDeliveryWaitMs(ms) {
+    const elapsedMinutes = Math.max(0, Math.floor(Number(ms || 0) / 60000));
+    if (elapsedMinutes < 60) return `${elapsedMinutes} minuto${elapsedMinutes === 1 ? '' : 's'}`;
+    const hours = Math.floor(elapsedMinutes / 60);
+    const minutes = elapsedMinutes % 60;
+    return `${hours} hora${hours === 1 ? '' : 's'}${minutes ? ` ${minutes} minuto${minutes === 1 ? '' : 's'}` : ''}`;
+}
+
+function _parseScheduledDeliveryMs(order) {
+    if (!order?.isScheduled || !order.scheduledDate || !order.scheduledTime) return 0;
+    const match = String(order.scheduledTime).trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (!match) return 0;
+    const [year, month, day] = String(order.scheduledDate).split('-').map(Number);
+    if (!year || !month || !day) return 0;
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date());
+    const nowBogota = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    const utcGuess = Date.UTC(year, month - 1, day, Number(match[1]), Number(match[2]), 0);
+    const offsetParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date(utcGuess));
+    const offsetBogota = Object.fromEntries(offsetParts.map((part) => [part.type, part.value]));
+    const bogotaAsUtc = Date.UTC(Number(offsetBogota.year), Number(offsetBogota.month) - 1, Number(offsetBogota.day), Number(offsetBogota.hour), Number(offsetBogota.minute), Number(offsetBogota.second));
+    return utcGuess - (bogotaAsUtc - utcGuess);
+}
 
 function _checkDeliveryAlerts() {
     const now = Date.now();
@@ -4419,19 +4443,33 @@ function _checkDeliveryAlerts() {
         const who = getOrderDisplayCustomerName(order);
         const courierMs = _tsMs(order.courierRequestedAt);
 
-        if (!courierMs && now - createdMs >= DELIVERY_PENDING_COURIER_MS) {
-            const key = `${order.id}:pendiente`;
-            if (!_deliveryAlertsShown.has(key)) {
-                _deliveryAlertsShown.add(key);
-                showNotice(`📞 ${who}: pendiente de domiciliario (más de 5 min sin pedirlo).`, 'warn');
+        if (!courierMs) {
+            const scheduledMs = _parseScheduledDeliveryMs(order);
+            if (scheduledMs && scheduledMs - now <= DELIVERY_SCHEDULED_ALERT_MS && scheduledMs >= now) {
+                const key = `${order.id}:programado-30`;
+                if (!_deliveryAlertsShown.has(key)) {
+                    _deliveryAlertsShown.add(key);
+                    showNotice(`🛵 ${who}: pedir domiciliario para entregar a las ${order.scheduledTime}.`, 'warn');
+                }
+            }
+
+            const pendingMs = now - createdMs;
+            if (pendingMs >= DELIVERY_PENDING_COURIER_MS) {
+                const key = `${order.id}:pendiente`;
+                if (!_deliveryAlertsShown.has(key)) {
+                    _deliveryAlertsShown.add(key);
+                    showNotice(`📞 ${who}: lleva ${_formatDeliveryWaitMs(pendingMs)} sin pedir domiciliario.`, 'warn');
+                }
             }
         }
 
-        if (now - (courierMs || createdMs) >= DELIVERY_LATE_MS) {
+        const waitingSinceMs = courierMs || createdMs;
+        const waitingMs = now - waitingSinceMs;
+        if (waitingMs >= DELIVERY_LATE_MS) {
             const key = `${order.id}:atrasado`;
             if (!_deliveryAlertsShown.has(key)) {
                 _deliveryAlertsShown.add(key);
-                showNotice(`⏰ Domicilio de ${who} atrasado (más de 20 min sin entregar).`, 'error');
+                showNotice(`⏰ ${who}: lleva ${_formatDeliveryWaitMs(waitingMs)} sin entregar.`, 'error');
             }
         }
     });
@@ -19149,7 +19187,7 @@ function buildOrderWhatsAppMessage(order, options = {}) {
     const totalNum = Number(order.total || order.subtotal || 0);
     const total = formatMoney(totalNum);
     const method = String(order.paymentMethod || 'pendiente').toLowerCase();
-    const isPaid = method && method !== 'pendiente' && method !== 'efectivo';
+    const isPaid = method && method !== 'pendiente' && method !== 'efectivo' && !order.contraEntregaTransferencia;
     const paymentLabel = getOrderPaymentLabel(order);
     const isRetiro = order.orderType === 'retiro';
     const isDomicilio = order.orderType === 'domicilio';
@@ -19172,9 +19210,11 @@ function buildOrderWhatsAppMessage(order, options = {}) {
     const horaLlegada = new Date(Math.ceil((Date.now() + minutos * 60000) / 300000) * 300000)
         .toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' })
         .replace(/\s*([ap])\.?\s*m\.?/i, (_, x) => ` ${x.toLowerCase()}m`);
-    const tiempoLine = isRetiro
-        ? `🕐 *Listo antes de las ${horaLlegada}* (esa es la hora tope, seguro antes 😉)`
-        : `🕐 *Te llega antes de las ${horaLlegada}* (esa es la hora tope, seguro llega antes 😉)`;
+    const tiempoLine = order.isScheduled && order.scheduledLabel
+        ? `🗓️ *Entrega programada:* ${order.scheduledLabel}`
+        : isRetiro
+            ? `🕐 *Listo antes de las ${horaLlegada}* (esa es la hora tope, seguro antes 😉)`
+            : `🕐 *Te llega antes de las ${horaLlegada}* (esa es la hora tope, seguro llega antes 😉)`;
     const cierre = isRetiro
         ? 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n\nTe aviso apenas esté listo 🥡'
         : 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n\nTe aviso apenas salga tu pedido 🛵';
@@ -19224,7 +19264,9 @@ function buildOrderConfirmationMessage(order) {
     const _cuponPago = (order.items || []).map((it) => it?.orderOptions?.cuponPanaPago).find(Boolean);
     const _cuponPagoLinea = _cpanaPagoLineaConfirmacion(_cuponPago);
     let pagoLinea;
-    if (_cuponPagoLinea && !(_pm === 'efectivo' && Number(order.cashTenderAmount) > 0)) {
+    if (order.contraEntregaTransferencia) {
+        pagoLinea = '🏦 CONTRAENTREGA POR TRANSFERENCIA';
+    } else if (_cuponPagoLinea && !(_pm === 'efectivo' && Number(order.cashTenderAmount) > 0)) {
         pagoLinea = _cuponPagoLinea;
     } else if (!_pm || _pm === 'pendiente') {
         pagoLinea = '💳 ¿Pagas en efectivo o transferencia? Si es efectivo, dinos con cuánto pagas.';
@@ -19294,7 +19336,11 @@ async function copyTextToClipboard(text) {
 
 function buildCourierRequestMessage(order) {
     const address = String(order.deliveryAddress || 'sin direccion registrada').trim();
-    return `Buenas, me mandas un domiciliario porfavor, va para ${address}`;
+    const scheduled = order.isScheduled && order.scheduledLabel ? `\nENTREGA PROGRAMADA: ${order.scheduledLabel}` : '';
+    const payment = order.contraEntregaTransferencia
+        ? '\nPAGO: CONTRAENTREGA POR TRANSFERENCIA'
+        : '';
+    return `Buenas, me mandas un domiciliario porfavor, va para ${address}${scheduled}${payment}`;
 }
 
 // Agrupa para VISUALIZACION las unidades identicas de un mismo producto (con o sin combo
@@ -19385,6 +19431,7 @@ function buildOrderItemSummary(order) {
 }
 
 function getOrderPaymentLabel(order) {
+    if (order.contraEntregaTransferencia) return 'Contraentrega por transferencia';
     const method = String(order.paymentMethod || '').toLowerCase();
     if (method === 'por_cobrar') return `Por cobrar${order.porCobrarA ? ` a ${order.porCobrarA}` : ''}${order.porCobrarEstado === 'cobrada' ? ' (cobrada)' : ''}`;
     const sub = String(order.paymentSubMethod || '').toLowerCase();
@@ -19886,6 +19933,14 @@ function buildThermalTicketMarkup(order, options = {}) {
             </div>
         </div>` : '';
 
+    const _ticketContraEntregaBanner = order.contraEntregaTransferencia ? `
+        <div class="ticket-promo-banner" style="border:2px solid #000;background:#000;color:#fff;padding:8px 10px;">
+            <span class="ticket-promo-icon" style="font-size:16pt;color:#fff;">🏦</span>
+            <div class="ticket-promo-info">
+                <div class="ticket-promo-title" style="color:#fff;font-size:10pt;">CONTRAENTREGA POR TRANSFERENCIA</div>
+            </div>
+        </div>` : '';
+
     const _ticketNotOwner = _meseroSession && order.meseroId !== _meseroSession.id;
     return `
         <div class="ticket-paper-wrap${_ticketNotOwner ? ' mesero-not-owner' : ''}">
@@ -19905,6 +19960,7 @@ function buildThermalTicketMarkup(order, options = {}) {
                 </div>
 
                 ${_ticketScheduleBanner}
+                ${_ticketContraEntregaBanner}
                 ${_ticketPromoBanner}
 
                 <section class="ticket-section">
@@ -23880,6 +23936,9 @@ function buildESCPOSData(order) {
     if (order.isScheduled && order.scheduledLabel) {
         ww(`PEDIDO PROGRAMADO - Entregar: ${order.scheduledLabel}`, '  ** ');
     }
+    if (order.contraEntregaTransferencia) {
+        ww('CONTRAENTREGA POR TRANSFERENCIA', '  !! ');
+    }
     sep2();
 
     // ── PRODUCTOS ───────────────────────────────────────────────────────────
@@ -24603,6 +24662,7 @@ function buildKitchenTicketHtml(order) {
                 </div>
                 <div class="k-type-badge">${escapeHtml(orderTypeLabel)}</div>
                 ${(order.isScheduled && order.scheduledLabel) ? `<div class="k-type-badge" style="background:#2f6fdd;">📅 PROGRAMADO: ${escapeHtml(order.scheduledLabel)}</div>` : ''}
+                ${order.contraEntregaTransferencia ? '<div class="k-type-badge" style="background:#111;color:#fff;">🏦 CONTRAENTREGA POR TRANSFERENCIA</div>' : ''}
                 ${customerLine}
                 ${addressLine}
                 <div class="k-products">${products}</div>
@@ -33068,7 +33128,8 @@ async function _pfProcessPayment(method, subMethod, cashTender) {
     _pfClose();
 
     await _pfApplyPaymentUpdate(order, receiveOrder, {
-        paymentMethod: method,
+        paymentMethod: method === 'contraentrega_transferencia' ? 'efectivo' : method,
+        contraEntregaTransferencia: method === 'contraentrega_transferencia',
         paymentSubMethod: subMethod || '',
         cashTenderAmount: method === 'efectivo' ? cashTender : null,
         cashChangeRequired: method === 'efectivo' && cashTender > total,
@@ -33308,6 +33369,11 @@ document.getElementById('pfOverlay')?.addEventListener('click', async (e) => {
     if (methodBtn) {
         const method = methodBtn.dataset.pfMethod;
         _pfSelectedMethod = method;
+
+        if (method === 'contraentrega_transferencia') {
+            await _pfProcessPayment('contraentrega_transferencia', '', null);
+            return;
+        }
 
         if (method === 'efectivo') {
             const titleEl = document.getElementById('pfTitle');
