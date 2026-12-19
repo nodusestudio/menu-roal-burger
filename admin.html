@@ -36,7 +36,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <noscript><link rel="manifest" href="admin.webmanifest"></noscript>
-    <link rel="stylesheet" href="style.css?v=20261219-1741">
+    <link rel="stylesheet" href="style.css?v=20261219-1823">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Adelanta la conexión (DNS+TLS) a los hosts de los scripts diferidos del final del body,
@@ -17938,6 +17938,18 @@
                     <input type="number" class="pts-input pts-fee-input" id="ptsDeliveryFee" placeholder="Valor domicilio" min="0" step="500">
                 </div>
                 <p id="ptsFeeZoneBadge" style="display:none;font-size:0.74rem;font-weight:600;margin:4px 2px 0;"></p>
+                <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.82rem;font-weight:700;">
+                    <input type="checkbox" id="ptsScheduleToggle">
+                    📅 Programar entrega
+                </label>
+                <div id="ptsSchedulePanel" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+                    <label style="font-size:.72rem;font-weight:700;">Fecha
+                        <input type="date" class="pts-input" id="ptsScheduleDate">
+                    </label>
+                    <label style="font-size:.72rem;font-weight:700;">Hora
+                        <input type="time" class="pts-input" id="ptsScheduleTime">
+                    </label>
+                </div>
             </div>
 
             <!-- Mensaje de error -->
@@ -18242,21 +18254,21 @@
       }
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-    <script defer src="firebase-config.js?v=20261219-1741"></script>
+    <script defer src="firebase-config.js?v=20261219-1823"></script>
     <script defer src="tracking.js"></script>
     <!-- Lógica de negocio de Caja extraída a módulo real (src/js/caja/calculos.js).
          Se expone en window.CajaCalculos para que admin.js (script clásico) la use
          sin migrar todo el panel a ES modules de una sola vez. Debe cargar antes
          que admin.js — los <script type="module"> y los <script defer> ejecutan en
          el orden en que aparecen en el documento, así que este orden es suficiente. -->
-    <script type="module" src="src/js/caja/calculos.js?v=20261219-1741"></script>
+    <script type="module" src="src/js/caja/calculos.js?v=20261219-1823"></script>
     <!-- Saldos del Historial de Cajas en módulo puro (window.CajaSaldos): verificación en vivo, no pinta nada. -->
     <script type="module" src="src/js/caja/saldos.js?v=20261110-1"></script>
     <script type="module" src="src/js/almuerzos/core.js?v=20261112-1"></script>
     <!-- Semáforo de temporadas de Fuera del Menú (lógica pura, window.CuponesSemaforo). -->
-    <script type="module" src="src/js/cupones/semaforo.js?v=20261219-1741"></script>
+    <script type="module" src="src/js/cupones/semaforo.js?v=20261219-1823"></script>
     <script defer src="costosFuente.js"></script>
-    <script defer src="admin.js?v=20261219-1741"></script>
+    <script defer src="admin.js?v=20261219-1823"></script>
     <div id="thermalPrintArea" aria-hidden="true"></div>
     <script>
         if ('serviceWorker' in navigator) {

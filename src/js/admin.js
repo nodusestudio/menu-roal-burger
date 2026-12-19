@@ -440,7 +440,7 @@ let activeClientEditId = null;
 let internalOrderItems = [];
 let posSelectedCategory = null;
 let posProductSearchQuery = '';
-let posTicketConfig = null; // { orderType, mesaNumber, customerName, customerPhone }
+let posTicketConfig = null; // { orderType, mesaNumber, customerName, customerPhone, isScheduled, scheduledDate, scheduledTime, scheduledLabel }
 let _editingOrderData = null; // set when editing an existing order, cleared after save
 let _editingItemsOnlyOrderId = null; // set when editing only the items of an existing order (safe partial update)
 // Metadata del pedido que se está editando (editAdminPosOrder/openOrderItemsEditor), usada
@@ -4349,6 +4349,7 @@ function normalizeOrder(raw) {
         scheduledTime: raw.scheduledTime || null,
         scheduledLabel: raw.scheduledLabel ? String(raw.scheduledLabel) : null,
         contraEntregaTransferencia: raw.contraEntregaTransferencia === true,
+        contraEntregaFeeAmount: Number(raw.contraEntregaFeeAmount || 0),
         voidedItems: Array.isArray(raw.voidedItems) ? raw.voidedItems : [],
         cajero: String(raw.cajero || '').trim(),
         deliveryFeeVerified: raw.deliveryFeeVerified === true,
@@ -11212,7 +11213,11 @@ function _posCurrentTicketConfig() {
         mesaNumber: orderType === 'mesa' ? (src.mesaNumber || null) : null,
         pickupMode: orderType === 'retiro' ? (src.pickupMode || 'llego') : null,
         deliveryAddress: orderType === 'domicilio' ? String(src.deliveryAddress || '').trim() : '',
-        deliveryFee: orderType === 'domicilio' && Number.isFinite(feeNum) && feeNum >= 0 ? feeNum : null
+        deliveryFee: orderType === 'domicilio' && Number.isFinite(feeNum) && feeNum >= 0 ? feeNum : null,
+        isScheduled: orderType === 'domicilio' && src.isScheduled === true,
+        scheduledDate: orderType === 'domicilio' && src.isScheduled === true ? String(src.scheduledDate || '') : null,
+        scheduledTime: orderType === 'domicilio' && src.isScheduled === true ? String(src.scheduledTime || '') : null,
+        scheduledLabel: orderType === 'domicilio' && src.isScheduled === true ? String(src.scheduledLabel || '') : null
     };
 }
 
@@ -11509,6 +11514,10 @@ async function _saveAdminOrderQuickImpl(config = {}, opts = {}) {
             summaryMessage: '',
             orderNote: String(posOrderNote || '').trim(),
             salsasLlevar: orderType === 'mesa' ? [] : posSalsas.slice(),
+            isScheduled: orderType === 'domicilio' && config.isScheduled === true,
+            scheduledDate: orderType === 'domicilio' && config.isScheduled === true ? String(config.scheduledDate || '') : null,
+            scheduledTime: orderType === 'domicilio' && config.isScheduled === true ? String(config.scheduledTime || '') : null,
+            scheduledLabel: orderType === 'domicilio' && config.isScheduled === true ? String(config.scheduledLabel || '') : null,
             createdAt: isEditing ? editData.createdAt : firestoreNow(),
             updatedAt: firestoreNow()
         };
@@ -19338,7 +19347,7 @@ function buildCourierRequestMessage(order) {
     const address = String(order.deliveryAddress || 'sin direccion registrada').trim();
     const scheduled = order.isScheduled && order.scheduledLabel ? `\nENTREGA PROGRAMADA: ${order.scheduledLabel}` : '';
     const payment = order.contraEntregaTransferencia
-        ? '\nPAGO: CONTRAENTREGA POR TRANSFERENCIA'
+        ? `\nPAGO: CONTRAENTREGA POR TRANSFERENCIA (+${formatMoney(CONTRAENTREGA_TRANSFER_FEE)} de recargo)`
         : '';
     return `Buenas, me mandas un domiciliario porfavor, va para ${address}${scheduled}${payment}`;
 }
@@ -19938,6 +19947,7 @@ function buildThermalTicketMarkup(order, options = {}) {
             <span class="ticket-promo-icon" style="font-size:16pt;color:#fff;">🏦</span>
             <div class="ticket-promo-info">
                 <div class="ticket-promo-title" style="color:#fff;font-size:10pt;">CONTRAENTREGA POR TRANSFERENCIA</div>
+                <div class="ticket-promo-label" style="color:#fff;font-size:9pt;">Recargo transferencia: ${escapeHtml(formatMoney(CONTRAENTREGA_TRANSFER_FEE))}</div>
             </div>
         </div>` : '';
 
@@ -23938,6 +23948,7 @@ function buildESCPOSData(order) {
     }
     if (order.contraEntregaTransferencia) {
         ww('CONTRAENTREGA POR TRANSFERENCIA', '  !! ');
+        ww(`RECARGO: ${formatMoney(CONTRAENTREGA_TRANSFER_FEE)}`, '  !! ');
     }
     sep2();
 
@@ -29175,6 +29186,7 @@ function renderPosCartTicketInfo() {
     el.innerHTML = `
         <div class="pos-ticket-info-line">${_linea1}</div>
         ${addressValue ? `<div class="pos-ticket-info-line">📍 ${escapeHtml(addressValue)}</div>` : ''}
+        ${source.isScheduled && source.scheduledLabel ? `<div class="pos-ticket-info-line"><b>📅 Entrega programada: ${escapeHtml(source.scheduledLabel)}</b></div>` : ''}
     `;
     el.hidden = false;
     // Recalcular totales para reflejar el domicilio
@@ -29332,6 +29344,19 @@ function openPosTicketSetupModal(configOnly = false, presetType = null) {
         if (!prefill.deliveryFee) _ptsSuggestDeliveryFee(prefill.deliveryAddress);
     }
 
+    const scheduleToggle = document.getElementById('ptsScheduleToggle');
+    const schedulePanel = document.getElementById('ptsSchedulePanel');
+    const scheduleDate = document.getElementById('ptsScheduleDate');
+    const scheduleTime = document.getElementById('ptsScheduleTime');
+    if (scheduleToggle) scheduleToggle.checked = configOnly && prefill?.isScheduled === true;
+    if (schedulePanel) schedulePanel.hidden = !(configOnly && prefill?.isScheduled === true);
+    if (scheduleDate) scheduleDate.value = configOnly && prefill?.isScheduled === true ? String(prefill.scheduledDate || '') : '';
+    if (scheduleTime) scheduleTime.value = configOnly && prefill?.isScheduled === true ? String(prefill.scheduledTime || '') : '';
+    scheduleToggle?.addEventListener('change', () => {
+        if (schedulePanel) schedulePanel.hidden = !scheduleToggle.checked;
+        if (scheduleToggle.checked) scheduleDate?.focus();
+    });
+
     // Cambiar label del botón según modo
     const confirmBtn = document.getElementById('ptsConfirmBtn');
     if (confirmBtn) {
@@ -29354,7 +29379,11 @@ function _posAplicarTicketConfig(cfg) {
     const { orderType, mesaNumber, customerName } = cfg;
     posTicketConfig = {
         orderType, mesaNumber, pickupMode: cfg.pickupMode, customerName,
-        customerPhone: cfg.customerPhone, deliveryAddress: cfg.deliveryAddress, deliveryFee: cfg.deliveryFee
+        customerPhone: cfg.customerPhone, deliveryAddress: cfg.deliveryAddress, deliveryFee: cfg.deliveryFee,
+        isScheduled: cfg.isScheduled === true,
+        scheduledDate: cfg.scheduledDate || null,
+        scheduledTime: cfg.scheduledTime || null,
+        scheduledLabel: cfg.scheduledLabel || null
     };
     _posEditPrefill = null;
     const typeLabels = { mesa: 'Mesa', retiro: 'Recoger', domicilio: 'Domicilio' };
@@ -29673,17 +29702,42 @@ document.getElementById('ptsConfirmBtn')?.addEventListener('click', () => {
         ? Number(document.getElementById('ptsDeliveryFee')?.value || 0)
         : null;
     const deliveryFee = resolvedType === 'domicilio' ? (Number.isFinite(rawFee) && rawFee >= 0 ? rawFee : 0) : null;
+
+    const scheduleToggle = document.getElementById('ptsScheduleToggle');
+    const scheduleDateInput = document.getElementById('ptsScheduleDate');
+    const scheduleTimeInput = document.getElementById('ptsScheduleTime');
+    const isScheduled = resolvedType === 'domicilio' && scheduleToggle?.checked === true;
+    const scheduledDate = isScheduled ? String(scheduleDateInput?.value || '').trim() : '';
+    const scheduledTime = isScheduled ? String(scheduleTimeInput?.value || '').trim() : '';
+    if (isScheduled && (!scheduledDate || !scheduledTime)) {
+        _ptsShowFeedback('Selecciona la fecha y la hora de entrega programada.');
+        (!scheduledDate ? scheduleDateInput : scheduleTimeInput)?.focus();
+        return;
+    }
+    let scheduledLabel = '';
+    if (isScheduled) {
+        const dateObj = new Date(`${scheduledDate}T${scheduledTime}:00-05:00`);
+        if (Number.isNaN(dateObj.getTime()) || dateObj.getTime() <= Date.now()) {
+            _ptsShowFeedback('La entrega programada debe ser posterior a ahora.');
+            scheduleTimeInput?.focus();
+            return;
+        }
+        const dateLabel = dateObj.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Bogota' });
+        const timeLabel = dateObj.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' }).replace(/\s*([ap])\.?\s*m\.?/i, ' $1m');
+        scheduledLabel = `${dateLabel} a las ${timeLabel}`;
+    }
+
     closePosTicketSetupModal();
 
     if (_ptsConfigOnly) {
         // Modo configuración: fijar la metadata del pedido en construcción y mostrarla en el carrito
-        _posAplicarTicketConfig({ orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee });
+        _posAplicarTicketConfig({ orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee, isScheduled, scheduledDate, scheduledTime, scheduledLabel });
         _ptsCobrarAfterSave = false;
         return;
     }
 
     // Modo guardar pedido: enviar a Firestore
-    posTicketConfig = { orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee };
+    posTicketConfig = { orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee, isScheduled, scheduledDate, scheduledTime, scheduledLabel };
     renderPosCartTicketInfo();
     const cobrarAfter = _ptsCobrarAfterSave;
     _ptsCobrarAfterSave = false;
@@ -33120,6 +33174,8 @@ function _promptPrintReceiptAfterCharge(order) {
     document.body.appendChild(snack);
 }
 
+const CONTRAENTREGA_TRANSFER_FEE = 2000;
+
 async function _pfProcessPayment(method, subMethod, cashTender) {
     const order = _pfOrder;
     const receiveOrder = _pfReceiveOrder;
@@ -33127,13 +33183,26 @@ async function _pfProcessPayment(method, subMethod, cashTender) {
     if (!order) return;
     _pfClose();
 
+    const isContraentrega = method === 'contraentrega_transferencia';
+    const existingContraFee = order.contraEntregaTransferencia
+        ? (Number(order.contraEntregaFeeAmount || 0) || CONTRAENTREGA_TRANSFER_FEE)
+        : 0;
+    let adjustedTotal = getOrderDisplayTotal(order);
+    if (isContraentrega && !order.contraEntregaTransferencia) {
+        adjustedTotal += CONTRAENTREGA_TRANSFER_FEE;
+    } else if (!isContraentrega && order.contraEntregaTransferencia) {
+        adjustedTotal = Math.max(0, adjustedTotal - existingContraFee);
+    }
+
     await _pfApplyPaymentUpdate(order, receiveOrder, {
-        paymentMethod: method === 'contraentrega_transferencia' ? 'efectivo' : method,
-        contraEntregaTransferencia: method === 'contraentrega_transferencia',
-        paymentSubMethod: subMethod || '',
-        cashTenderAmount: method === 'efectivo' ? cashTender : null,
-        cashChangeRequired: method === 'efectivo' && cashTender > total,
-        cashChangeAmount: method === 'efectivo' && cashTender > total ? cashTender - total : null,
+        paymentMethod: isContraentrega ? 'efectivo' : method,
+        contraEntregaTransferencia: isContraentrega,
+        contraEntregaFeeAmount: isContraentrega ? CONTRAENTREGA_TRANSFER_FEE : null,
+        total: adjustedTotal,
+        paymentSubMethod: isContraentrega ? 'transferencia' : (subMethod || ''),
+        cashTenderAmount: !isContraentrega && method === 'efectivo' ? cashTender : null,
+        cashChangeRequired: !isContraentrega && method === 'efectivo' && cashTender > adjustedTotal,
+        cashChangeAmount: !isContraentrega && method === 'efectivo' && cashTender > adjustedTotal ? cashTender - adjustedTotal : null,
         paymentSplit: null, // limpia un pago dividido anterior si se cambia a un método simple
         paidAt: firestoreNow(),
     });
@@ -33146,8 +33215,14 @@ async function _pfProcessSplitPayment() {
     if (!order || !splitData.length) return;
     _pfClose();
 
+    const existingContraFee = order.contraEntregaTransferencia
+        ? (Number(order.contraEntregaFeeAmount || 0) || CONTRAENTREGA_TRANSFER_FEE)
+        : 0;
     await _pfApplyPaymentUpdate(order, receiveOrder, {
         paymentMethod: 'split',
+        total: existingContraFee > 0 ? Math.max(0, getOrderDisplayTotal(order) - existingContraFee) : getOrderDisplayTotal(order),
+        contraEntregaTransferencia: false,
+        contraEntregaFeeAmount: null,
         paymentSplit: splitData,
         paymentSubMethod: '',
         cashTenderAmount: null,
