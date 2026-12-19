@@ -14955,12 +14955,20 @@ function _wmAskLocation() {
     _wm.ui.finding.hidden = false;
     _wm.ui.form.hidden = true;
     _wmOpenSheet();
+    // Si el cliente no contesta el permiso, a los 20 s le dejamos escribir la dirección.
+    let settled = false;
+    const guard = setTimeout(() => { if (settled) return; settled = true; _wm.busy = false; _wmOpenForm(_wm.loc, false); }, 20000);
     navigator.geolocation.getCurrentPosition(async (pos) => {
+        if (settled) return;
         const lat = pos.coords.latitude, lng = pos.coords.longitude;
         const r = await _wmReverse(lat, lng);
+        if (settled) return;
+        settled = true; clearTimeout(guard);
         _wm.busy = false;
         _wmOpenForm({ latitude: lat, longitude: lng, address: r.address, barrio: r.barrio, extra: _wm.loc?.extra || '', ref: _wm.loc?.ref || '' }, true);
     }, () => {
+        if (settled) return;
+        settled = true; clearTimeout(guard);
         _wm.busy = false;
         _wmOpenForm(_wm.loc, false);
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });

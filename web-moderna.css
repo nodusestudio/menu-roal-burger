@@ -45,9 +45,9 @@
 @keyframes wmPop{40%{transform:scale(1.5)}}
 
 /* Barra fija "Ver mi pedido" con el total real */
-.wm-cartbar{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:950;max-width:520px;margin:0 auto;border:0;background:var(--wm-ma);color:#fff;border-radius:20px;padding:11px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 30px rgba(27,18,11,.45);overflow:hidden;cursor:pointer;font-family:'Poppins','Roboto',sans-serif;transform:translateY(170%);transition:transform .6s var(--wm-spring);-webkit-tap-highlight-color:transparent}
+.wm-cartbar{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:950;max-width:520px;margin:0 auto;border:0;background:var(--wm-ma);color:#fff;border-radius:20px;padding:11px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 30px rgba(27,18,11,.45);overflow:hidden;cursor:pointer;font-family:'Poppins','Roboto',sans-serif;transform:translateY(calc(100% + 140px));visibility:hidden;transition:transform .6s var(--wm-spring),visibility 0s linear .6s;-webkit-tap-highlight-color:transparent}
 html.wr-bar .wm-cartbar{bottom:calc(var(--wr-bar-h,64px) + 6px)}
-.wm-cartbar.is-on{transform:none}
+.wm-cartbar.is-on{transform:none;visibility:visible;transition:transform .6s var(--wm-spring),visibility 0s}
 .wm-cartbar.wm-pop{animation:wmBump .5s var(--wm-spring)}
 @keyframes wmBump{40%{transform:scale(1.04)}}
 .wm-cartbar::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:wmBrillo 3.2s 1s infinite}
