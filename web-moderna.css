@@ -99,3 +99,40 @@ body.wm-has-cart #menuCarouselBody{padding-bottom:84px}
   #menuCarouselScreen .catalog-section-grid .product-card-mobile,.wm-step,.wm-qty.wm-pop,.wm-cartbar.wm-pop{animation:none !important}
   .wm-seg .wm-knob,.wm-cartbar,.wm-sheet{transition:none}
 }
+
+/* Mapa chiquito con el punto del GPS (se puede arrastrar si quedó corrido) */
+.wm-map{height:170px;border-radius:16px;overflow:hidden;margin-top:10px;border:1.5px solid var(--wm-li);background:#e8dcc8}
+.wm-map[hidden]{display:none}
+
+/* ===== Tema claro del menú (19 dic 2026, Johan: "todo naranja se ve muy recargado") =====
+   Fondo beige, tarjetas blancas, categorías con foto en fila, como la vista previa aprobada.
+   Solo aplica dentro del menú; el resto de pantallas queda igual. */
+body[data-theme] #menuCarouselScreen{background:var(--wm-cr)!important;--text-primary:#1B120B;--text-secondary:#6b5d50;--glass-border:rgba(27,18,11,.10);--glass-bg:var(--wm-cr);color:var(--wm-ma)}
+body[data-theme]:has(#menuCarouselScreen:not([hidden])){background:var(--wm-cr)!important}
+html:has(#menuCarouselScreen:not([hidden])){background:var(--wm-cr)!important}
+body:has(#menuCarouselScreen:not([hidden])) .top-action-bar{background:var(--wm-ma)!important;border-bottom-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;--text-primary:#fff}
+body:has(#menuCarouselScreen:not([hidden])) .top-action-bar .top-action-btn{background:var(--wm-ma2)!important;color:#fff!important}
+
+/* Categorías: foto redonda + nombre debajo, en fila */
+body[data-theme] #menuCarouselScreen .catalog-chips-bar{background:var(--wm-cr)!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0!important;box-shadow:0 8px 12px -10px rgba(27,18,11,.25)!important;gap:10px;padding:10px 14px 8px;align-items:flex-start}
+body[data-theme] #menuCarouselScreen .catalog-chip.wm-chip-foto{flex-direction:column;align-items:center;gap:4px;width:70px;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--wm-ma)!important;font:700 11px/1.15 'Poppins','Roboto',sans-serif;white-space:normal;text-align:center}
+body[data-theme] #menuCarouselScreen .catalog-chip.wm-chip-foto img{width:56px;height:56px;border-radius:18px;border:3px solid #fff;box-shadow:0 4px 10px rgba(27,18,11,.15)}
+body[data-theme] #menuCarouselScreen .catalog-chip.wm-chip-foto.is-active img{border-color:var(--wm-na);transform:scale(1.06)}
+body[data-theme] #menuCarouselScreen .catalog-chip.wm-chip-foto.is-active{color:var(--wm-na-d)!important}
+body[data-theme] #menuCarouselScreen .catalog-chip.wm-chip-foto span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-transform:lowercase}
+body[data-theme] #menuCarouselScreen .catalog-chip.wm-chip-foto span::first-letter{text-transform:uppercase}
+
+/* Títulos de sección */
+body[data-theme] #menuCarouselScreen .combos-section-title{background:none!important;color:var(--wm-ma)!important;border-left:4px solid var(--wm-na);border-radius:0;padding:4px 10px;margin:8px 18px 6px;font-size:1.15rem}
+
+/* Tarjetas blancas */
+body[data-theme] #menuCarouselScreen .catalog-section-grid{gap:12px;padding:4px 14px 10px}
+body[data-theme] #menuCarouselScreen .catalog-section-grid .product-card-mobile{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 6px 18px rgba(27,18,11,.08)}
+body[data-theme] #menuCarouselScreen .catalog-section-grid .card-image-wrapper{border-radius:0!important;border:0!important;box-shadow:none!important}
+body[data-theme] #menuCarouselScreen .catalog-section-grid .pcm-info-row{padding:0 10px 10px;margin-top:8px;box-sizing:border-box}
+body[data-theme] #menuCarouselScreen .combo-card-name{color:var(--wm-ma)!important}
+body[data-theme] #menuCarouselScreen .pcm-description{color:#7a6a5c!important}
+body[data-theme] #menuCarouselScreen .menu-carousel-card-price{color:var(--wm-ma)!important;font-weight:800}
+body[data-theme] #menuCarouselScreen .pcm-add-btn{background:var(--wm-na)!important;border-color:var(--wm-na)!important;color:var(--wm-ma)!important}
+body[data-theme] #menuCarouselScreen .pcm-add-btn *{color:var(--wm-ma)!important;fill:var(--wm-ma)!important}
+body[data-theme] #menuCarouselScreen .wm-step .pcm-add-btn{width:32px;height:32px}

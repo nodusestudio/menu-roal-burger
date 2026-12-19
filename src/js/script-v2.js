@@ -14823,7 +14823,8 @@ async function _wmReverse(lat, lng) {
         const a = data.address || {};
         const calle = a.road ? (a.house_number ? `${a.road} # ${a.house_number}` : a.road) : '';
         const barrio = a.neighbourhood || a.suburb || a.quarter || a.residential || '';
-        return { address: calle || barrio || '', barrio };
+        const texto = calle && barrio ? `${calle}, ${barrio}` : (calle || barrio || '');
+        return { address: texto, barrio };
     } catch (_) {
         return { address: '', barrio: '' };
     }
@@ -14875,6 +14876,7 @@ function _wmBuildUI() {
         <div id="wmForm" hidden>
             <h3 class="wm-h" id="wmFormTitle">¡Te encontramos!</h3>
             <p class="wm-sub" id="wmFormSub">Revisa la dirección. En el pago puedes mover el pin si hace falta.</p>
+            <div class="wm-map" id="wmMap" hidden></div>
             <label class="wm-field"><span>Dirección</span><input type="text" id="wmAddr" autocomplete="street-address" placeholder="Ej: Calle 21 # 14-35, barrio Centro"></label>
             <div class="wm-f2">
                 <label class="wm-field"><span>Casa / apto</span><input type="text" id="wmExtra" placeholder="Ej: apto 302"></label>
@@ -14903,6 +14905,7 @@ function _wmBuildUI() {
         inExtra: sheet.querySelector('#wmExtra'),
         inRef: sheet.querySelector('#wmRef'),
         zone: sheet.querySelector('#wmZone'),
+        map: sheet.querySelector('#wmMap'),
         pending: null
     };
 
@@ -14937,6 +14940,44 @@ function _wmCloseSheet() {
 }
 
 function hasGpsSub(loc) { return !!loc && Number.isFinite(Number(loc.latitude)); }
+function _wmZoneText(loc) {
+    const ui = _wm.ui;
+    const hasGps = !!loc && Number.isFinite(Number(loc.latitude));
+    const fee = hasGps ? _wmFee(loc) : null;
+    ui.zone.className = 'wm-zone' + (hasGps && fee == null ? ' is-out' : '');
+    ui.zone.textContent = !hasGps ? '' : (fee != null ? `✓ Llegamos hasta aquí · Domicilio ${formatCurrency(fee)}` : 'Quedas fuera de nuestra zona normal: un asesor te confirma el valor del domicilio.');
+}
+
+// Mapa chiquito con el punto del GPS. El cliente no tiene que tocarlo; si el punto quedó
+// corrido, lo arrastra y la dirección y el domicilio se recalculan solos.
+function _wmShowMap(loc) {
+    const ui = _wm.ui;
+    if (!ui.map) return;
+    const hasGps = !!loc && Number.isFinite(Number(loc.latitude));
+    ui.map.hidden = !hasGps;
+    if (!hasGps) return;
+    _ensureLeaflet().then(() => {
+        const ll = [Number(loc.latitude), Number(loc.longitude)];
+        if (!ui.leaflet) {
+            ui.leaflet = L.map(ui.map, { zoomControl: false, attributionControl: false }).setView(ll, 17);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(ui.leaflet);
+            ui.marker = L.marker(ll, { draggable: true }).addTo(ui.leaflet);
+            ui.marker.on('dragend', async () => {
+                const p = ui.marker.getLatLng();
+                if (!ui.pending) return;
+                ui.pending.latitude = p.lat; ui.pending.longitude = p.lng;
+                _wmZoneText(ui.pending);
+                const r = await _wmReverse(p.lat, p.lng);
+                if (r.address) { ui.inAddr.value = r.address; ui.pending.address = r.address; ui.pending.barrio = r.barrio; }
+            });
+        } else {
+            ui.leaflet.setView(ll, 17);
+            ui.marker.setLatLng(ll);
+        }
+        setTimeout(() => ui.leaflet.invalidateSize(), 350);
+    }).catch(() => { ui.map.hidden = true; });
+}
+
 function _wmOpenForm(loc, found) {
     const ui = _wm.ui;
     if (!ui) return;
@@ -14945,16 +14986,14 @@ function _wmOpenForm(loc, found) {
     ui.form.hidden = false;
     ui.formTitle.textContent = found ? '¡Te encontramos!' : (loc ? 'Tu dirección de entrega' : 'Escribe tu dirección');
     ui.formSub.textContent = hasGpsSub(loc)
-        ? 'Revisa la dirección. En el pago puedes mover el pin si hace falta.'
+        ? 'Revisa la dirección. Si el punto quedó corrido, arrástralo en el mapa.'
         : 'No pudimos tomar tu ubicación. Escribe la dirección; en el pago la ubicas en el mapa.';
     ui.inAddr.value = loc?.address || '';
     ui.inExtra.value = loc?.extra || '';
     ui.inRef.value = loc?.ref || '';
-    const hasGps = !!loc && Number.isFinite(Number(loc.latitude));
-    const fee = hasGps ? _wmFee(loc) : null;
-    ui.zone.className = 'wm-zone' + (hasGps && fee == null ? ' is-out' : '');
-    ui.zone.textContent = !hasGps ? '' : (fee != null ? `✓ Llegamos hasta aquí · Domicilio ${formatCurrency(fee)}` : 'Quedas fuera de nuestra zona normal: un asesor te confirma el valor del domicilio.');
+    _wmZoneText(loc);
     _wmOpenSheet();
+    _wmShowMap(loc);
 }
 
 function _wmAskLocation() {
@@ -14965,23 +15004,38 @@ function _wmAskLocation() {
     _wm.ui.finding.hidden = false;
     _wm.ui.form.hidden = true;
     _wmOpenSheet();
-    // Si el cliente no contesta el permiso, a los 20 s le dejamos escribir la dirección.
+    // Si el cliente no contesta el permiso, a los 30 s le dejamos escribir la dirección.
     let settled = false;
-    const guard = setTimeout(() => { if (settled) return; settled = true; _wm.busy = false; _wmOpenForm(_wm.loc, false); }, 20000);
-    navigator.geolocation.getCurrentPosition(async (pos) => {
+    const guard = setTimeout(() => { if (settled) return; settled = true; _wm.busy = false; _wmOpenForm(_wm.loc, false); }, 30000);
+    // GPS preciso (19 dic, Johan: le marcaba San Andrés estando en Villa Carolina): en vez de la
+    // primera lectura (que puede ser vieja o por wifi), escuchamos el GPS hasta 10 s y nos
+    // quedamos con la lectura más precisa; paramos antes si ya está a 25 m o menos.
+    let best = null, watchId = null, stopTimer = null;
+    const finish = async () => {
         if (settled) return;
-        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+        clearTimeout(stopTimer);
+        if (!best) { settled = true; clearTimeout(guard); _wm.busy = false; _wmOpenForm(_wm.loc, false); return; }
+        const lat = best.coords.latitude, lng = best.coords.longitude;
         const r = await _wmReverse(lat, lng);
         if (settled) return;
         settled = true; clearTimeout(guard);
         _wm.busy = false;
-        _wmOpenForm({ latitude: lat, longitude: lng, address: r.address, barrio: r.barrio, extra: _wm.loc?.extra || '', ref: _wm.loc?.ref || '' }, true);
+        _wmOpenForm({ latitude: lat, longitude: lng, accuracy: Math.round(best.coords.accuracy || 0), address: r.address, barrio: r.barrio, extra: _wm.loc?.extra || '', ref: _wm.loc?.ref || '' }, true);
+    };
+    watchId = navigator.geolocation.watchPosition((pos) => {
+        if (settled) return;
+        if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+        if (!stopTimer) stopTimer = setTimeout(finish, 10000);
+        if (best.coords.accuracy <= 25) finish();
     }, () => {
         if (settled) return;
+        if (best) { finish(); return; }
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
         settled = true; clearTimeout(guard);
         _wm.busy = false;
         _wmOpenForm(_wm.loc, false);
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 }
 
 function _wmConfirm() {
