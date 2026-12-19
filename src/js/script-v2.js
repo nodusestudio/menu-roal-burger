@@ -6316,6 +6316,7 @@ async function submitCheckoutInfo() {
     }
 
     let scheduledLabel = '';
+    checkoutIsScheduled = Boolean(checkoutInfoUI.scheduleToggle?.checked);
     if (checkoutIsScheduled) {
         const scheduleDateValue = String(checkoutInfoUI.scheduleDate?.value || '').trim();
         const scheduleTimeValue = String(checkoutInfoUI.scheduleTime?.value || '').trim();
@@ -6878,10 +6879,13 @@ function openCheckoutInfoModal() {
                     <option value="dine_in">🍽️ Comer en el local</option>
                 </select>
             </label>
-            ${checkoutIsScheduled ? `
-            <div class="checkout-schedule-panel" id="checkoutSchedulePanel">
+            <label class="support-check" style="margin:10px 0">
+                <input type="checkbox" id="checkoutScheduleToggle" ${checkoutIsScheduled ? 'checked' : ''}>
+                <span>📅 Programar entrega</span>
+            </label>
+            <div class="checkout-schedule-panel" id="checkoutSchedulePanel" ${checkoutIsScheduled ? '' : 'hidden'}>
                 <p class="support-modal-kicker" style="margin:0 0 0.4rem">📅 Programa tu pedido</p>
-                <p class="support-modal-text" style="margin:0 0 0.6rem">Estamos cerrados en este momento. Elige la fecha y hora en que quieres recibir tu pedido, dentro de nuestro horario: ${escapeHtml(ORDERING_SCHEDULE.label)}.</p>
+                <p class="support-modal-text" style="margin:0 0 0.6rem">Elige la fecha y hora en que quieres recibir tu pedido, dentro de nuestro horario: ${escapeHtml(ORDERING_SCHEDULE.label)}.</p>
                 <div class="checkout-schedule-row">
                     <label class="support-field">
                         <span>Fecha</span>
@@ -6892,7 +6896,7 @@ function openCheckoutInfoModal() {
                         <input type="time" id="checkoutScheduleTime" min="${getOrderingScheduleWindowStrings().min}" max="${getOrderingScheduleWindowStrings().max}">
                     </label>
                 </div>
-            </div>` : ''}
+            </div>
             ${profile && savedAddresses.length ? `
             <div id="checkoutSavedAddressField" class="checkout-addr-section" hidden>
                 <p class="support-modal-kicker" style="margin:0 0 0.6rem">¿A dónde te enviamos?</p>
@@ -6989,6 +6993,7 @@ function openCheckoutInfoModal() {
         close: modal.querySelector('.support-modal-close'),
         name: modal.querySelector('#checkoutCustomerName'),
         fulfillmentType: modal.querySelector('#checkoutFulfillmentType'),
+        scheduleToggle: modal.querySelector('#checkoutScheduleToggle'),
         schedulePanel: modal.querySelector('#checkoutSchedulePanel'),
         scheduleDate: modal.querySelector('#checkoutScheduleDate'),
         scheduleTime: modal.querySelector('#checkoutScheduleTime'),
@@ -7045,6 +7050,11 @@ function openCheckoutInfoModal() {
     checkoutInfoUI.send.addEventListener('click', submitCheckoutInfo);
     checkoutInfoUI.fulfillmentType.addEventListener('change', () => {
         updateCheckoutInfoModalState();
+    });
+    checkoutInfoUI.scheduleToggle?.addEventListener('change', () => {
+        checkoutIsScheduled = checkoutInfoUI.scheduleToggle.checked;
+        if (checkoutInfoUI.schedulePanel) checkoutInfoUI.schedulePanel.hidden = !checkoutIsScheduled;
+        if (checkoutIsScheduled) checkoutInfoUI.scheduleDate?.focus();
     });
     checkoutInfoUI.addNewAddrBtn?.addEventListener('click', () => {
         checkoutInfoUI.selectedAddressIndex = -1;
