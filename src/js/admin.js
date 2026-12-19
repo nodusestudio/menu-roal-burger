@@ -4312,6 +4312,7 @@ function normalizeOrder(raw) {
         feedbackRequestedAt: raw.feedbackRequestedAt || null,
         feedbackPostal: raw.feedbackPostal && typeof raw.feedbackPostal === 'object' ? raw.feedbackPostal : null, // postal enviada ({foto, frase}): se reabre igual
         feedbackAnsweredAt: raw.feedbackAnsweredAt || null,
+        feedbackProgramadoDia: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.feedbackProgramadoDia || '')) ? String(raw.feedbackProgramadoDia) : null, // mensaje de fidelización programado para otro día
         createdAt: raw.createdAt || raw.created_at || null,
         updatedAt: raw.updatedAt || raw.updated_at || null,
         paidAt: raw.paidAt || raw.receivedAt || null,
@@ -4459,6 +4460,7 @@ function buildFeedbackMessage(order) {
         const nombre = String(order.customerName || '').trim().split(/\s+/)[0];
         return `¡Hola${nombre ? ` ${nombre}` : ''}! 🎟️ Gracias por usar tu cuponera de ROAL BURGER. ¿Nos regalas 1 minuto para contarnos qué te pareció? Tu opinión nos ayuda a mejorar la cuponera 👉 ${FEEDBACK_OPINION_URL}?orderId=${encodeURIComponent(order.id)}`;
     }
+    if (feedbackTipoOrden(order) === 'general' && orderEsNovena(order)) return buildNovenaMessage(order.customerName);
     if (feedbackTipoOrden(order) === 'general') {
         const nombre = String(order.customerName || '').trim().split(/\s+/)[0];
         return `¡Hola${nombre ? ` ${nombre}` : ''}! 🍔 Gracias por pedir en ROAL BURGER. ¿Nos regalas 30 segundos para contarnos qué tal te fue con tu pedido? Tu opinión nos ayuda a mejorar 👉 ${FEEDBACK_OPINION_URL}?orderId=${encodeURIComponent(order.id)}\n\n🎂 Y si quieres, déjanos tu cumpleaños en la encuesta para sorprenderte.`;
@@ -4475,6 +4477,74 @@ function orderHasCuponeraForFeedback(order) {
     return Array.isArray(order?.items) && order.items.some((i) => String(i.productId || '').startsWith('cuponera-') || i.orderOptions?.cuponeraBono);
 }
 function feedbackTipoOrden(order) { return orderHasCuponeraForFeedback(order) ? 'cuponera' : (orderHas2x1ForFeedback(order) ? 'quindio' : 'general'); }
+// SYNC:fb-novena:inicio
+// Pedidos de NOVENA (combos Perro Novena / Burger Novenas x10, x20…): siguen siendo «Fidelización» (misma columna y
+// seguimiento), pero llevan su propio mensaje, solo sobre el pedido de novena (llegó a tiempo, sabor, alcanzó, empaque,
+// volvería). El cliente contesta por WhatsApp con números, sin link de encuesta.
+// Programar: un pedido puede pedir su mensaje otro día (order.feedbackProgramadoDia = 'AAAA-MM-DD', hora Colombia).
+// Sin programar, el de novena sale el mismo día y, si ese día no se envió, también al día siguiente.
+const FB_NOVENA_RE = /novena/i;
+function orderEsNovena(order) {
+    return Array.isArray(order?.items) && order.items.some((i) => FB_NOVENA_RE.test(`${i?.productId || ''} ${i?.productName || ''} ${i?.name || ''} ${i?.categoryName || ''} ${i?.category || ''} ${i?.categoria || ''}`));
+}
+function buildNovenaMessage(nombreCompleto) {
+    const nombre = String(nombreCompleto || '').trim().split(/\s+/)[0];
+    const n = nombre && !/^cliente$/i.test(nombre) ? ` ${nombre.charAt(0).toUpperCase()}${nombre.slice(1).toLowerCase()}` : '';
+    return `¡Hola${n}! 🎄🍔\nGracias por pedir tus combos de novena en ROAL BURGER 🙌\n\nAyúdanos con 30 segundos, responde con números:\n\n1️⃣ ¿Llegó a tiempo para tu novena? (Sí / No)\n2️⃣ ¿Cómo estuvieron de sabor? (1 a 5 ⭐)\n3️⃣ ¿Alcanzó para todos tus invitados? (Sí / Faltó / Sobró)\n4️⃣ ¿Llegó bien empacado y caliente? (Sí / No)\n5️⃣ ¿Nos volverías a pedir para otra novena o reunión? (Sí / No)\n\n✍️ Si quieres, cuéntanos qué mejorarías.\n\n¡Feliz Navidad! 🎁\nwww.roalburger.com`;
+}
+function _fbDiaValido(dia) { return /^\d{4}-\d{2}-\d{2}$/.test(String(dia || '')); }
+function _fbDiaSiguiente(dia) {
+    const d = new Date(`${dia}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+}
+// ¿Cuándo toca pedir el mensaje de este pedido? diaSalida y hoy en 'AAAA-MM-DD' (hora Colombia).
+// 'hoy' | 'futuro' (programado para otro día) | 'pasado'. extra = true si sale por programación o por ser novena del día anterior
+// (en ese caso está listo de una vez, sin la espera de 2 h ni la regla de 7 días).
+function feedbackCuandoToca(order, diaSalida, hoy, diaPedido = '') {
+    const prog = _fbDiaValido(order?.feedbackProgramadoDia) ? order.feedbackProgramadoDia : '';
+    if (prog) return { toca: prog === hoy ? 'hoy' : (prog > hoy ? 'futuro' : 'pasado'), extra: true, prog };
+    if (diaSalida === hoy) return { toca: 'hoy', extra: false, prog: '' };
+    if (orderEsNovena(order) && _fbDiaSiguiente(diaSalida) === hoy && (!diaPedido || diaPedido === hoy)) return { toca: 'hoy', extra: true, prog: '' };
+    return { toca: 'pasado', extra: false, prog: '' };
+}
+// SYNC:fb-novena:fin
+// Día (hora Colombia) en que se copió el mensaje de feedback de este pedido; '' si aún no.
+function _fbDiaPedido(order) {
+    const v = order?.feedbackRequestedAt;
+    const ms = v instanceof Date ? v.getTime() : _tsMs(v);
+    return ms > 0 ? _sqDayKey(ms) : '';
+}
+// Pedidos ya archivados (al cerrar caja) que hoy deben salir en Fidelización: programados para hoy o novenas de ayer.
+let _fbExtraArch = [];
+let _fbExtraLoadedAt = 0;
+function _feedbackCargarExtra() {
+    if (!firebaseDb || Date.now() - _fbExtraLoadedAt < 5 * 60 * 1000) return;
+    _fbExtraLoadedAt = Date.now();
+    const hoy = _sqDayKey(Date.now());
+    const ayerIni = new Date(`${hoy}T00:00:00-05:00`).getTime() - 86400000;
+    Promise.all([
+        firebaseDb.collection(ORDERS_ARCHIVE_COLLECTION).where('feedbackProgramadoDia', '==', hoy).get(),
+        firebaseDb.collection(ORDERS_ARCHIVE_COLLECTION).where('createdAt', '>=', firebase.firestore.Timestamp.fromMillis(ayerIni)).get()
+    ]).then(([prog, recientes]) => {
+        const m = new Map();
+        [...prog.docs, ...recientes.docs].forEach((d) => {
+            const o = normalizeOrder({ id: d.id, ...d.data() });
+            if (o.feedbackProgramadoDia || orderEsNovena(o)) m.set(d.id, o);
+        });
+        _fbExtraArch = [...m.values()];
+        _feedbackPendingSig = null;
+        renderFeedbackPending();
+        try { _posFbActualizarInsignia(); _posFbRender(); } catch (_) { /* ventana aún sin abrir */ }
+    }).catch(() => { _fbExtraLoadedAt = Date.now() - 4 * 60 * 1000; }); // reintenta en 1 min
+}
+// Pedidos activos + esos archivados (el activo gana).
+function _feedbackCandidatos() {
+    const m = new Map();
+    _fbExtraArch.forEach((o) => m.set(o.id, o));
+    ordersState.forEach((o) => m.set(o.id, o));
+    return [...m.values()];
+}
 const FEEDBACK_MAX_AGE_TIPO = { quindio: 24 * 60 * 60 * 1000, general: 24 * 60 * 60 * 1000, cuponera: 7 * 24 * 60 * 60 * 1000 }; // fidelización: además solo el mismo día (ver feedbackFueraDeDia)
 // Fidelización es «solo del día»: pasada la medianoche (hora Colombia) el pedido ya no se pide.
 // Espera normal: 2 h. En Fidelización, si el pedido sale tarde la espera se acorta sola para que el aviso esté listo
@@ -4519,14 +4589,20 @@ function feedbackClienteReciente(order) {
 
 function getPendingFeedbackOrders() {
     const now = Date.now();
+    const hoy = _sqDayKey(now);
     _feedbackCargarCooldown();
-    return ordersState.filter((order) => {
+    _feedbackCargarExtra();
+    return _feedbackCandidatos().filter((order) => {
         if (!isOrderClosed(order) || order.anulado === true || order.voided === true) return false;
         if (order.feedbackRequestedAt || order.feedbackAnsweredAt || _feedbackMarcadosLocal.has(order.id)) return false;
-        if (feedbackClienteReciente(order)) return false;
         if (String(order.customerPhoneDigits || order.customerPhone || '').replace(/\D/g, '').length < 10) return false;
         const sentMs = _tsMs(order.enviadoAt) || _tsMs(order.entregadoAt) || _tsMs(order.deliveredAt);
-        return sentMs > 0 && now >= feedbackDisponibleDesde(order, sentMs) && now - sentMs <= FEEDBACK_MAX_AGE_TIPO[feedbackTipoOrden(order)] && !feedbackFueraDeDia(order, sentMs, now);
+        if (!(sentMs > 0)) return false;
+        const c = feedbackCuandoToca(order, _sqDayKey(sentMs), hoy);
+        if (c.toca === 'futuro') return false; // programado para otro día
+        if (c.extra) return c.toca === 'hoy'; // programado para hoy o novena de ayer: listo ya
+        if (!orderEsNovena(order) && feedbackClienteReciente(order)) return false;
+        return now >= feedbackDisponibleDesde(order, sentMs) && now - sentMs <= FEEDBACK_MAX_AGE_TIPO[feedbackTipoOrden(order)] && !feedbackFueraDeDia(order, sentMs, now);
     }).sort((a, b) => (_tsMs(a.enviadoAt || a.deliveredAt) - _tsMs(b.enviadoAt || b.deliveredAt)));
 }
 
@@ -4556,7 +4632,7 @@ function renderFeedbackPending() {
         return `<div class="feedback-pending-row">
             <span class="feedback-pending-ico" aria-hidden="true">${{ general: '💛', cuponera: '🎟️' }[feedbackTipoOrden(order)] || '⭐'}</span>
             <div class="feedback-pending-info">
-                <strong>${{ general: 'Fidelización pendiente', cuponera: 'Feedback de cuponera pendiente' }[feedbackTipoOrden(order)] || 'Feedback pendiente'}</strong>
+                <strong>${orderEsNovena(order) && feedbackTipoOrden(order) === 'general' ? '🎄 Fidelización de novena pendiente' : ({ general: 'Fidelización pendiente', cuponera: 'Feedback de cuponera pendiente' }[feedbackTipoOrden(order)] || 'Feedback pendiente')}</strong>
                 <span>${escapeHtml(getOrderDisplayCustomerName(order))} · ${escapeHtml(order.code)} · <button type="button" class="feedback-pending-phone" data-feedback-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button></span>
             </div>
             <button type="button" class="feedback-pending-btn" data-feedback-send="${escapeHtml(order.id)}">Copiar mensaje</button>
@@ -4605,7 +4681,7 @@ async function sendFeedbackRequest(orderId, btn, orderOverride, extra = {}, solo
         _feedbackMarcadosLocal.add(orderId);
         order.feedbackRequestedAt = new Date();
         marcado = true;
-        showNotice(soloMarcar ? `Listo: feedback de ${nombre} marcado como enviado.` : `Mensaje de ${{ general: 'fidelización', cuponera: 'cuponera' }[feedbackTipoOrden(order)] || 'feedback'} listo para ${nombre}.`, 'ok');
+        showNotice(soloMarcar ? `Listo: feedback de ${nombre} marcado como enviado.` : `Mensaje de ${orderEsNovena(order) && feedbackTipoOrden(order) === 'general' ? 'novena' : ({ general: 'fidelización', cuponera: 'cuponera' }[feedbackTipoOrden(order)] || 'feedback')} listo para ${nombre}.`, 'ok');
         if (extra && extra.feedbackPostal) order.feedbackPostal = extra.feedbackPostal;
         // Marca de hora del cliente (no serverTimestamp): así el valor local es real desde el primer momento y no
         // "null" hasta que el servidor responda.
@@ -6205,16 +6281,17 @@ function _posFbEstado(order) {
     if (order.feedbackAnsweredAt) estado = 'respondio';
     else if (order.feedbackRequestedAt || _feedbackMarcadosLocal.has(order.id)) estado = 'enviado';
     else if (phone.length < 10) estado = 'sin_telefono';
-    else if (feedbackClienteReciente(order)) estado = 'reciente'; // regla de 7 días: ya se le pidió feedback en otro pedido
+    else if (!orderEsNovena(order) && !order.feedbackProgramadoDia && feedbackClienteReciente(order)) estado = 'reciente'; // regla de 7 días (no aplica a novenas ni programados)
     return { phone, estado };
 }
 function _posFbPedidosHoy() {
     const hoy = _sqDayKey(Date.now());
-    return ordersState.filter((o) => {
+    _feedbackCargarExtra();
+    return _feedbackCandidatos().filter((o) => {
         if (!isOrderClosed(o) || o.anulado === true || o.voided === true) return false;
         if (String(o.customerPhoneDigits || o.customerPhone || '').replace(/\D/g, '').length < 10) return false; // sin teléfono no se les puede enviar nada: no salen
         const t = _tsMs(o.enviadoAt) || _tsMs(o.entregadoAt) || _tsMs(o.deliveredAt) || _tsMs(o.createdAt);
-        return t > 0 && _sqDayKey(t) === hoy;
+        return t > 0 && feedbackCuandoToca(o, _sqDayKey(t), hoy, _fbDiaPedido(o)).toca === 'hoy'; // de hoy, programado para hoy o novena de ayer
     }).sort((a, b) => (_tsMs(b.enviadoAt || b.deliveredAt || b.createdAt) - _tsMs(a.enviadoAt || a.deliveredAt || a.createdAt)));
 }
 // "hace 25 min" desde que salió el pedido (enviado/entregado).
@@ -6275,8 +6352,8 @@ async function _posFbAsegurarFid(soloCola) {
     for (let i = 0; i < 40 && !(_fidCola && (soloCola || _fbResponses.length)); i++) await new Promise((r) => setTimeout(r, 100));
 }
 // Vista previa de Feedback (mismo diseño que la de Reactivar/Cumpleaños): el mensaje con el link de la encuesta; al copiarlo el pedido queda enviado.
-function _posFbPreviaFeedback(orderId) {
-    const order = ordersState.find((o) => o.id === orderId);
+function _posFbPreviaFeedback(orderId, orderOverride) {
+    const order = orderOverride || _feedbackCandidatos().find((o) => o.id === orderId) || _fbArchOrders.find((o) => o.id === orderId);
     if (!order) { showNotice('No encuentro ese pedido: recarga la lista.', 'error'); return; }
     const nombre = getOrderDisplayCustomerName(order);
     const yaEnviado = !!order.feedbackRequestedAt || _feedbackMarcadosLocal.has(orderId);
@@ -6299,7 +6376,15 @@ function _posFbPreviaFeedback(orderId) {
     const botones = `<button type="button" class="section-action-btn" data-fb-prev-copiar>Copiar mensaje</button>${yaEnviado
         ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">📨 Ya marcado como enviado</span>'
         : '<button type="button" class="feedback-pending-btn" data-fb-prev-enviado>✅ Ya lo envié</button>'}`;
-    ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: order.customerPhoneDigits || order.customerPhone, texto: mensaje, botones,
+    // Programar: el mensaje sale otro día en «Pendientes de hoy» (columna Feedback). Solo mientras no se haya enviado.
+    const hoyDia = _sqDayKey(Date.now());
+    const manana = _fbDiaSiguiente(hoyDia);
+    const diaTxt = (d) => new Date(`${d}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' });
+    const prog = _fbDiaValido(order.feedbackProgramadoDia) ? order.feedbackProgramadoDia : '';
+    const programar = yaEnviado ? '' : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:.85rem">${prog
+        ? `<span style="color:#fbbf24;font-weight:700">📅 Programado para el ${escapeHtml(diaTxt(prog))}</span><button type="button" class="ghost-button" data-fb-prog-quitar>Quitar</button>`
+        : `<span style="opacity:.75">📅 ¿Enviarlo otro día?</span><input type="date" data-fb-prog-dia value="${manana}" min="${manana}" aria-label="Día para enviar el mensaje" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;color-scheme:dark;font:inherit"><button type="button" class="ghost-button" data-fb-prog>Programar</button>`}</div>`;
+    ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: order.customerPhoneDigits || order.customerPhone, texto: mensaje, botones, extraDer: programar,
         hint: yaEnviado ? (fijo ? 'Esta es la misma postal que se le envió: puedes volver a copiarla y el mensaje.' : 'Este pedido se marcó como enviado antes de guardar la postal, por eso aquí se genera una nueva.') : 'Copia la imagen y el mensaje y envíalos. Cuando ya los mandes toca «Ya lo envié»: ahí se archiva y la postal queda guardada para poder reenviar la misma.' });
     if (yaEnviado && fijo) ov.querySelector('[data-fid-prev-otra]')?.remove(); // enviada: no se cambia la imagen
     ov.addEventListener('click', async (e) => {
@@ -6308,11 +6393,31 @@ function _posFbPreviaFeedback(orderId) {
         if (e.target.closest('[data-fid-prev-otra]')) { pintarImagen(); return; }
         const c = e.target.closest('[data-fb-prev-copiar]');
         if (c) { copyTextToClipboard(mensaje).then((ok) => { showNotice(ok ? `Mensaje de ${nombre} copiado.` : 'No se pudo copiar el mensaje.', ok ? 'ok' : 'error'); if (ok) _btnHecho(c, 'Mensaje copiado'); }); return; }
+        const pg = e.target.closest('[data-fb-prog], [data-fb-prog-quitar]');
+        if (pg) {
+            const dia = pg.matches('[data-fb-prog-quitar]') ? '' : String(ov.querySelector('[data-fb-prog-dia]')?.value || '');
+            if (!pg.matches('[data-fb-prog-quitar]') && (!_fbDiaValido(dia) || dia <= hoyDia)) { showNotice('Escoge un día a partir de mañana.', 'error'); return; }
+            pg.disabled = true;
+            try {
+                await updateOrder(order.id, { feedbackProgramadoDia: dia || firebase.firestore.FieldValue.delete() });
+                order.feedbackProgramadoDia = dia || null;
+                [ordersState, _fbArchOrders, _fbExtraArch].forEach((lista) => { const o = lista.find((x) => x.id === order.id); if (o) o.feedbackProgramadoDia = dia || null; });
+                showNotice(dia ? `Listo: el mensaje de ${nombre} saldrá el ${diaTxt(dia)} en Pendientes de hoy.` : `Listo: ${nombre} vuelve a su día normal.`, 'ok');
+                _fidCerrarPrevia();
+                _feedbackPendingSig = null;
+                renderFeedbackPending();
+                try { _posFbRender(); _posFbActualizarInsignia(); renderMetricasFeedback(); } catch (_) { /* vistas cerradas */ }
+            } catch (err) {
+                pg.disabled = false;
+                showNotice(`No se pudo programar: ${err.message || 'error inesperado.'}`, 'error');
+            }
+            return;
+        }
         const env = e.target.closest('[data-fb-prev-enviado]');
         if (env) {
             env.disabled = true;
             const spec = _fidPostalSpec(order.id);
-            const ok = await sendFeedbackRequest(orderId, null, undefined, spec ? { feedbackPostal: spec } : {}, true);
+            const ok = await sendFeedbackRequest(orderId, null, order, spec ? { feedbackPostal: spec } : {}, true);
             if (ok) { _btnHecho(env, 'Archivado'); setTimeout(() => { _fidCerrarPrevia(); _posFbRender(); _posFbActualizarInsignia(); }, 1100); } else env.disabled = false;
         }
     });
@@ -6379,7 +6484,7 @@ function _posFbRender() {
     const cardsFeedback = items.map(({ o, phone, estado }) => {
         const [txt, color] = BADGE[estado];
         return `<button type="button" data-posfb-prev="feedback" data-posfb-id="${escapeHtml(o.id)}" style="${card}cursor:pointer${estado === 'enviado' ? 'opacity:.7;' : ''}">
-            ${linea(`<b>${escapeHtml(getOrderDisplayCustomerName(o))}</b> · ${escapeHtml(o.code)}`, 'font-size:13px')}
+            ${linea(`<b>${escapeHtml(getOrderDisplayCustomerName(o))}</b> · ${escapeHtml(o.code)}${orderEsNovena(o) ? ' · 🎄 Novena' : ''}`, 'font-size:13px')}
             ${linea(phone ? `📋 ${escapeHtml(phone)}` : 'Sin teléfono', 'font-size:12px;margin-top:2px')}
             ${linea(`<span style="color:${color};font-weight:700">${txt}</span>${_posFbHace(o)}`, 'font-size:11px;margin-top:2px')}</button>`;
     }).join('');
@@ -14494,8 +14599,10 @@ function _fbSeguimiento() {
         if (o.feedbackAnsweredAt || respondidos.has(o.id)) estado = 'respondio';
         else if (o.feedbackRequestedAt || solicitados.has(o.id) || _feedbackMarcadosLocal.has(o.id)) estado = 'enviado';
         else if (phone.length < 10) return; // sin teléfono no se puede contactar: se descarta del seguimiento
-        if (estado === 'sin_enviar' && _fbTipo === 'general' && _sqDayKey(t) !== _sqDayKey(Date.now())) estado = 'vencido'; // fidelización es solo del día
-        if (estado === 'sin_enviar' && feedbackClienteReciente(o)) estado = 'vencido'; // regla de 7 días: ya se le pidió feedback en otro pedido
+        const cuando = feedbackCuandoToca(o, _sqDayKey(t), _sqDayKey(Date.now()), _fbDiaPedido(o));
+        if (estado === 'sin_enviar' && cuando.toca === 'futuro') estado = 'programado'; // sale otro día en Pendientes de hoy
+        else if (estado === 'sin_enviar' && _fbTipo === 'general' && cuando.toca !== 'hoy') estado = 'vencido'; // fidelización es solo del día (novena: también el siguiente)
+        if (estado === 'sin_enviar' && !cuando.extra && !orderEsNovena(o) && feedbackClienteReciente(o)) estado = 'vencido'; // regla de 7 días: ya se le pidió feedback en otro pedido
         const key = _sqDayKey(t);
         if (!dias.has(key)) dias.set(key, []);
         dias.get(key).push({ order: o, phone, estado, t });
@@ -14522,10 +14629,14 @@ function _fbSeguimientoHtml() {
         respondio: ['✅ Respondió', '#34d399'],
         enviado: ['📨 Enviado, sin respuesta', '#fbbf24'],
         sin_enviar: ['⏳ Sin enviar', '#f87171'],
-        vencido: ['⌛ No se envió a tiempo', '#9ca3af']
+        vencido: ['⌛ No se envió a tiempo', '#9ca3af'],
+        programado: ['📅 Programado', '#fbbf24']
     };
     const fila = ({ order, phone, estado, t }, conFecha) => {
-        const [txt, color] = BADGE[estado];
+        const [txt0, color] = BADGE[estado];
+        const txt = estado === 'programado' ? `${txt0} para el ${new Date(`${order.feedbackProgramadoDia}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'short', day: 'numeric', month: 'short' })}` : txt0;
+        // 📅 abre la misma vista previa de «Pendientes de hoy», donde se programa el día.
+        const progBtn = ['sin_enviar', 'vencido', 'programado'].includes(estado) ? `<button type="button" class="ghost-button" data-fb-prog-abrir="${escapeHtml(order.id)}" title="Programar el mensaje para otro día">📅</button>` : '';
         const boton = estado === 'sin_enviar'
             ? `<button type="button" class="feedback-pending-btn" data-fb-copy="${escapeHtml(order.id)}">Copiar mensaje</button>`
             : (estado === 'enviado' ? `<button type="button" class="ghost-button" data-fb-recopy="${escapeHtml(order.id)}">Volver a copiar</button>` : '');
@@ -14533,9 +14644,9 @@ function _fbSeguimientoHtml() {
         return `<div class="met-user-row-v2">
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2">${escapeHtml(getOrderDisplayCustomerName(order))} · ${escapeHtml(order.code)}</div>
-                <div class="met-user-meta-v2">${escapeHtml(fecha)}<button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · <span style="color:${color};font-weight:700">${txt}</span></div>
+                <div class="met-user-meta-v2">${escapeHtml(fecha)}<button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · <span style="color:${color};font-weight:700">${escapeHtml(txt)}</span>${orderEsNovena(order) ? ' · 🎄 Novena' : ''}</div>
             </div>
-            ${boton}
+            ${progBtn}${boton}
         </div>`;
     };
     // Cola de trabajo: lista plana, sin plegables, la más reciente primero.
@@ -14550,7 +14661,7 @@ function _fbSeguimientoHtml() {
     if (!vista.length) return chips + '<p class="met-empty-note">No hay pedidos en estas fechas (o ninguno coincide con la búsqueda).</p>';
     return chips + vista.map((d) => {
         const etiqueta = new Date(`${d.key}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' });
-        const partes = [['respondio', '✅'], ['enviado', '📨'], ['sin_enviar', '⏳'], ['vencido', '⌛']].map(([e, ico]) => (cnt(d.items, e) ? `${ico} ${cnt(d.items, e)}` : '')).filter(Boolean).join(' · ');
+        const partes = [['respondio', '✅'], ['enviado', '📨'], ['sin_enviar', '⏳'], ['programado', '📅'], ['vencido', '⌛']].map(([e, ico]) => (cnt(d.items, e) ? `${ico} ${cnt(d.items, e)}` : '')).filter(Boolean).join(' · ');
         return `<details class="fb-dia" style="margin-top:6px">
             <summary style="cursor:pointer;font-weight:700;padding:6px 0;text-transform:capitalize">${escapeHtml(etiqueta)} <small style="font-weight:400;opacity:.7;text-transform:none">· ${d.items.length} ${d.items.length === 1 ? 'pedido' : 'pedidos'} · ${partes}</small></summary>
             <div class="metrics-users-list">${d.items.map((x) => fila(x, false)).join('')}</div>
@@ -18040,6 +18151,12 @@ function _fbBind(body) {
             if (phoneBtn) { copyTextToClipboard(phoneBtn.dataset.fbPhone).then((ok) => showNotice(ok ? `Teléfono copiado: ${phoneBtn.dataset.fbPhone}` : 'No se pudo copiar el teléfono.', ok ? 'ok' : 'error')); return; }
             const nomBtn = e.target.closest('[data-fb-nombre]');
             if (nomBtn) { copyTextToClipboard(nomBtn.dataset.fbNombre).then((ok) => showNotice(ok ? `Nombre copiado: ${nomBtn.dataset.fbNombre}` : 'No se pudo copiar el nombre.', ok ? 'ok' : 'error')); return; }
+            const progAbrir = e.target.closest('[data-fb-prog-abrir]');
+            if (progAbrir) {
+                const order = _fbSeguimiento().flatMap((d) => d.items).map((x) => x.order).find((o) => o.id === progAbrir.dataset.fbProgAbrir);
+                if (order) _posFbPreviaFeedback(order.id, order);
+                return;
+            }
             const seg = e.target.closest('[data-fb-copy], [data-fb-recopy]');
             if (seg) {
                 const id = seg.dataset.fbCopy || seg.dataset.fbRecopy;
