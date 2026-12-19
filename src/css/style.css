@@ -9688,3 +9688,7 @@ body[data-theme='fodexa'] .catalog-chip.is-active {
 body[data-theme='fodexa'] .combos-section-title {
     background: var(--roal-marron) !important;
 }
+
+/* El aviso "Sin conexión" queda fuera de pantalla con transform, pero su display:flex anulaba
+   [hidden]: lectores de pantalla y buscadores lo leían aunque hubiera conexión. */
+#offlineBanner[hidden] { display: none !important; }
