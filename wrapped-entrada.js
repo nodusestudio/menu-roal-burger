@@ -8,7 +8,8 @@
         const qs = new URLSearchParams(location.search);
         const forzar = qs.get('wrapped') === '1';
         const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-        const enVentana = forzar || (hoy >= '2026-12-04' && hoy <= '2026-12-31');
+        // Johan (19 dic 2026): "quitemos ya lo de ver mi resumen" -> apagado; solo sale con ?wrapped=1.
+        const enVentana = forzar;
         if (!enVentana) { document.documentElement.classList.remove('wr-pre'); return; }
         const LLAVE = 'roalWrappedVisto';
         let auto = qs.get('menu') !== '1';
