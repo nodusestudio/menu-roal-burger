@@ -1583,8 +1583,9 @@ const ORDER_STATUS_MESSAGES = {
     esperando_domiciliario: { icon: '✅', text: '¡Listo! Buscando domiciliario para tu pedido.' },
     listo_recoger:          { icon: '✅', text: '¡Tu pedido está listo! Puedes venir a recogerlo.' },
     camino:                 { icon: '🛵', text: '¡Tu pedido está en camino! Ya casi llega.' },
-    enviado:                { icon: '🛵', text: '¡Tu pedido ya salió! Ya casi llega.' },
-    entregado:              { icon: '🎉', text: '¡Pedido entregado! Buen provecho 🍔' },
+    enviado:                { icon: '🛵', text: '¡Tu pedido ya fue despachado! Llega en unos 20 minutos.' },
+    // No sabemos cuándo llega de verdad: "entregado" lo pone solo el sistema ~20 min después.
+    entregado:              { icon: '🛵', text: 'Tu pedido ya fue despachado. ¡Buen provecho! 🍔' },
     cancelado:              { icon: '❌', text: 'Tu pedido fue cancelado. Contáctanos por WhatsApp.' },
 };
 
@@ -1689,6 +1690,16 @@ function subscribeToOrderStatusUpdates(orderId, orderCode) {
 
             if (status === _lastKnownOrderStatus) return;
             _lastKnownOrderStatus = status;
+
+            // Cronómetro de 20 min desde que se despacha (solo domicilio).
+            const _isPickup = data.fulfillmentType === 'pickup' || data.orderType === 'retiro' || data.fulfillmentType === 'mesa' || data.orderType === 'mesa';
+            if (!_isPickup && (status === 'enviado' || status === 'camino')) {
+                const t = data.enviadoAt;
+                const sentMs = t && typeof t.toMillis === 'function' ? t.toMillis() : (Number(t) || Date.now());
+                if (typeof _wmStartEta === 'function') _wmStartEta(orderCode, sentMs);
+            }
+            // Si el cronómetro ya está en pantalla, no tapamos con el aviso final.
+            if (status === 'entregado' && document.getElementById('wmEta')) return;
 
             showOrderStatusToast(status, orderCode);
 
@@ -15167,10 +15178,67 @@ function _wmPrefillCheckout() {
     }
 }
 
+// Cronómetro "llega en unos 20 min" (19 dic 2026, pedido de Johan): no hay aviso de entregado,
+// solo de despachado. Si a los 20 min no le ha llegado, el cliente nos escribe por WhatsApp.
+var WM_ETA_KEY = 'roal-wm-eta-v1';
+var WM_ETA_MS = 20 * 60 * 1000;
+var _wmEtaTimer = null;
+function _wmStartEta(orderCode, sentMs) {
+    const until = Number(sentMs || Date.now()) + WM_ETA_MS;
+    try { localStorage.setItem(WM_ETA_KEY, JSON.stringify({ code: String(orderCode || ''), until })); } catch (_) {}
+    _wmShowEta(String(orderCode || ''), until);
+}
+function _wmStopEta() {
+    clearInterval(_wmEtaTimer); _wmEtaTimer = null;
+    try { localStorage.removeItem(WM_ETA_KEY); } catch (_) {}
+    const el = document.getElementById('wmEta');
+    if (el) { el.classList.remove('is-on'); setTimeout(() => el.remove(), 400); }
+}
+function _wmShowEta(code, until) {
+    if (Date.now() > until + 30 * 60 * 1000) { _wmStopEta(); return; }
+    let el = document.getElementById('wmEta');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'wmEta';
+        el.className = 'wm-eta';
+        el.setAttribute('role', 'status');
+        el.innerHTML = '<span class="wm-eta-ico">🛵</span><div class="wm-eta-txt"><b></b><small></small></div><a class="wm-eta-btn" target="_blank" rel="noopener" hidden>Escríbenos</a><button type="button" class="wm-eta-x" aria-label="Cerrar">✕</button>';
+        document.body.appendChild(el);
+        el.querySelector('.wm-eta-x').addEventListener('click', _wmStopEta);
+        requestAnimationFrame(() => el.classList.add('is-on'));
+    }
+    const title = el.querySelector('b'), sub = el.querySelector('small'), btn = el.querySelector('.wm-eta-btn');
+    const tick = () => {
+        const left = until - Date.now();
+        if (left > 0) {
+            const m = Math.floor(left / 60000), sec = Math.floor((left % 60000) / 1000);
+            title.textContent = `Pedido #${code} despachado`;
+            sub.textContent = `Llega en unos ${m}:${String(sec).padStart(2, '0')} min`;
+            btn.hidden = true;
+        } else {
+            title.textContent = '¿Aún no te llega tu pedido?';
+            sub.textContent = `Pedido #${code} · escríbenos y lo revisamos`;
+            btn.href = buildWhatsAppUrl(WHATSAPP_NUMBER, `Hola, mi pedido #${code} aún no me llega.`);
+            btn.hidden = false;
+            if (Date.now() > until + 30 * 60 * 1000) _wmStopEta();
+        }
+    };
+    tick();
+    clearInterval(_wmEtaTimer);
+    _wmEtaTimer = setInterval(tick, 1000);
+}
+function _wmRestoreEta() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(WM_ETA_KEY) || 'null');
+        if (raw && raw.until) _wmShowEta(raw.code, Number(raw.until));
+    } catch (_) {}
+}
+
 function _wmInit() {
     _wmLoad();
     _wmBuildUI();
     _wmSync();
     _wmAutoAsk();
+    _wmRestoreEta();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _wmInit); else _wmInit();
