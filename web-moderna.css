@@ -1,0 +1,101 @@
+/* Web moderna (19 dic 2026) — interruptor Domicilio/Recoger, ubicación sola, barra del pedido,
+   contador − n + en tarjetas, chips con foto y pago en 2 botones. Lo usa el bloque
+   "WEB MODERNA" de src/js/script-v2.js. Para quitarlo: borrar este archivo y su <link>. */
+:root{--wm-na:#fe6b00;--wm-na-d:#c95300;--wm-ma:#1B120B;--wm-ma2:#33261c;--wm-cr:#f9f3e9;--wm-li:#e8dcc8;--wm-ok:#17804a;--wm-spring:cubic-bezier(.34,1.56,.64,1)}
+
+/* Barra de arriba: Domicilio/Recoger + dirección */
+.wm-bar{background:var(--wm-ma);margin:0;padding:10px 16px 12px;display:flex;flex-direction:column;gap:10px;border-radius:0 0 20px 20px;box-shadow:0 8px 20px rgba(27,18,11,.25)}
+.wm-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--wm-ma2);border-radius:999px;padding:4px}
+.wm-seg .wm-knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--wm-na);box-shadow:0 6px 16px rgba(254,107,0,.4);transition:transform .5s var(--wm-spring)}
+.wm-seg[data-v="pickup"] .wm-knob{transform:translateX(100%)}
+.wm-seg button{position:relative;z-index:1;border:0;background:none;color:#fff;font:600 14px 'Poppins','Roboto',sans-serif;padding:9px 0;min-height:40px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .3s}
+.wm-seg button.is-on{color:var(--wm-ma);font-weight:800}
+.wm-loc{display:flex;align-items:center;gap:10px;border:0;background:none;color:#fff;padding:2px 0;text-align:left;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:'Poppins','Roboto',sans-serif}
+.wm-dot{width:10px;height:10px;border-radius:50%;background:var(--wm-na);flex:none;animation:wmPing 1.6s infinite}
+.wm-loc.is-ok .wm-dot{background:#1fa35a;animation:wmPingOk 1.8s infinite}
+@keyframes wmPing{0%{box-shadow:0 0 0 0 rgba(254,107,0,.6)}100%{box-shadow:0 0 0 12px rgba(254,107,0,0)}}
+@keyframes wmPingOk{0%{box-shadow:0 0 0 0 rgba(31,163,90,.55)}100%{box-shadow:0 0 0 12px rgba(31,163,90,0)}}
+.wm-loc-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.wm-loc-txt small{font-size:11px;color:#cbbba8}
+.wm-loc-txt b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wm-loc-txt em{font-style:normal;font-size:12px;font-weight:700;color:var(--wm-na)}
+.wm-loc-txt em:empty{display:none}
+.wm-chg{flex:none;font-size:13px;font-weight:700;color:var(--wm-na)}
+
+/* Chips con foto (como El Corral) */
+.catalog-chip.wm-chip-foto{display:inline-flex;align-items:center;gap:7px;padding:3px 13px 3px 3px}
+.catalog-chip.wm-chip-foto img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;transition:transform .4s var(--wm-spring)}
+.catalog-chip.wm-chip-foto.is-active img{transform:scale(1.12) rotate(-6deg)}
+
+/* Tarjetas: entran escalonadas con rebote; botón + redondo; contador − n + */
+#menuCarouselScreen .catalog-section-grid .product-card-mobile{animation:wmEntra .55s var(--wm-spring) both}
+#menuCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(2){animation-delay:.09s}
+#menuCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(3){animation-delay:.18s}
+#menuCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(4){animation-delay:.27s}
+@keyframes wmEntra{from{opacity:0;transform:translateY(18px) scale(.96)}}
+#menuCarouselScreen .pcm-add-btn{border-radius:50%;background:var(--wm-na);border-color:var(--wm-na);color:var(--wm-ma);font-weight:800;font-size:1.5rem;box-shadow:0 5px 12px rgba(254,107,0,.4);transition:transform .35s var(--wm-spring)}
+#menuCarouselScreen .pcm-add-btn:active{transform:scale(.82) rotate(90deg);background:var(--wm-na);color:var(--wm-ma)}
+.wm-step{display:flex;align-items:center;gap:6px;flex:none;background:var(--wm-ma);border-radius:999px;padding:3px;animation:wmEntraStep .45s var(--wm-spring)}
+@keyframes wmEntraStep{from{transform:scale(.6);opacity:0}}
+.wm-step .pcm-add-btn{width:34px;height:34px;font-size:1.25rem;box-shadow:none}
+.wm-minus{width:34px;height:34px;border-radius:50%;border:0;background:var(--wm-ma2);color:#fff;font-size:1.3rem;font-weight:700;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .3s var(--wm-spring)}
+.wm-minus:active{transform:scale(.8)}
+.wm-qty{min-width:14px;text-align:center;color:#fff;font-weight:800;font-size:15px;font-family:'Poppins','Roboto',sans-serif}
+.wm-qty.wm-pop{animation:wmPop .45s var(--wm-spring)}
+@keyframes wmPop{40%{transform:scale(1.5)}}
+
+/* Barra fija "Ver mi pedido" con el total real */
+.wm-cartbar{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:950;max-width:520px;margin:0 auto;border:0;background:var(--wm-ma);color:#fff;border-radius:20px;padding:11px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 30px rgba(27,18,11,.45);overflow:hidden;cursor:pointer;font-family:'Poppins','Roboto',sans-serif;transform:translateY(170%);transition:transform .6s var(--wm-spring);-webkit-tap-highlight-color:transparent}
+html.wr-bar .wm-cartbar{bottom:calc(var(--wr-bar-h,64px) + 6px)}
+.wm-cartbar.is-on{transform:none}
+.wm-cartbar.wm-pop{animation:wmBump .5s var(--wm-spring)}
+@keyframes wmBump{40%{transform:scale(1.04)}}
+.wm-cartbar::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:wmBrillo 3.2s 1s infinite}
+@keyframes wmBrillo{0%{left:-60%}35%,100%{left:130%}}
+.wm-cb-n{background:var(--wm-na);color:var(--wm-ma);border-radius:12px;min-width:34px;height:34px;display:grid;place-items:center;font-weight:800}
+.wm-cb-t{display:flex;flex-direction:column;text-align:left}
+.wm-cb-t b{font-size:15px}
+.wm-cb-t small{font-size:11px;color:#cbbba8}
+.wm-cb-tot{margin-left:auto;font-weight:800;font-size:16px}
+/* Con la barra a la vista, el último producto no queda tapado; la píldora vieja no se usa */
+body.wm-has-cart #menuCarouselBody{padding-bottom:84px}
+
+/* Hoja de dirección */
+.wm-veil{position:fixed;inset:0;background:rgba(27,18,11,.55);z-index:1200;opacity:0;pointer-events:none;transition:opacity .3s}
+.wm-veil.is-on{opacity:1;pointer-events:auto}
+.wm-sheet{position:fixed;left:0;right:0;bottom:0;z-index:1201;max-width:520px;margin:0 auto;background:var(--wm-cr);color:var(--wm-ma);border-radius:26px 26px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .55s var(--wm-spring);max-height:90vh;overflow:auto;font-family:'Poppins','Roboto',sans-serif}
+.wm-sheet.is-on{transform:none}
+.wm-grab{width:44px;height:5px;border-radius:3px;background:var(--wm-li);margin:0 auto 12px}
+.wm-h{font-family:'Anton','Oswald',sans-serif;font-weight:400;font-size:26px;letter-spacing:.02em;margin:2px 0 4px;color:var(--wm-ma)}
+.wm-sub{font-size:13px;color:#5a4636;margin:0 0 12px}
+.wm-radar{width:110px;height:110px;margin:14px auto 18px;position:relative;display:grid;place-items:center}
+.wm-radar::before,.wm-radar::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--wm-na);animation:wmRadar 1.8s ease-out infinite;opacity:0}
+.wm-radar::after{animation-delay:.9s}
+@keyframes wmRadar{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.1);opacity:0}}
+.wm-radar span{font-size:38px;animation:wmBob 1.2s ease-in-out infinite}
+@keyframes wmBob{50%{transform:translateY(-6px)}}
+.wm-field{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:#5a4636;margin-top:8px}
+.wm-field input{border:1.5px solid var(--wm-li);border-radius:14px;padding:11px 12px;font:400 16px 'Poppins','Roboto',sans-serif;background:#fff;color:var(--wm-ma);width:100%;box-sizing:border-box}
+.wm-field input:focus{outline:0;border-color:var(--wm-na);box-shadow:0 0 0 4px rgba(254,107,0,.15)}
+.wm-field input.wm-err{border-color:#c0392b}
+.wm-f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.wm-zone{margin:10px 2px 0;font-size:13px;font-weight:700;color:var(--wm-ok)}
+.wm-zone.is-out{color:#a35400}
+.wm-zone:empty{display:none}
+.wm-btn{width:100%;margin-top:14px;border:0;background:var(--wm-na);color:var(--wm-ma);font:800 16px 'Poppins','Roboto',sans-serif;padding:15px;min-height:52px;border-radius:18px;box-shadow:0 7px 0 var(--wm-na-d);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.wm-btn:active{transform:translateY(6px);box-shadow:0 1px 0 var(--wm-na-d)}
+.wm-link{display:block;width:100%;margin-top:12px;border:0;background:none;color:var(--wm-na-d);font:700 14px 'Poppins','Roboto',sans-serif;padding:8px;cursor:pointer}
+
+/* Pago: 2 botones grandes */
+.wm-pays{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:6px 0 8px}
+.wm-pay{border:2px solid var(--glass-border,#e8dcc8);background:rgba(255,255,255,.08);color:inherit;border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font-family:'Poppins','Roboto',sans-serif;transition:transform .35s var(--wm-spring),border-color .2s,background .2s;-webkit-tap-highlight-color:transparent}
+.wm-pay b{font-size:15px}
+.wm-pay small{font-size:11px;opacity:.85;text-align:center}
+.wm-pay-i{font-size:24px}
+.wm-pay.is-on{border-color:var(--wm-na);background:rgba(254,107,0,.16);transform:translateY(-3px)}
+
+@media (prefers-reduced-motion: reduce){
+  .wm-dot,.wm-cartbar::after,.wm-radar::before,.wm-radar::after,.wm-radar span,
+  #menuCarouselScreen .catalog-section-grid .product-card-mobile,.wm-step,.wm-qty.wm-pop,.wm-cartbar.wm-pop{animation:none !important}
+  .wm-seg .wm-knob,.wm-cartbar,.wm-sheet{transition:none}
+}
