@@ -14783,12 +14783,15 @@ function _wmLoad() {
     try {
         const raw = JSON.parse(localStorage.getItem(WM_LOC_KEY) || 'null');
         if (raw && Number.isFinite(Number(raw.latitude)) && Number.isFinite(Number(raw.longitude))) _wm.loc = raw;
+        else if (raw && raw.textOnly && raw.address) _wm.textOnly = { address: raw.address, extra: raw.extra || '', ref: raw.ref || '' };
         _wm.mode = localStorage.getItem(WM_MODE_KEY) === 'pickup' ? 'pickup' : 'delivery';
     } catch (_) { /* sin almacenamiento */ }
 }
 function _wmSave() {
     try {
-        if (_wm.loc) localStorage.setItem(WM_LOC_KEY, JSON.stringify(_wm.loc)); else localStorage.removeItem(WM_LOC_KEY);
+        if (_wm.loc) localStorage.setItem(WM_LOC_KEY, JSON.stringify(_wm.loc));
+        else if (_wm.textOnly) localStorage.setItem(WM_LOC_KEY, JSON.stringify({ ..._wm.textOnly, textOnly: true }));
+        else localStorage.removeItem(WM_LOC_KEY);
         localStorage.setItem(WM_MODE_KEY, _wm.mode);
     } catch (_) { /* sin almacenamiento */ }
 }
@@ -14998,7 +15001,7 @@ function _wmAutoAsk() {
     let tries = 0;
     const timer = setInterval(() => {
         tries += 1;
-        if (tries > 60 || _wm.askedThisVisit || _wm.loc || _wm.mode !== 'delivery') { clearInterval(timer); return; }
+        if (tries > 60 || _wm.askedThisVisit || _wm.loc || _wm.textOnly || _wm.mode !== 'delivery') { clearInterval(timer); return; }
         const screen = document.getElementById('menuCarouselScreen');
         if (!screen || screen.hidden || !_wm.ui) return;
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
