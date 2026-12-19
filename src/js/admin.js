@@ -14802,9 +14802,9 @@ function _fbRenderCuponera(body) {
 const AVISOS_CUP_TANDA = 15;          // mínimo por día
 const AVISOS_CUP_TANDA_MAX = 25;      // máximo por día (WhatsApp Business: mensajes manuales a clientes que ya escribieron)
 const AVISOS_CUP_META = '2026-12-15';
-// Último día en que el aviso tiene sentido (el horario de mediodía va hasta el 20 dic). Desde el 21 la lista y la columna
+// Último día en que el aviso tiene sentido. Johan (19 dic): el horario de mediodía terminó el 18 dic; desde el 19 abre de 4 a 10 p. m. Desde el 19 la lista y la columna
 // de Pendientes desaparecen solas; queda solo la respuesta «Si reclama».
-const AVISOS_CUP_FIN = '2026-12-20';
+const AVISOS_CUP_FIN = '2026-12-18';
 function _avisosCupVigente() { return _diaBogota() <= AVISOS_CUP_FIN; }
 const AVISOS_CUP_NUEVOS_DESDE = Date.parse('2026-12-13T00:00:00-05:00'); // clientes nuevos de cuponera desde aquí no se avisan (Johan, 12 dic) // Johan (12 dic): terminar de avisar a todos a más tardar este día
 const AVISOS_CUP_IMG = 'promociones/cuponera-papas-dobles.png'; // imagen aprobada (Drive «Flyers hechos»: Papas dobles - Cuponera VIP - post)
@@ -14842,7 +14842,7 @@ Desde el lunes 21 volvemos a nuestro horario habitual: de 4:00 p. m. a 10:00 p. 
 • Jueves 31 de diciembre y viernes 1 de enero
 
 Tus bonos siguen válidos igual, solo cambia la hora. ¡Te esperamos pronto! 🍔`;
-const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediodía fue una temporada especial que extendimos hasta el 20 de diciembre. Desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. y tu bono sigue válido igual. Si en enero quieres tu pedido al mediodía, con gusto te lo preparamos: solo prográmalo con nosotros con unos días de anticipación 🙏`;
+const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediodía fue una temporada especial que terminó el 18 de diciembre. Desde el 19 atendemos de 4:00 p. m. a 10:00 p. m. y tu bono sigue válido igual. Si en enero quieres tu pedido al mediodía, con gusto te lo preparamos: solo prográmalo con nosotros con unos días de anticipación 🙏`;
 let _avisosCupEnviados = {};      // { [tel]: ms } — se escucha en vivo (configuracion/fidelizacion)
 let _avisosCupVerTodos = false;   // mostrar todos los pendientes, no solo la tanda
 let _avisosCupVerEnviados = false;
@@ -14936,7 +14936,7 @@ function _avisosCupHtml() {
     if (!_avisosCupVigente()) {
         return `<article class="admin-card">
             <div class="met-section-title">📢 Aviso de horario a la cuponera</div>
-            <p class="admin-hint" style="margin:4px 0 0">El aviso terminó el 20 de diciembre: desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. Si alguien reclama por el horario de mediodía, usa la respuesta de abajo.</p>
+            <p class="admin-hint" style="margin:4px 0 0">El aviso terminó el 18 de diciembre: desde el 19 atendemos de 4:00 p. m. a 10:00 p. m. Si alguien reclama por el horario de mediodía, usa la respuesta de abajo.</p>
         </article>
         ${msgCard('reclamo', '🙏 Respuesta si alguien reclama', AVISOS_CUP_MSG_RECLAMO, 'Cópiala y cambia [nombre] por el nombre de la persona.')}`;
     }
