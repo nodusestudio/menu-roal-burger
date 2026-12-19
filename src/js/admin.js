@@ -34122,6 +34122,8 @@ function gastoOrigen(monto, hoyNeto, saldoAnterior) {
 // Cómo lo hacen Square, Toast y Loyverse: el CAJÓN del turno maneja solo EFECTIVO (pay-out con motivo, solo con el turno abierto);
 // lo que se paga desde el banco / Nequi / Bold se registra contra la CUENTA en cualquier momento y no mueve el cajón.
 function gastoEsEfectivo(metodo) { return String(metodo) === 'efectivo'; }
+// La caja del día solo paga con lo que entró en el día: un gasto de caja que pida más que eso no se deja registrar.
+function gastoExcedeEfectivoHoy(o) { return Math.round(Number(o?.monto) || 0) > Math.max(0, Math.round(Number(o?.hoy) || 0)); }
 function gastoTipoPorMetodo(metodo) { return gastoEsEfectivo(metodo) ? 'caja' : 'externo'; } // 'caja' = del turno · 'externo' = desde una cuenta
 // SYNC:origen-gasto:fin
 // De dónde sale el efectivo: 'hoy' (lo que entró en la jornada abierta) o 'guardado' (efectivo de días anteriores, ya en el cajón).
@@ -34155,6 +34157,7 @@ function _gastoOrigenDe(metodo, monto) {
 function _gastoOrigenTexto(metodo, o) {
     const m = findPaymentMethodOrOtro(metodo);
     const nombre = m ? `${m.icon} ${m.label}` : metodo;
+    if (gastoEsEfectivo(metodo) && !_gastoEsDelGuardado(metodo) && gastoExcedeEfectivoHoy(o)) return { clase: 'warn', texto: `⚠️ El efectivo de hoy no alcanza: hay ${formatMoney(o.hoy)} y este gasto es de ${formatMoney(o.monto)}. La caja del día solo paga con lo que entró hoy; si sale del guardado, elige «Del guardado».` };
     if (o.insuficiente) return { clase: 'warn', texto: `⚠️ No alcanza: en ${nombre} hay ${formatMoney(o.disponible)} (hoy ${formatMoney(o.hoyReal)} + días anteriores ${formatMoney(o.saldoAnterior)}) y este gasto es de ${formatMoney(o.monto)}. El saldo quedaría en −${formatMoney(o.faltante)}.` };
     if (_gastoEsDelGuardado(metodo) && !o.insuficiente) return { clase: 'info', texto: `🗄️ Sale del saldo guardado de días anteriores (hay ${formatMoney(o.saldoAnterior)}). No se descuenta de las entradas de hoy.` };
     if (o.origen === 'hoy') return { clase: 'ok', texto: `💵 Sale de lo que entró hoy en ${nombre} (hoy hay ${formatMoney(o.hoy)}).` };
@@ -35289,6 +35292,13 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
         // y los informes siguen leyendo paymentMethod/monto sin cambios.
         const _origenes = (partes.length > 1 ? partes.map((p) => ({ metodo: p.method, monto: p.amount })) : [{ metodo: partes.length === 1 ? partes[0].method : _gastoSelectedMethod, monto }])
             .map((p) => ({ ...p, o: _gastoOrigenDe(p.metodo, p.monto) }));
+        // 19 dic 2026, Johan: la caja del día solo paga con lo que entró en el día. Si el efectivo de hoy no alcanza, no se registra:
+        // la plata sale del guardado («Del guardado», con PIN) o se registra en Finanzas.
+        const _sinEfectivoHoy = _origenes.find((x) => gastoTipoPorMetodo(x.metodo) === 'caja' && !_gastoEsDelGuardado(x.metodo) && gastoExcedeEfectivoHoy(x.o));
+        if (_sinEfectivoHoy) {
+            showNotice(`No hay suficiente efectivo de hoy: hay ${formatMoney(_sinEfectivoHoy.o.hoy)} y el gasto es de ${formatMoney(_sinEfectivoHoy.o.monto)}. Si la plata sale del guardado, elige «Del guardado» (pide el PIN de Finanzas).`, 'error');
+            return;
+        }
         const _noAlcanza = _origenes.filter((x) => x.o.insuficiente);
         if (_noAlcanza.length) {
             const si = await showConfirmModal({
@@ -36324,7 +36334,8 @@ document.getElementById('cierreCajaConfirmBtn')?.addEventListener('click', async
         showNotice('Caja cerrada. Recepción de pedidos reiniciada.', 'ok');
         _navigateToCajaDiaria();
         await renderLibroCierres();
-        setTimeout(() => _showAbrirCajaModal(), 700);
+        // Resumen del cierre (con «Llenar Roal Caja») y, al cerrarlo, la ventana de abrir caja como antes.
+        setTimeout(() => { _openResumenCierreModal(closureId, closureDoc).catch(() => {}).then(() => _showAbrirCajaModal()); }, 700);
     } catch (err) {
         showNotice(`Error al guardar cierre: ${err.message || 'error inesperado.'}`, 'error');
     } finally {
@@ -38557,6 +38568,108 @@ function _gastoDetalleItemHtml(g, i, soloVer = false) {
             <button type="button" class="informes-action-btn informes-action-btn--danger" data-gd-borrar="${i}" aria-label="Borrar gasto">🗑️ Borrar</button>
         </div>`}
     </div>`;
+}
+
+// ── RESUMEN DEL CIERRE + «LLENAR ROAL CAJA» (19 dic 2026, pedido de Johan) ─────────────────────────────────────────────
+// Después de imprimir el cierre sale en pantalla la hoja del día (Entra · Sale · Total por cuenta) y la lista de gastos que
+// se pagaron por fuera de la caja (de una cuenta o del efectivo guardado). Johan lo revisa y toca «Llenar Roal Caja»: la
+// Cloud Function llenarRoalCaja escribe esas dos filas en la hoja de Roal Caja y aquí se muestra cómo quedaron.
+// SYNC:resumen-cierre:inicio
+// Lo que va a la hoja de Roal Caja: ventas y lo que entró/salió por Efectivo, Bancolombia y Nequi (lo demás queda en «otro»).
+function filaRoalCaja(h) {
+    const e = _agruparOtro(h.entra), s = _agruparOtro(h.sale);
+    const r = (n) => Math.round(Number(n) || 0);
+    return { dia: h.dia, ventas: r(h.ventas), ef: r(e.efectivo), bc: r(e.bancolombia), nq: r(e.nequi),
+        sef: r(s.efectivo), sbc: r(s.bancolombia), snq: r(s.nequi), otroE: r(e.otro), otroS: r(s.otro) };
+}
+// Las dos filas que devolvió la hoja ([fecha, 'E', ventas, ef, bc, nq] y ['', 'S', '', sef, sbc, snq]) como hoja de Fodexa.
+function hojaDesdeFilasRoalCaja(leido) {
+    const n = (v) => Number(String(v ?? '').replace(/[^\d-]/g, '')) || 0;
+    const e = leido?.[0] || [], s = leido?.[1] || [];
+    return { ventas: n(e[2]), entra: { efectivo: n(e[3]), bancolombia: n(e[4]), nequi: n(e[5]) }, sale: { efectivo: n(s[3]), bancolombia: n(s[4]), nequi: n(s[5]) } };
+}
+// SYNC:resumen-cierre:fin
+
+function _openResumenCierreModal(closureId, closureDoc) {
+    return new Promise((resolve) => {
+        let h;
+        try {
+            const c = { ...closureDoc, id: closureId, _dia: _diaBogota(_cierreDiaMs(closureDoc) || Date.now()) };
+            const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+            h = hojaDelDia({ dia: c._dia, cierres: [c], externos, normalizar: _normalizePaymentMethodId });
+        } catch (err) { console.warn('Resumen del cierre:', err); resolve(); return; }
+        const fila = filaRoalCaja(h);
+        const fuera = h.gastos.filter((g) => g.origen !== 'caja');
+        const fecha = (() => { const t = new Date(`${h.dia}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
+        const roalCajaUrl = document.getElementById('roalCajaBtn')?.href || 'https://claude.ai/artifact/3fJitBAgP5jDM26cEcYJU2';
+        const itemFuera = (g) => {
+            const cat = getCategoriasGastos().find((x) => x.id === g.categoria);
+            const titulo = [cat ? `${cat.icon} ${cat.nombre}` : '🧾 Gasto', g.subcategoria || '', g.proveedor || '', g.descripcion || '']
+                .map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ');
+            const id = _normalizePaymentMethodId(g.paymentMethod);
+            const m = findPaymentMethodOrOtro(id);
+            const de = id === 'efectivo' ? 'efectivo guardado' : (m ? m.label : 'una cuenta');
+            return `<div class="gd-item"><div class="gd-fila"><div style="min-width:0;"><div class="gd-titulo">${titulo}</div><div class="gd-extra">Salió de ${escapeHtml(de)}</div></div><div class="gd-monto">−${formatMoney(Number(g.monto || 0))}</div></div></div>`;
+        };
+        const otro = fila.otroE || fila.otroS
+            ? `<p style="margin:8px 0 0;font-size:0.78rem;color:#fbbf24;">«Otro» (${formatMoney(fila.otroE)} entra · ${formatMoney(fila.otroS)} sale) no tiene columna en Roal Caja; no se pasa.</p>` : '';
+        document.getElementById('resumenCierreModal')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'resumenCierreModal';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:15000;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:1rem;';
+        overlay.innerHTML = `
+        <div class="gd-caja" style="max-width:760px;">
+            <div class="gd-cab">
+                <div>
+                    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Cierre de hoy</div>
+                    <div style="font-size:1rem;font-weight:700;color:#fff;">${escapeHtml(fecha)}</div>
+                    <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">Revísalo. Si está bien, toca «Llenar Roal Caja».</div>
+                </div>
+                <button type="button" data-rc-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
+            </div>
+            <div class="gd-lista">
+                ${_hojaTablaHtml(h)}
+                ${otro}
+                <div class="gasto-paso" style="margin:14px 0 4px;">Gastos por fuera de la caja</div>
+                ${fuera.length ? fuera.map(itemFuera).join('') : '<div class="hg-estado">Hoy no hubo gastos por fuera de la caja.</div>'}
+                <div id="rcResultado"></div>
+            </div>
+            <div class="gd-pie" style="justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="informes-action-btn" data-rc-cerrar>Cerrar</button>
+                <button type="button" class="informes-action-btn informes-action-btn--primary" id="rcLlenarBtn">📋 Llenar Roal Caja</button>
+            </div>
+        </div>`;
+        document.body.appendChild(overlay);
+        const cerrar = () => { overlay.remove(); resolve(); };
+        _bindOverlayClose(overlay, cerrar);
+        overlay.addEventListener('click', async (e) => {
+            if (e.target.closest('[data-rc-cerrar]')) { cerrar(); return; }
+            const btn = e.target.closest('#rcLlenarBtn');
+            if (!btn || btn.disabled) return;
+            const out = overlay.querySelector('#rcResultado');
+            btn.disabled = true; btn.textContent = 'Llenando…';
+            try {
+                const r = (await firebaseFunctions.httpsCallable('llenarRoalCaja')({ fila })).data || {};
+                if (r.ok) {
+                    btn.textContent = '✓ Roal Caja lleno';
+                    out.innerHTML = `<div class="gasto-paso" style="margin:16px 0 4px;color:#6ee7b7;">✓ Así quedó en Roal Caja (${escapeHtml(r.tab || '')}, fila ${Number(r.fila) || ''})</div>
+                        ${_hojaTablaHtml(hojaDesdeFilasRoalCaja(r.leido))}
+                        <a class="informes-action-btn informes-action-btn--primary" href="${escapeHtml(roalCajaUrl)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;margin-top:10px;">🧾 Abrir Roal Caja</a>`;
+                    return;
+                }
+                btn.disabled = false; btn.textContent = '📋 Llenar Roal Caja';
+                const msg = r.error === 'sin-permiso'
+                    ? `La hoja de Roal Caja no está compartida con Fodexa. Compártela como <b>Editor</b> con ${r.correo ? `<b>${escapeHtml(r.correo)}</b>` : 'la cuenta de Fodexa'} y vuelve a tocar «Llenar Roal Caja».`
+                    : r.error === 'fuera-de-rango' ? 'Este día no está en ninguna hoja de Roal Caja (va del 16 dic 2026 al 31 dic 2027).'
+                    : r.error === 'sin-fila' ? 'No encontré la fila de este día en la hoja de Roal Caja. Ábrela y revisa que el día esté.'
+                    : 'No se pudo llenar Roal Caja. Intenta de nuevo.';
+                out.innerHTML = `<div class="hg-estado bad" style="margin-top:14px;">${msg}</div>`;
+            } catch (err) {
+                btn.disabled = false; btn.textContent = '📋 Llenar Roal Caja';
+                out.innerHTML = `<div class="hg-estado bad" style="margin-top:14px;">No se pudo llenar Roal Caja: ${escapeHtml(err?.message || 'error')}.</div>`;
+            }
+        });
+    });
 }
 
 function _openGastosDetalleModal(desde, hasta, { soloVer = false } = {}) {
