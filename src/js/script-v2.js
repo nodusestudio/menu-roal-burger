@@ -260,6 +260,7 @@ let checkoutDeliveryFeeAmount = 0;
 let checkoutDeliveryLocation = null;
 let checkoutDeliveryLocationConfirmed = false;
 let checkoutDeliveryFeePending = false;
+const PUBLIC_SCHEDULED_ORDERS_VISIBLE = false;
 let checkoutIsScheduled = false;
 let checkoutScheduledDate = '';
 let checkoutScheduledTime = '';
@@ -5872,10 +5873,19 @@ async function checkoutCart() {
     }
 
     const availability = getOrderingAvailability();
+    if (!PUBLIC_SCHEDULED_ORDERS_VISIBLE) {
+        checkoutIsScheduled = false;
+        checkoutScheduledDate = '';
+        checkoutScheduledTime = '';
+    }
     if (!availability.isOpen) {
         // Cierre temporal por adecuaciones (indefinido, no es el horario diario): no tiene
         // sentido ofrecer programar una entrega, seguimos bloqueando como antes.
         if (TEMP_CLOSURE_ACTIVE) {
+            showOrderingClosedMessage();
+            return;
+        }
+        if (!PUBLIC_SCHEDULED_ORDERS_VISIBLE) {
             showOrderingClosedMessage();
             return;
         }
@@ -6324,7 +6334,9 @@ async function submitCheckoutInfo() {
     if (!LOYALTY_UI_VISIBLE) checkoutPointsToRedeem = 0;
 
     let scheduledLabel = '';
-    checkoutIsScheduled = Boolean(checkoutInfoUI.scheduleToggle?.checked);
+    checkoutIsScheduled = PUBLIC_SCHEDULED_ORDERS_VISIBLE
+        ? Boolean(checkoutInfoUI.scheduleToggle?.checked)
+        : false;
     if (checkoutIsScheduled) {
         const scheduleDateValue = String(checkoutInfoUI.scheduleDate?.value || '').trim();
         const scheduleTimeValue = String(checkoutInfoUI.scheduleTime?.value || '').trim();
@@ -6889,6 +6901,7 @@ function openCheckoutInfoModal() {
                     <option value="dine_in">🍽️ Comer en el local</option>
                 </select>
             </label>
+            ${PUBLIC_SCHEDULED_ORDERS_VISIBLE ? `
             <label class="support-check" style="margin:10px 0">
                 <input type="checkbox" id="checkoutScheduleToggle" ${checkoutIsScheduled ? 'checked' : ''}>
                 <span>📅 Programar entrega</span>
@@ -6906,7 +6919,7 @@ function openCheckoutInfoModal() {
                         <input type="time" id="checkoutScheduleTime" min="${getOrderingScheduleWindowStrings().min}" max="${getOrderingScheduleWindowStrings().max}">
                     </label>
                 </div>
-            </div>
+            </div>` : ''}
             ${profile && savedAddresses.length ? `
             <div id="checkoutSavedAddressField" class="checkout-addr-section" hidden>
                 <p class="support-modal-kicker" style="margin:0 0 0.6rem">¿A dónde te enviamos?</p>
