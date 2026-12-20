@@ -193,3 +193,19 @@ body[data-theme] .wm-sheet .wm-field,
 body[data-theme] .wm-sheet .wm-zone{color:var(--wm-ma)!important}
 body[data-theme] .wm-sheet .wm-field input{background:#fff!important;color:var(--wm-ma)!important;border-color:#dfcdb5!important}
 body[data-theme] .wm-sheet .wm-btn{background:var(--wm-na)!important;color:var(--wm-ma)!important}
+
+/* Refuerzo final: estas variantes no siempre heredan data-theme en Combos y categorías dinámicas */
+#menuCarouselScreen .combos-carousel-section .product-card-mobile,
+#menuCarouselScreen .catalog-section-grid .product-card-mobile,
+#menuModal .dyn-cat-card,
+#menuModal .card-pequena{background:var(--wm-na)!important;border:0!important;border-radius:20px!important;box-shadow:0 7px 18px rgba(27,18,11,.14)!important}
+#menuCarouselScreen .combos-carousel-section .card-image-wrapper,
+#menuCarouselScreen .catalog-section-grid .card-image-wrapper{background:#fffdfa!important;border-radius:20px 20px 0 0!important;border:0!important}
+#menuCarouselScreen .combos-carousel-section .combo-card-name,
+#menuCarouselScreen .catalog-section-grid .combo-card-name,
+#menuCarouselScreen .combos-carousel-section .menu-carousel-card-price,
+#menuCarouselScreen .catalog-section-grid .menu-carousel-card-price,
+#menuModal .dyn-cat-card-name,
+#menuModal .card-pequena p{color:#fff!important}
+#menuCarouselScreen .combos-carousel-section .pcm-description,
+#menuCarouselScreen .catalog-section-grid .pcm-description{color:#fff8ee!important}
