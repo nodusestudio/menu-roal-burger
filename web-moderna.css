@@ -209,3 +209,19 @@ body[data-theme] .wm-sheet .wm-btn{background:var(--wm-na)!important;color:var(-
 #menuModal .card-pequena p{color:#fff!important}
 #menuCarouselScreen .combos-carousel-section .pcm-description,
 #menuCarouselScreen .catalog-section-grid .pcm-description{color:#fff8ee!important}
+
+/* Selector directo por DOM visible: evita volver al fondo negro/marrón en Combos */
+#menuCarouselScreen .combos-carousel-section > .catalog-section-grid,
+#menuCarouselScreen .catalog-section-grid{background:transparent!important}
+#menuCarouselScreen .combos-carousel-section .product-card-mobile,
+#menuCarouselScreen .catalog-section-grid .product-card-mobile{background-color:#FE6B00!important;background-image:none!important}
+#menuCarouselScreen .combos-carousel-section .card-image-wrapper,
+#menuCarouselScreen .catalog-section-grid .card-image-wrapper{background-color:#fffdfa!important;background-image:none!important}
+#menuCarouselScreen .combos-carousel-section .pcm-info-row,
+#menuCarouselScreen .catalog-section-grid .pcm-info-row{background-color:#FE6B00!important;background-image:none!important}
+#menuCarouselScreen .combos-carousel-section .combo-card-name,
+#menuCarouselScreen .combos-carousel-section .menu-carousel-card-price,
+#menuCarouselScreen .combos-carousel-section .pcm-description,
+#menuCarouselScreen .catalog-section-grid .combo-card-name,
+#menuCarouselScreen .catalog-section-grid .menu-carousel-card-price,
+#menuCarouselScreen .catalog-section-grid .pcm-description{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important}
