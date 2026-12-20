@@ -148,3 +148,48 @@ body[data-theme] #menuModal .card-pequena{background:var(--wm-na)!important;bord
 body[data-theme] #menuModal .dyn-cat-card-name,
 body[data-theme] #menuModal .card-pequena p{color:#fff!important}
 body[data-theme] #menuModal .dyn-cat-card-price{color:#fff8ee!important}
+
+/* Flujo completo del menú público: ubicación, carrito, checkout y pago */
+body[data-theme] .cart-drawer{background:var(--wm-cr)!important;color:var(--wm-ma)!important}
+body[data-theme] .cart-drawer-title{color:var(--wm-ma)!important}
+body[data-theme] .cart-close-btn{background:var(--wm-ma)!important;color:#fff!important}
+body[data-theme] .cart-item{background:var(--wm-na)!important;border:0!important;color:var(--wm-ma)!important;box-shadow:0 7px 18px rgba(27,18,11,.12)!important}
+body[data-theme] .cart-item-info strong,
+body[data-theme] .cart-item-option,
+body[data-theme] .cart-item-price,
+body[data-theme] .cart-item-combo-list,
+body[data-theme] .cart-qty-value{color:#fff!important}
+body[data-theme] .cart-item-extra{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.55)!important}
+body[data-theme] .cart-item-extra-name{color:var(--wm-ma)!important}
+body[data-theme] .cart-item-extra-price{color:#fff!important}
+body[data-theme] .cart-qty-row{background:var(--wm-ma)!important}
+body[data-theme] .cart-qty-btn{color:#fff!important}
+body[data-theme] .cart-remove-btn{background:rgba(27,18,11,.28)!important;color:#fff!important}
+body[data-theme] .cart-drawer-footer{border-top-color:rgba(27,18,11,.12)!important}
+body[data-theme] .cart-continue-btn{background:#fff!important;border:0!important;color:var(--wm-ma)!important}
+body[data-theme] .cart-checkout-btn{background:var(--wm-na)!important;color:var(--wm-ma)!important;box-shadow:0 5px 14px rgba(254,107,0,.32)!important}
+body[data-theme] .cart-clear-btn{background:rgba(27,18,11,.12)!important;border:0!important;color:var(--wm-ma)!important}
+
+body[data-theme] .support-modal-card.liquid-glass,
+body[data-theme] .support-modal-card{background:var(--wm-cr)!important;color:var(--wm-ma)!important;border:0!important;box-shadow:0 18px 50px rgba(27,18,11,.24)!important}
+body[data-theme] .support-modal-card .support-modal-title,
+body[data-theme] .support-modal-card .support-modal-text,
+body[data-theme] .support-modal-card .support-modal-kicker,
+body[data-theme] .support-modal-card .support-field span,
+body[data-theme] .support-modal-card .support-feedback{color:var(--wm-ma)!important}
+body[data-theme] .support-modal-card .support-modal-close{background:var(--wm-ma)!important;color:#fff!important}
+body[data-theme] .support-modal-card .support-field input,
+body[data-theme] .support-modal-card .support-field textarea,
+body[data-theme] .support-modal-card .support-field select{background:#fff!important;color:var(--wm-ma)!important;border:1.5px solid #dfcdb5!important;box-shadow:none!important}
+body[data-theme] .support-modal-card .support-send-btn{background:var(--wm-na)!important;color:var(--wm-ma)!important;box-shadow:0 5px 14px rgba(254,107,0,.28)!important}
+body[data-theme] .support-modal-card .customer-profile-summary{background:#fff!important;color:var(--wm-ma)!important;border:0!important}
+body[data-theme] .support-modal-card .customer-profile-summary strong,
+body[data-theme] .support-modal-card .customer-profile-summary span{color:var(--wm-ma)!important}
+
+body[data-theme] .wm-sheet{background:var(--wm-cr)!important;color:var(--wm-ma)!important}
+body[data-theme] .wm-sheet .wm-h,
+body[data-theme] .wm-sheet .wm-sub,
+body[data-theme] .wm-sheet .wm-field,
+body[data-theme] .wm-sheet .wm-zone{color:var(--wm-ma)!important}
+body[data-theme] .wm-sheet .wm-field input{background:#fff!important;color:var(--wm-ma)!important;border-color:#dfcdb5!important}
+body[data-theme] .wm-sheet .wm-btn{background:var(--wm-na)!important;color:var(--wm-ma)!important}
