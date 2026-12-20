@@ -10937,19 +10937,52 @@ function openLink(platform) {
     }
 }
 
+function resolveMenuSectionImage(section) {
+    if (!section) return '';
+    const sectionKey = normalizeCategoryKey(section.id || '');
+    const sectionNameKey = normalizeCategoryKey(section.dataset.sectionName || section.querySelector('.menu-section-title')?.textContent || '');
+    const targetKey = normalizeCategoryKey(SECTION_CATEGORY_KEYS[section.id] || sectionNameKey);
+
+    const catMeta = (Array.isArray(allCategoryMeta) ? allCategoryMeta : [])
+        .concat(Array.isArray(activeCategoryMeta) ? activeCategoryMeta : []);
+
+    const matchedCategory = catMeta.find((category) => {
+        const categoryKey = normalizeCategoryKey(category?.key || category?.name || '');
+        if (!categoryKey) return false;
+        if (categoryKey === targetKey || categoryKey === sectionNameKey) return true;
+        if (targetKey === 'combos' && categoryKey.includes('combo')) return true;
+        if (targetKey === 'perros y salchipapas' && (categoryKey.includes('perro') || categoryKey.includes('salchipapa'))) return true;
+        if (sectionNameKey.includes(categoryKey) || categoryKey.includes(sectionNameKey)) return true;
+        return false;
+    });
+    if (matchedCategory?.image_url) return matchedCategory.image_url;
+
+    const fallbackProduct = (latestProducts || []).find((product) => {
+        const productCategory = normalizeCategoryKey(product.categoria || product.category || '');
+        if (!productCategory) return false;
+        if (productCategory === targetKey || productCategory === sectionNameKey) return true;
+        if (targetKey === 'combos' && productCategory.includes('combo')) return true;
+        if (targetKey === 'perros y salchipapas' && (productCategory.includes('perro') || productCategory.includes('salchipapa'))) return true;
+        if (sectionNameKey.includes(productCategory) || productCategory.includes(sectionNameKey)) return true;
+        return false;
+    });
+    return String(fallbackProduct?.imagen_url || fallbackProduct?.image_url || '').trim();
+}
+
 function openMenuModal() {
     const modal = document.getElementById('menuModal');
     if (!modal) return;
 
-    const catMeta = (Array.isArray(allCategoryMeta) ? allCategoryMeta : [])
-        .concat(Array.isArray(activeCategoryMeta) ? activeCategoryMeta : []);
     modal.querySelectorAll('.menu-section[data-section-name]').forEach(section => {
         const sectionKey = normalizeCategoryKey(section.dataset.sectionName || '');
         if (!sectionKey || sectionKey === normalizeCategoryKey('PORTADA')) return;
-        const matched = catMeta.find(c => normalizeCategoryKey(c?.name || '') === sectionKey);
-        if (matched?.image_url) {
+        const resolvedImage = resolveMenuSectionImage(section);
+        if (resolvedImage) {
             const img = section.querySelector('img.menu-image');
-            if (img) img.src = matched.image_url;
+            if (img) {
+                img.src = resolvedImage;
+                img.onerror = () => { if (img.src !== window.location.origin + _IMG_FINAL_FALLBACK) img.src = _IMG_FINAL_FALLBACK; };
+            }
         }
     });
 
