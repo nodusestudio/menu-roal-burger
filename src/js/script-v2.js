@@ -622,7 +622,13 @@ const LOYALTY_BANNER_DISMISSED_KEY = 'rb_loyalty_banner_dismissed_v1';
 // debe ser "para siempre" en el dispositivo, solo por esta visita.
 function initLoyaltyPointsBanner() {
     const banner = document.getElementById('loyaltyPointsBanner');
-    if (!banner || !LOYALTY_UI_VISIBLE) return;
+    if (!banner) return;
+    if (!LOYALTY_UI_VISIBLE) {
+        banner.hidden = true;
+        banner.remove();
+        checkoutPointsToRedeem = 0;
+        return;
+    }
     try {
         if (window.sessionStorage.getItem(LOYALTY_BANNER_DISMISSED_KEY) === '1') {
             return;
@@ -6315,6 +6321,8 @@ async function submitCheckoutInfo() {
         return;
     }
 
+    if (!LOYALTY_UI_VISIBLE) checkoutPointsToRedeem = 0;
+
     let scheduledLabel = '';
     checkoutIsScheduled = Boolean(checkoutInfoUI.scheduleToggle?.checked);
     if (checkoutIsScheduled) {
@@ -6728,9 +6736,11 @@ function updateCheckoutInfoModalState() {
         checkoutInfoUI.discountValue.textContent = formatCurrency(discountAmount);
     }
 
-    const maxRedeemablePoints = getCheckoutMaxRedeemablePoints();
+    const maxRedeemablePoints = LOYALTY_UI_VISIBLE ? getCheckoutMaxRedeemablePoints() : 0;
+    checkoutPointsToRedeem = LOYALTY_UI_VISIBLE ? checkoutPointsToRedeem : 0;
     if (checkoutInfoUI.pointsField) {
-        checkoutInfoUI.pointsField.hidden = maxRedeemablePoints <= 0;
+        checkoutInfoUI.pointsField.hidden = true;
+        checkoutInfoUI.pointsField.remove();
     }
     if (checkoutInfoUI.pointsInput) {
         if (checkoutPointsToRedeem > maxRedeemablePoints) {
