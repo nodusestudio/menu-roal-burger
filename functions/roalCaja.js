@@ -22,8 +22,10 @@ function buscarFila(values, dia) {
     const d = Number(dia.slice(8, 10)), m = Number(dia.slice(5, 7));
     for (let i = 0; i < (values || []).length; i++) {
         const r = values[i] || [];
-        const mm = String(r[0] || '').match(/(\d{1,2})\/(\d{1,2})/);
-        if (r[1] === 'E' && mm && Number(mm[1]) === d && Number(mm[2]) === m && String((values[i + 1] || [])[1] || '') === 'S') return i + 1;
+        const mm = String(r[0] || '').match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+        const rowKind = String(r[1] || '').trim().toUpperCase();
+        const nextKind = String((values[i + 1] || [])[1] || '').trim().toUpperCase();
+        if (rowKind === 'E' && mm && Number(mm[1]) === d && Number(mm[2]) === m && nextKind === 'S') return i + 1;
     }
     return 0;
 }

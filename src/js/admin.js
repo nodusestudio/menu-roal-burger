@@ -21033,7 +21033,7 @@ function exportCierresHistorial(format) {
         headers.map((header) => `"${String(totalsRow[header] ?? '').replace(/"/g, '""')}"`).join(',')
     ].join('\r\n');
 
-    downloadExportFile(`historial-cajas-${stamp}.csv`, csvContent, 'text/csv;charset=utf-8');
+    downloadExportFile(`historial-cajas-${stamp}.csv`, `\ufeff${csvContent}`, 'text/csv;charset=utf-8');
     showNotice(`Historial de cajas exportado en Excel/CSV (${rows.length}).`, 'ok');
 }
 
