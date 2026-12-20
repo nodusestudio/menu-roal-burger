@@ -136,3 +136,15 @@ body[data-theme] #menuCarouselScreen .menu-carousel-card-price{color:var(--wm-ma
 body[data-theme] #menuCarouselScreen .pcm-add-btn{background:var(--wm-na)!important;border-color:var(--wm-na)!important;color:var(--wm-ma)!important}
 body[data-theme] #menuCarouselScreen .pcm-add-btn *{color:var(--wm-ma)!important;fill:var(--wm-ma)!important}
 body[data-theme] #menuCarouselScreen .wm-step .pcm-add-btn{width:32px;height:32px}
+
+/* Modal antiguo de categorías: mismo fondo y tarjetas que el carrusel moderno */
+body[data-theme] #menuModal.modal{background:rgba(27,18,11,.72)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body[data-theme] #menuModal .modal-content{background:var(--wm-cr)!important;color:var(--wm-ma)}
+body[data-theme] #menuModal .menu-main-title{color:var(--wm-ma)!important;text-shadow:none}
+body[data-theme] #menuModal .menu-section-title{color:var(--wm-ma)!important;border-left:4px solid var(--wm-na);padding:4px 10px;text-shadow:none}
+body[data-theme] #menuModal .menu-section .menu-image{background:#fff;border:0!important;border-radius:20px!important;box-shadow:0 8px 22px rgba(27,18,11,.10)!important;padding:6px;box-sizing:border-box}
+body[data-theme] #menuModal .dyn-cat-card,
+body[data-theme] #menuModal .card-pequena{background:#fff!important;border:0!important;border-radius:20px!important;box-shadow:0 6px 18px rgba(27,18,11,.08)!important;color:var(--wm-ma)!important}
+body[data-theme] #menuModal .dyn-cat-card-name,
+body[data-theme] #menuModal .card-pequena p{color:var(--wm-ma)!important}
+body[data-theme] #menuModal .dyn-cat-card-price{color:var(--wm-na-d)!important}
