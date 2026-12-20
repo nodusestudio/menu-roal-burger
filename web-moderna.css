@@ -125,15 +125,15 @@ body[data-theme] #menuCarouselScreen .catalog-chip.wm-chip-foto span::first-lett
 /* Títulos de sección */
 body[data-theme] #menuCarouselScreen .combos-section-title{background:none!important;color:var(--wm-ma)!important;border-left:4px solid var(--wm-na);border-radius:0;padding:4px 10px;margin:8px 18px 6px;font-size:1.15rem}
 
-/* Tarjetas blancas */
+/* Tarjetas naranjas aprobadas */
 body[data-theme] #menuCarouselScreen .catalog-section-grid{gap:12px;padding:4px 14px 10px}
-body[data-theme] #menuCarouselScreen .catalog-section-grid .product-card-mobile{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 6px 18px rgba(27,18,11,.08)}
+body[data-theme] #menuCarouselScreen .catalog-section-grid .product-card-mobile{background:var(--wm-na);border-radius:20px;overflow:hidden;box-shadow:0 7px 18px rgba(27,18,11,.14)}
 body[data-theme] #menuCarouselScreen .catalog-section-grid .card-image-wrapper{border-radius:0!important;border:0!important;box-shadow:none!important}
 body[data-theme] #menuCarouselScreen .catalog-section-grid .pcm-info-row{padding:0 10px 10px;margin-top:8px;box-sizing:border-box}
 body[data-theme] #menuCarouselScreen .combo-card-name{color:var(--wm-ma)!important}
-body[data-theme] #menuCarouselScreen .pcm-description{color:#7a6a5c!important}
+body[data-theme] #menuCarouselScreen .pcm-description{color:#3e2a1d!important}
 body[data-theme] #menuCarouselScreen .menu-carousel-card-price{color:var(--wm-ma)!important;font-weight:800}
-body[data-theme] #menuCarouselScreen .pcm-add-btn{background:var(--wm-na)!important;border-color:var(--wm-na)!important;color:var(--wm-ma)!important}
+body[data-theme] #menuCarouselScreen .pcm-add-btn{background:var(--wm-ma)!important;border-color:var(--wm-ma)!important;color:#fff!important}
 body[data-theme] #menuCarouselScreen .pcm-add-btn *{color:var(--wm-ma)!important;fill:var(--wm-ma)!important}
 body[data-theme] #menuCarouselScreen .wm-step .pcm-add-btn{width:32px;height:32px}
 
@@ -144,7 +144,7 @@ body[data-theme] #menuModal .menu-main-title{color:var(--wm-ma)!important;text-s
 body[data-theme] #menuModal .menu-section-title{color:var(--wm-ma)!important;border-left:4px solid var(--wm-na);padding:4px 10px;text-shadow:none}
 body[data-theme] #menuModal .menu-section .menu-image{background:#fff;border:0!important;border-radius:20px!important;box-shadow:0 8px 22px rgba(27,18,11,.10)!important;padding:6px;box-sizing:border-box}
 body[data-theme] #menuModal .dyn-cat-card,
-body[data-theme] #menuModal .card-pequena{background:#fff!important;border:0!important;border-radius:20px!important;box-shadow:0 6px 18px rgba(27,18,11,.08)!important;color:var(--wm-ma)!important}
+body[data-theme] #menuModal .card-pequena{background:var(--wm-na)!important;border:0!important;border-radius:20px!important;box-shadow:0 7px 18px rgba(27,18,11,.14)!important;color:var(--wm-ma)!important}
 body[data-theme] #menuModal .dyn-cat-card-name,
 body[data-theme] #menuModal .card-pequena p{color:var(--wm-ma)!important}
-body[data-theme] #menuModal .dyn-cat-card-price{color:var(--wm-na-d)!important}
+body[data-theme] #menuModal .dyn-cat-card-price{color:var(--wm-ma)!important}
