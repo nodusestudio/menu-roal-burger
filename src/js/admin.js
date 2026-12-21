@@ -35476,6 +35476,7 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
         if (docs.some((d) => d.tipo === 'externo')) {
             _gastosExternosState = [...docs.filter((d) => d.tipo === 'externo'), ..._gastosExternosState];
             try { _historicoSumMethod = _computeHistoricoSumMethod(); } catch (_) { /* se recalcula al recargar */ }
+            _sincronizarRoalCajaDia(_diaBogota()).catch(() => {});
         }
         const pendienteId = _gastoPendienteEnCurso; // si venía de un recordatorio, se quita ahora que ya quedó registrado
         closeGastoModal();
@@ -37489,6 +37490,8 @@ async function loadCierresCaja() {
 
     _historicoSumMethod = _computeHistoricoSumMethod();
 
+    if (typeof _sincronizarRoalCajaRecientes === 'function') await _sincronizarRoalCajaRecientes();
+
     return _cierresCajaState;
 }
 
@@ -38684,6 +38687,7 @@ async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
     }
     await loadCierresCaja();
     try { await loadGastosCaja(); } catch (_) { /* no bloquea */ }
+    _sincronizarRoalCajaDia(g._dia || _diaBogota()).catch(() => {});
     _renderLcTable();
     if (document.getElementById('diaDetalleModal')) _pintarDiaDetalle();
     try { renderCajaDiaria(); renderGastosInformes(); } catch (_) { /* pantallas que quizá no están abiertas */ }
@@ -38729,6 +38733,25 @@ function filaRoalCaja(h) {
     const r = (n) => Math.round(Number(n) || 0);
     return { dia: h.dia, ventas: r(h.ventas), ef: r(e.efectivo), bc: r(e.bancolombia), nq: r(e.nequi),
         sef: r(s.efectivo), sbc: r(s.bancolombia), snq: r(s.nequi), otroE: r(e.otro), otroS: r(s.otro) };
+}
+let _rcAutoSyncReady = false;
+async function _sincronizarRoalCajaDia(diaKey) {
+    if (!diaKey || !firebaseFunctions?.httpsCallable) return { ok: false, error: 'sin-firebase' };
+    const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const h = hojaDelDia({ dia: diaKey, cierres, externos, normalizar: _normalizePaymentMethodId });
+    const r = (await firebaseFunctions.httpsCallable('llenarRoalCaja')({ fila: filaRoalCaja(h) })).data || {};
+    return r;
+}
+async function _sincronizarRoalCajaRecientes() {
+    if (_rcAutoSyncReady) return;
+    _rcAutoSyncReady = true;
+    const hoy = _diaBogota();
+    let dia = hoy >= '2026-12-16' ? '2026-12-16' : hoy;
+    if (hoy < dia) return;
+    for (; dia <= hoy; dia = _sumarDiasKey(dia, 1)) {
+        try { await _sincronizarRoalCajaDia(dia); } catch (_) { /* el siguiente día continúa; el aviso manual sigue disponible */ }
+    }
 }
 // Las dos filas que devolvió la hoja ([fecha, 'E', ventas, ef, bc, nq] y ['', 'S', '', sef, sbc, snq]) como hoja de Fodexa.
 function hojaDesdeFilasRoalCaja(leido) {
