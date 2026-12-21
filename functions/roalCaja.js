@@ -46,7 +46,8 @@ async function token(fetchFn) {
     return (await r.json()).access_token;
 }
 async function correoCuenta(fetchFn) {
-    try { const r = await fetchFn(META + 'email', { headers: { 'Metadata-Flavor': 'Google' } }); return r.ok ? (await r.text()).trim() : ''; } catch (_) { return ''; }
+    try { const r = await fetchFn(META + 'email', { headers: { 'Metadata-Flavor': 'Google' } }); if (r.ok) return (await r.text()).trim() || '659635134153-compute@developer.gserviceaccount.com'; } catch (_) {}
+    return '659635134153-compute@developer.gserviceaccount.com';
 }
 
 async function llenar(filaIn, { fetchFn = fetch } = {}) {

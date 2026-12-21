@@ -36653,6 +36653,13 @@ function hojaCuadreUrl(diaKey) { return String(diaKey || '') >= '2027-01-01' ? H
         finanzasDesbloquear('La hoja de cuadre es de Finanzas').then((ok) => { if (ok) window.open(btn.href, '_blank', 'noopener'); });
     });
 })();
+(() => {
+    const btn = document.getElementById('roalCajaBtn');
+    if (!btn) return;
+    const fijar = () => { btn.href = hojaCuadreUrl(_diaBogota()); };
+    fijar();
+    btn.addEventListener('click', fijar);
+})();
 
 async function _cierreRehacerSiCambio() {
     if (!_pendingCierreDoc || _pendingCierreDoc.huella === _cierreHuella()) return false;
@@ -38742,7 +38749,7 @@ function _openResumenCierreModal(closureId, closureDoc) {
         const fila = filaRoalCaja(h);
         const fuera = h.gastos.filter((g) => g.origen !== 'caja');
         const fecha = (() => { const t = new Date(`${h.dia}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
-        const roalCajaUrl = document.getElementById('roalCajaBtn')?.href || 'https://claude.ai/artifact/3fJitBAgP5jDM26cEcYJU2';
+        const roalCajaUrl = hojaCuadreUrl(h.dia);
         const itemFuera = (g) => {
             const cat = getCategoriasGastos().find((x) => x.id === g.categoria);
             const titulo = [cat ? `${cat.icon} ${cat.nombre}` : '🧾 Gasto', g.subcategoria || '', g.proveedor || '', g.descripcion || '']
@@ -38800,7 +38807,7 @@ function _openResumenCierreModal(closureId, closureDoc) {
                 }
                 btn.disabled = false; btn.textContent = '📋 Llenar Roal Caja';
                 const msg = r.error === 'sin-permiso'
-                    ? `La hoja de Roal Caja no está compartida con Fodexa. Compártela como <b>Editor</b> con ${r.correo ? `<b>${escapeHtml(r.correo)}</b>` : 'la cuenta de Fodexa'} y vuelve a tocar «Llenar Roal Caja».`
+                    ? `La hoja no está compartida. Abre «Abrir Roal Caja», toca Compartir y agrega ${r.correo ? `<b>${escapeHtml(r.correo)}</b>` : '<b>659635134153-compute@developer.gserviceaccount.com</b>'} como <b>Editor</b>. Luego vuelve aquí y toca «Llenar Roal Caja» otra vez.<br><a href="${escapeHtml(roalCajaUrl)}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;font-weight:700;">Abrir hoja Roal Caja</a>`
                     : r.error === 'fuera-de-rango' ? 'Este día no está en ninguna hoja de Roal Caja (va del 16 dic 2026 al 31 dic 2027).'
                     : r.error === 'sin-fila' ? 'No encontré la fila de este día en la hoja de Roal Caja. Ábrela y revisa que el día esté.'
                     : 'No se pudo llenar Roal Caja. Intenta de nuevo.';
