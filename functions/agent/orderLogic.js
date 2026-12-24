@@ -428,7 +428,7 @@ function formatHoraColombia(minutesFromNow) {
 
 // Mensaje "ya está en cocina". SYNC con buildOrderWhatsAppMessage (src/js/admin.js): mismo formato.
 // Se arma con código (no lo redacta el modelo) para que el formato sea SIEMPRE igual.
-function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paymentMethod, cashChangeRequired, cashTenderAmount, total, customerName, address, deliveryFee }) {
+function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paymentMethod, cashChangeRequired, cashTenderAmount, total, customerName, address, deliveryFee, isScheduled, scheduledLabel }) {
     const nombre = String(customerName || '').trim().split(/\s+/)[0];
     const saludo = nombre && nombre.toLowerCase() !== 'cliente' ? `¡Perfecto ${nombre}! 🙌` : '¡Perfecto! 🙌';
     const sep = '──────────────';
@@ -452,7 +452,9 @@ function buildAgentOrderConfirmationMessage({ code, items, fulfillmentType, paym
     }
 
     const hora = formatHoraColombia(isDelivery ? ESTIMATED_MINUTES_DELIVERY : ESTIMATED_MINUTES_PICKUP);
-    const tiempoLine = isDelivery ? `🕐 *Te llega antes de las ${hora}* (esa es la hora tope, seguro llega antes 😉)` : isMesa ? '' : `🕐 *Listo antes de las ${hora}* (esa es la hora tope, seguro antes 😉)`;
+    const tiempoLine = isScheduled && scheduledLabel
+        ? `🗓️ *Entrega programada:* ${scheduledLabel}`
+        : isDelivery ? `🕐 *Te llega antes de las ${hora}* (esa es la hora tope, seguro llega antes 😉)` : isMesa ? '' : `🕐 *Listo antes de las ${hora}* (esa es la hora tope, seguro antes 😉)`;
     const cierre = isDelivery
         ? 'Te aviso apenas salga tu pedido 🛵'
         : isMesa ? 'Ya te lo llevamos a tu mesa 🍽️' : 'Te aviso apenas esté listo 🥡';
@@ -697,7 +699,9 @@ async function createAgentOrder(db, {
         paymentMethod: normalizedPaymentMethod,
         cashChangeRequired: cashChangeRequiredBool,
         cashTenderAmount: cashTenderAmountNum,
-        total
+        total,
+        isScheduled,
+        scheduledLabel
     });
 
     return { id: orderRef.id, code: orderCode, customerName, total, summaryMessage, customerConfirmationMessage };

@@ -46,23 +46,8 @@ body{font-synthesis:none}
     .catalog-section-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
-/* ===== Diseño aprobado 18 dic 2026: fondo crema, encabezado marrón, tarjetas blancas ===== */
-.top-action-bar{background:#1B120B !important;border-bottom:0 !important}
-#menuCarouselScreen{
-    background:#f9f3e9;
-    --text-primary:#1B120B;
-    --text-secondary:#5a4636;
-    color:#1B120B;
-}
-#menuCarouselScreen .catalog-chips-bar{background:#f9f3e9;border-bottom:1px solid #e8dcc8;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:10px 16px}
-#menuCarouselScreen .catalog-chip{background:#fff;color:#1B120B;border:1px solid #e3d6c3;font-size:.8rem;padding:9px 15px}
-#menuCarouselScreen .catalog-chip.is-active{background:#1B120B;color:#fff;border-color:#1B120B}
-#menuCarouselScreen .combos-section-title{font-family:'Anton',sans-serif;font-weight:400;font-size:1.35rem;letter-spacing:.03em;color:#fff;background:#1B120B;border:0;border-radius:12px;margin:0 18px 6px;padding:10px 16px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
-#menuCarouselScreen .catalog-section-grid .product-card-mobile{background:#fff;border-radius:16px;padding:10px;box-shadow:0 5px 0 rgba(27,18,11,.12)}
-#menuCarouselScreen .catalog-section-grid .card-image-wrapper{border:0;box-shadow:none;border-radius:12px}
-#menuCarouselScreen .catalog-section-grid .combo-card-name{font-family:'Anton',sans-serif;font-weight:400;color:#1B120B;letter-spacing:.02em}
-#menuCarouselScreen .menu-carousel-card-price{font-family:'Anton',sans-serif;font-weight:400;color:#1B120B}
-#menuCarouselScreen .pcm-add-btn{background:#1B120B !important;color:#fff !important;border:0 !important;border-radius:12px !important;box-shadow:none !important}
+/* Tarjetas, categorías y encabezado: se dejan como en la web en vivo (web-moderna.css,
+   tarjetas naranjas aprobadas por Johan el 20 dic 2026). */
 
 /* Portada de enero */
 .roal-hero{background:#fe6b00;padding:22px 16px 26px;display:flex;flex-direction:column;gap:14px}
@@ -82,11 +67,3 @@ body{font-synthesis:none}
     .roal-hero-img{grid-area:img;align-self:center}
     .roal-info{justify-content:center;padding-left:max(24px,calc((100vw - 1180px)/2));padding-right:max(24px,calc((100vw - 1180px)/2))}
 }
-
-/* El tema del menú (body[data-theme='fodexa']) pinta textos en blanco con !important:
-   sobre tarjetas blancas hay que ganarle con la misma fuerza. */
-body[data-theme='fodexa'] #menuCarouselScreen .menu-carousel-card-price{color:#1B120B !important;font-size:1.15rem}
-body[data-theme='fodexa'] #menuCarouselScreen .pcm-description{color:#5a4636 !important;opacity:1}
-body[data-theme='fodexa'] #menuCarouselScreen .combo-card-name{color:#1B120B !important}
-body[data-theme='fodexa'] #menuCarouselScreen .pcm-add-btn{background:#1B120B !important;border-color:#1B120B !important}
-body[data-theme='fodexa'] #menuCarouselScreen .catalog-chip.is-active{border-color:#1B120B !important}

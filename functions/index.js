@@ -52,6 +52,9 @@ const ALLOWED_ORIGINS = [
     'https://roalburger.com',
     'https://www.roalburger.com',
     'https://menu-roal-burger-main.vercel.app',
+    // Dirección por defecto de Vercel: hoy redirige a roalburger.com, pero si alguien llega por
+    // aquí (enlace viejo, caché), el pedido no debe fallar con "internal" por CORS.
+    'https://menu-roal-burger.vercel.app',
     // Panel de administracion — sin este origen, verifyRecaptcha (login admin) queda
     // bloqueado por CORS y el login falla con "revisa tu conexion" aunque la red este bien.
     'https://admin-roal.vercel.app',
@@ -2564,6 +2567,21 @@ async function ensureAdminCaller(request) {
     }
     return uid;
 }
+
+// Resumen del cierre → «Llenar Roal Caja»: escribe las filas E y S del día en la hoja de Roal Caja (ver functions/roalCaja.js).
+exports.llenarRoalCaja = onCall(
+    { region: 'us-central1', cors: ALLOWED_ORIGINS, cpu: 0.5 },
+    async (request) => {
+        await ensureAdminCaller(request);
+        try {
+            return await require('./roalCaja').llenar(request.data?.fila || {});
+        } catch (err) {
+            console.error('llenarRoalCaja:', err?.message || err);
+            if (err?.message === 'monto-invalido') throw new HttpsError('invalid-argument', 'Hay un monto que no es válido.');
+            return { ok: false, error: 'error' };
+        }
+    }
+);
 
 exports.createManualWhatsAppOrder = onCall(
     { region: 'us-central1', cors: ALLOWED_ORIGINS },

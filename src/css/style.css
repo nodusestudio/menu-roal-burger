@@ -6091,20 +6091,22 @@ body.has-consent-doc-open .guest-register-banner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
     padding: 4px 18px 8px;
+    align-items: stretch;
 }
 
 .catalog-section-grid .product-card-mobile {
     flex: unset;
     width: 100%;
     min-width: 0;
-    transition: transform 0.2s ease;
+    height: 100%;
+    transition: none;
 }
 
 /* En el catalogo, la tarjeta completa (imagen + nombre + descripcion + precio + boton) crece
    junta al pasar el mouse, en vez de que solo la foto se agrande y el texto quede chico y
    descoordinado debajo. */
 .catalog-section-grid .product-card-mobile:hover {
-    transform: scale(1.035);
+    transform: none;
 }
 
 .catalog-section-grid .card-image-wrapper:hover .product-image-mobile {
@@ -6143,9 +6145,11 @@ body.has-consent-doc-open .guest-register-banner {
     letter-spacing: 0.01em;
     margin: 0;
     text-align: left;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
 }
 
 .catalog-section-grid .menu-carousel-card-price {
@@ -6200,7 +6204,7 @@ body.has-consent-doc-open .guest-register-banner {
 /* La barra de chips y las secciones de categoría comparten scroll-margin-top para que el salto
    al tocar un chip no quede tapado por la barra pegajosa. */
 .combos-carousel-section {
-    scroll-margin-top: 42px;
+    scroll-margin-top: 112px;
 }
 
 .catalog-chips-bar {
@@ -7744,6 +7748,9 @@ body.has-consent-doc-open .guest-register-banner {
     .checkout-map-panel,
     #checkoutDeliveryMapPanel {
         overflow: hidden;
+        /* El modal es una columna flex con alto máximo: sin esto el panel (con overflow hidden)
+           se encogía a 0 px en celular y el cliente no veía el mapa para poner el pin. */
+        flex-shrink: 0;
     }
 }
 
@@ -8214,7 +8221,7 @@ a,
 }
 
 /* ===== MAPA CHECKOUT ===== */
-.checkout-map-panel { margin: 1rem 0 0; }
+.checkout-map-panel { margin: 1rem 0 0; flex-shrink: 0; }
 .checkout-map-actions {
     display: flex; flex-wrap: wrap; gap: 0.75rem;
     align-items: center; margin-bottom: 0.9rem;
@@ -9684,4 +9691,99 @@ body[data-theme='fodexa'] .catalog-chip.is-active {
 /* Franja de título de sección: marrón oficial (antes negro 35 % que daba un café distinto) */
 body[data-theme='fodexa'] .combos-section-title {
     background: var(--roal-marron) !important;
+}
+
+/* El aviso "Sin conexión" queda fuera de pantalla con transform, pero su display:flex anulaba
+   [hidden]: lectores de pantalla y buscadores lo leían aunque hubiera conexión. */
+#offlineBanner[hidden] { display: none !important; }
+
+/* Contraste WCAG del menú público en sus superficies claras. */
+body[data-theme='fodexa'] #menuCarouselScreen .combos-section-title,
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-chip.wm-chip-foto,
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-chip.wm-chip-foto span,
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-section-grid .combo-card-name,
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-section-grid .menu-carousel-card-price,
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-section-grid .pcm-description {
+    color: #1b120b !important;
+    -webkit-text-fill-color: #1b120b !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+}
+
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-section-grid .pcm-description {
+    color: #493729 !important;
+    -webkit-text-fill-color: #493729 !important;
+}
+
+body[data-theme='fodexa'] #menuCarouselScreen .combos-section-title {
+    background: #fffdfa !important;
+}
+
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-chip.wm-chip-foto.is-active,
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-chip.wm-chip-foto.is-active span {
+    color: #fff !important;
+    -webkit-text-fill-color: #fff !important;
+}
+
+body[data-theme='fodexa'] .cart-drawer {
+    background: #f9f3e9 !important;
+    color: #1b120b !important;
+}
+
+body[data-theme='fodexa'] .cart-summary,
+body[data-theme='fodexa'] .cart-empty,
+body[data-theme='fodexa'] .cart-item-info strong,
+body[data-theme='fodexa'] .cart-item-option,
+body[data-theme='fodexa'] .cart-item-price,
+body[data-theme='fodexa'] .cart-item-combo-list,
+body[data-theme='fodexa'] .cart-item-comment-empty,
+body[data-theme='fodexa'] .cart-item-extra-name,
+body[data-theme='fodexa'] .cart-item-final-price,
+body[data-theme='fodexa'] .cart-item-promo-badge,
+body[data-theme='fodexa'] .cart-item-savings {
+    color: #1b120b !important;
+    -webkit-text-fill-color: #1b120b !important;
+    opacity: 1 !important;
+}
+
+body[data-theme='fodexa'] .cart-item {
+    background: #fffdfa !important;
+    color: #1b120b !important;
+    border: 1px solid #dfcdb5 !important;
+}
+
+body[data-theme='fodexa'] .cart-item-extra {
+    background: #f1e6d5 !important;
+    border-color: #c7ad8d !important;
+}
+
+body[data-theme='fodexa'] .cart-item-extra-price {
+    color: #713500 !important;
+}
+
+body[data-theme='fodexa'] .cart-close-btn {
+    background: #1b120b !important;
+    color: #fff !important;
+}
+
+body[data-theme='fodexa'] .cart-qty-row {
+    background: #1b120b !important;
+}
+
+body[data-theme='fodexa'] .cart-qty-btn,
+body[data-theme='fodexa'] .cart-qty-value {
+    color: #fff !important;
+    -webkit-text-fill-color: #fff !important;
+}
+
+body[data-theme='fodexa'] .cart-action-bar .cart-continue-btn,
+body[data-theme='fodexa'] .cart-action-bar .cart-checkout-btn,
+body[data-theme='fodexa'] .cart-action-bar .cart-clear-btn {
+    color: #1b120b !important;
+}
+
+body[data-theme='fodexa'] .cart-action-bar .cbtn-lbl,
+body[data-theme='fodexa'] .cart-action-bar .cbtn-ico {
+    color: #1b120b !important;
+    fill: #1b120b !important;
 }

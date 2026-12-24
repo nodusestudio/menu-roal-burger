@@ -440,7 +440,7 @@ let activeClientEditId = null;
 let internalOrderItems = [];
 let posSelectedCategory = null;
 let posProductSearchQuery = '';
-let posTicketConfig = null; // { orderType, mesaNumber, customerName, customerPhone }
+let posTicketConfig = null; // { orderType, mesaNumber, customerName, customerPhone, isScheduled, scheduledDate, scheduledTime, scheduledLabel }
 let _editingOrderData = null; // set when editing an existing order, cleared after save
 let _editingItemsOnlyOrderId = null; // set when editing only the items of an existing order (safe partial update)
 // Metadata del pedido que se está editando (editAdminPosOrder/openOrderItemsEditor), usada
@@ -3365,7 +3365,7 @@ const NAV2_GRUPOS = [
     { id: 'pos', icono: '🧾', etiqueta: 'POS', items: [
         { id: 'pos.pedidos', etiqueta: 'POS', target: 'pedidos' }
     ] },
-    // Caja = el cajero (sin PIN). Finanzas e Informes anteriores = solo el dueño (PIN de supervisor, ver CANDADO DE FINANZAS).
+    // Caja = el cajero (sin PIN). Finanzas, Métricas y Resultado = solo el dueño (PIN de supervisor, ver CANDADO DE FINANZAS).
     // Los ids viejos de cada elemento se conservan para que FODI y los avisos que los abren sigan funcionando.
     { id: 'caja', icono: '💵', etiqueta: 'Caja', items: [
         { id: 'caja.hoy', etiqueta: 'Caja de hoy', target: 'informes', seccion: 'caja-diaria' },
@@ -3375,20 +3375,22 @@ const NAV2_GRUPOS = [
     // Finanzas abre en el formato de Roal Caja (Por día y balance). La vista vieja de cierres queda más abajo,
     // porque desde ahí se exporta y se mueve dinero entre cuentas.
     // Finanzas es UNA sola hoja: la de Roal Caja (Por día · Balance · Por mes), con Registrar gasto y Mover dinero adentro.
-    // Las pantallas viejas (lista de gastos, detalle de cierres, resultado) quedan en Informes anteriores, también con PIN.
+    // «Cierres (detalle)» y «Gastos (lista)» salieron del menú el 18 dic 2026 (Johan: lo mismo ya se ve en Finanzas).
+    // Sus paneles siguen en la página para FODI y los avisos que los abren.
     { id: 'finanzas', icono: '🔒', etiqueta: 'Finanzas', items: [
         { id: 'caja.movimientos', etiqueta: 'Finanzas', target: 'informes', seccion: 'libro-contable' }
     ] },
-    { id: 'informes', icono: '📊', etiqueta: 'Informes anteriores', items: [
-        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' },
-        { id: 'caja.cierres', etiqueta: 'Cierres (detalle)', target: 'informes', seccion: 'historial' },
-        { id: 'caja.gastos', etiqueta: 'Gastos (lista)', target: 'informes', seccion: 'gastos' },
-        { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
+    // 18 dic 2026, Johan: Informes anteriores sale del menú (todo el dinero ya está en Finanzas). Métricas queda como
+    // botón propio y Resultado (costos fijos, margen) pasa a Catálogo. Los ids no cambian; las dos siguen con PIN
+    // porque el candado va por pantalla (FINANZAS_VISTAS), no por grupo.
+    { id: 'metricas', icono: '📈', etiqueta: 'Métricas', items: [
+        { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' }
     ] },
     { id: 'catalogo', icono: '🍔', etiqueta: 'Catálogo', items: [
         { id: 'catalogo.articulos', etiqueta: 'Artículos', target: 'menu' },
         { id: 'catalogo.costos', etiqueta: 'Costos y recetas', target: 'costos' },
-        { id: 'catalogo.costosnuevo', etiqueta: 'Costos (nuevo)', target: 'costosnuevo' }
+        { id: 'catalogo.costosnuevo', etiqueta: 'Costos (nuevo)', target: 'costosnuevo' },
+        { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
     ] },
     { id: 'clientes', icono: '👥', etiqueta: 'Clientes', items: [
         { id: 'clientes.clientes', etiqueta: 'Clientes', target: 'clientes' },
@@ -4310,6 +4312,7 @@ function normalizeOrder(raw) {
         feedbackRequestedAt: raw.feedbackRequestedAt || null,
         feedbackPostal: raw.feedbackPostal && typeof raw.feedbackPostal === 'object' ? raw.feedbackPostal : null, // postal enviada ({foto, frase}): se reabre igual
         feedbackAnsweredAt: raw.feedbackAnsweredAt || null,
+        feedbackProgramadoDia: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.feedbackProgramadoDia || '')) ? String(raw.feedbackProgramadoDia) : null, // mensaje de fidelización programado para otro día
         createdAt: raw.createdAt || raw.created_at || null,
         updatedAt: raw.updatedAt || raw.updated_at || null,
         paidAt: raw.paidAt || raw.receivedAt || null,
@@ -4345,6 +4348,8 @@ function normalizeOrder(raw) {
         scheduledDate: raw.scheduledDate || null,
         scheduledTime: raw.scheduledTime || null,
         scheduledLabel: raw.scheduledLabel ? String(raw.scheduledLabel) : null,
+        contraEntregaTransferencia: raw.contraEntregaTransferencia === true,
+        contraEntregaFeeAmount: Number(raw.contraEntregaFeeAmount || 0),
         voidedItems: Array.isArray(raw.voidedItems) ? raw.voidedItems : [],
         cajero: String(raw.cajero || '').trim(),
         deliveryFeeVerified: raw.deliveryFeeVerified === true,
@@ -4398,13 +4403,52 @@ function normalizeSalesDayState(raw) {
     };
 }
 
-// Avisos de domicilios: a los 5 min de creado sin domiciliario pedido, y a los 20 min (desde que se
-// pidió el domiciliario, o desde la creación si nunca se pidió) sin marcar entregado. Cada aviso
-// sale una sola vez por pedido; se ignoran pedidos de hace más de 3 h para no avisar de rezagados viejos.
+// Avisos de domicilios: a los 30 min antes de una entrega programada hay que pedir el domiciliario;
+// si ya pasó el tiempo, se avisa con el tiempo exacto que lleva pendiente o sin entregar.
 const DELIVERY_PENDING_COURIER_MS = 5 * 60 * 1000;
 const DELIVERY_LATE_MS = 20 * 60 * 1000;
+const DELIVERY_SCHEDULED_ALERT_MS = 30 * 60 * 1000;
 const DELIVERY_ALERT_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 const _deliveryAlertsShown = new Set();
+
+function _formatDeliveryWaitMs(ms) {
+    const elapsedMinutes = Math.max(0, Math.floor(Number(ms || 0) / 60000));
+    if (elapsedMinutes < 60) return `${elapsedMinutes} minuto${elapsedMinutes === 1 ? '' : 's'}`;
+    const hours = Math.floor(elapsedMinutes / 60);
+    const minutes = elapsedMinutes % 60;
+    return `${hours} hora${hours === 1 ? '' : 's'}${minutes ? ` ${minutes} minuto${minutes === 1 ? '' : 's'}` : ''}`;
+}
+
+function _parseScheduledDeliveryMs(order) {
+    if (!order?.isScheduled || !order.scheduledDate || !order.scheduledTime) return 0;
+    const match = String(order.scheduledTime).trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (!match) return 0;
+    const [year, month, day] = String(order.scheduledDate).split('-').map(Number);
+    if (!year || !month || !day) return 0;
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date());
+    const nowBogota = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    const utcGuess = Date.UTC(year, month - 1, day, Number(match[1]), Number(match[2]), 0);
+    const offsetParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date(utcGuess));
+    const offsetBogota = Object.fromEntries(offsetParts.map((part) => [part.type, part.value]));
+    const bogotaAsUtc = Date.UTC(Number(offsetBogota.year), Number(offsetBogota.month) - 1, Number(offsetBogota.day), Number(offsetBogota.hour), Number(offsetBogota.minute), Number(offsetBogota.second));
+    return utcGuess - (bogotaAsUtc - utcGuess);
+}
+
+// SYNC:entrega-programada — "6:30 pm" a partir de scheduledTime "18:30" (hora de Colombia).
+function _horaProgramada12(order) {
+    const m = String(order?.scheduledTime || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (!m) return '';
+    const h = Number(m[1]);
+    return `${h % 12 || 12}:${m[2]} ${h >= 12 ? 'pm' : 'am'}`;
+}
+
+// Momento desde el que cuentan los avisos de un domicilio: en uno programado, 30 min antes de la entrega
+// (antes de eso no se avisa nada); en uno normal, la creación del pedido.
+function _inicioAvisosDomicilio(order, createdMs) {
+    const scheduledMs = _parseScheduledDeliveryMs(order);
+    return scheduledMs ? scheduledMs - DELIVERY_SCHEDULED_ALERT_MS : createdMs;
+}
+// /SYNC:entrega-programada
 
 function _checkDeliveryAlerts() {
     const now = Date.now();
@@ -4412,23 +4456,40 @@ function _checkDeliveryAlerts() {
         if (order.orderType !== 'domicilio' || isOrderClosed(order)) return;
         if (order.anulado === true || order.voided === true || order.status === 'cancelado') return;
         const createdMs = _tsMs(order.createdAt);
-        if (!createdMs || now - createdMs > DELIVERY_ALERT_MAX_AGE_MS) return;
+        if (!createdMs) return;
+        // En un programado los avisos arrancan 30 min antes de la entrega, no al crear el pedido.
+        const baseMs = _inicioAvisosDomicilio(order, createdMs);
+        const scheduled = baseMs !== createdMs;
+        if (now < baseMs || now - baseMs > DELIVERY_ALERT_MAX_AGE_MS) return;
         const who = getOrderDisplayCustomerName(order);
         const courierMs = _tsMs(order.courierRequestedAt);
 
-        if (!courierMs && now - createdMs >= DELIVERY_PENDING_COURIER_MS) {
-            const key = `${order.id}:pendiente`;
-            if (!_deliveryAlertsShown.has(key)) {
-                _deliveryAlertsShown.add(key);
-                showNotice(`📞 ${who}: pendiente de domiciliario (más de 5 min sin pedirlo).`, 'warn');
+        if (!courierMs) {
+            if (scheduled) {
+                const key = `${order.id}:programado-30`;
+                if (!_deliveryAlertsShown.has(key)) {
+                    _deliveryAlertsShown.add(key);
+                    showNotice(`🛵 Es hora de pedir el domiciliario para ${who} (entrega a las ${_horaProgramada12(order)}).`, 'warn');
+                }
+            }
+
+            const pendingMs = now - baseMs;
+            if (pendingMs >= DELIVERY_PENDING_COURIER_MS) {
+                const key = `${order.id}:pendiente`;
+                if (!_deliveryAlertsShown.has(key)) {
+                    _deliveryAlertsShown.add(key);
+                    showNotice(`📞 ${who}: lleva ${_formatDeliveryWaitMs(pendingMs)} sin pedir domiciliario.`, 'warn');
+                }
             }
         }
 
-        if (now - (courierMs || createdMs) >= DELIVERY_LATE_MS) {
+        const waitingSinceMs = courierMs || baseMs;
+        const waitingMs = now - waitingSinceMs;
+        if (waitingMs >= DELIVERY_LATE_MS) {
             const key = `${order.id}:atrasado`;
             if (!_deliveryAlertsShown.has(key)) {
                 _deliveryAlertsShown.add(key);
-                showNotice(`⏰ Domicilio de ${who} atrasado (más de 20 min sin entregar).`, 'error');
+                showNotice(`⏰ ${who}: lleva ${_formatDeliveryWaitMs(waitingMs)} sin entregar.`, 'error');
             }
         }
     });
@@ -4457,6 +4518,7 @@ function buildFeedbackMessage(order) {
         const nombre = String(order.customerName || '').trim().split(/\s+/)[0];
         return `¡Hola${nombre ? ` ${nombre}` : ''}! 🎟️ Gracias por usar tu cuponera de ROAL BURGER. ¿Nos regalas 1 minuto para contarnos qué te pareció? Tu opinión nos ayuda a mejorar la cuponera 👉 ${FEEDBACK_OPINION_URL}?orderId=${encodeURIComponent(order.id)}`;
     }
+    if (feedbackTipoOrden(order) === 'general' && orderEsNovena(order)) return buildNovenaMessage(order.customerName);
     if (feedbackTipoOrden(order) === 'general') {
         const nombre = String(order.customerName || '').trim().split(/\s+/)[0];
         return `¡Hola${nombre ? ` ${nombre}` : ''}! 🍔 Gracias por pedir en ROAL BURGER. ¿Nos regalas 30 segundos para contarnos qué tal te fue con tu pedido? Tu opinión nos ayuda a mejorar 👉 ${FEEDBACK_OPINION_URL}?orderId=${encodeURIComponent(order.id)}\n\n🎂 Y si quieres, déjanos tu cumpleaños en la encuesta para sorprenderte.`;
@@ -4473,6 +4535,74 @@ function orderHasCuponeraForFeedback(order) {
     return Array.isArray(order?.items) && order.items.some((i) => String(i.productId || '').startsWith('cuponera-') || i.orderOptions?.cuponeraBono);
 }
 function feedbackTipoOrden(order) { return orderHasCuponeraForFeedback(order) ? 'cuponera' : (orderHas2x1ForFeedback(order) ? 'quindio' : 'general'); }
+// SYNC:fb-novena:inicio
+// Pedidos de NOVENA (combos Perro Novena / Burger Novenas x10, x20…): siguen siendo «Fidelización» (misma columna y
+// seguimiento), pero llevan su propio mensaje, solo sobre el pedido de novena (llegó a tiempo, sabor, alcanzó, empaque,
+// volvería). El cliente contesta por WhatsApp con números, sin link de encuesta.
+// Programar: un pedido puede pedir su mensaje otro día (order.feedbackProgramadoDia = 'AAAA-MM-DD', hora Colombia).
+// Sin programar, el de novena sale el mismo día y, si ese día no se envió, también al día siguiente.
+const FB_NOVENA_RE = /novena/i;
+function orderEsNovena(order) {
+    return Array.isArray(order?.items) && order.items.some((i) => FB_NOVENA_RE.test(`${i?.productId || ''} ${i?.productName || ''} ${i?.name || ''} ${i?.categoryName || ''} ${i?.category || ''} ${i?.categoria || ''}`));
+}
+function buildNovenaMessage(nombreCompleto) {
+    const nombre = String(nombreCompleto || '').trim().split(/\s+/)[0];
+    const n = nombre && !/^cliente$/i.test(nombre) ? ` ${nombre.charAt(0).toUpperCase()}${nombre.slice(1).toLowerCase()}` : '';
+    return `¡Hola${n}! 🎄🍔\nGracias por pedir tus combos de novena en ROAL BURGER 🙌\n\nAyúdanos con 30 segundos, responde con números:\n\n1️⃣ ¿Llegó a tiempo para tu novena? (Sí / No)\n2️⃣ ¿Cómo estuvieron de sabor? (1 a 5 ⭐)\n3️⃣ ¿Alcanzó para todos tus invitados? (Sí / Faltó / Sobró)\n4️⃣ ¿Llegó bien empacado y caliente? (Sí / No)\n5️⃣ ¿Nos volverías a pedir para otra novena o reunión? (Sí / No)\n\n✍️ Si quieres, cuéntanos qué mejorarías.\n\n¡Feliz Navidad! 🎁\nwww.roalburger.com`;
+}
+function _fbDiaValido(dia) { return /^\d{4}-\d{2}-\d{2}$/.test(String(dia || '')); }
+function _fbDiaSiguiente(dia) {
+    const d = new Date(`${dia}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+}
+// ¿Cuándo toca pedir el mensaje de este pedido? diaSalida y hoy en 'AAAA-MM-DD' (hora Colombia).
+// 'hoy' | 'futuro' (programado para otro día) | 'pasado'. extra = true si sale por programación o por ser novena del día anterior
+// (en ese caso está listo de una vez, sin la espera de 2 h ni la regla de 7 días).
+function feedbackCuandoToca(order, diaSalida, hoy, diaPedido = '') {
+    const prog = _fbDiaValido(order?.feedbackProgramadoDia) ? order.feedbackProgramadoDia : '';
+    if (prog) return { toca: prog === hoy ? 'hoy' : (prog > hoy ? 'futuro' : 'pasado'), extra: true, prog };
+    if (diaSalida === hoy) return { toca: 'hoy', extra: false, prog: '' };
+    if (orderEsNovena(order) && _fbDiaSiguiente(diaSalida) === hoy && (!diaPedido || diaPedido === hoy)) return { toca: 'hoy', extra: true, prog: '' };
+    return { toca: 'pasado', extra: false, prog: '' };
+}
+// SYNC:fb-novena:fin
+// Día (hora Colombia) en que se copió el mensaje de feedback de este pedido; '' si aún no.
+function _fbDiaPedido(order) {
+    const v = order?.feedbackRequestedAt;
+    const ms = v instanceof Date ? v.getTime() : _tsMs(v);
+    return ms > 0 ? _sqDayKey(ms) : '';
+}
+// Pedidos ya archivados (al cerrar caja) que hoy deben salir en Fidelización: programados para hoy o novenas de ayer.
+let _fbExtraArch = [];
+let _fbExtraLoadedAt = 0;
+function _feedbackCargarExtra() {
+    if (!firebaseDb || Date.now() - _fbExtraLoadedAt < 5 * 60 * 1000) return;
+    _fbExtraLoadedAt = Date.now();
+    const hoy = _sqDayKey(Date.now());
+    const ayerIni = new Date(`${hoy}T00:00:00-05:00`).getTime() - 86400000;
+    Promise.all([
+        firebaseDb.collection(ORDERS_ARCHIVE_COLLECTION).where('feedbackProgramadoDia', '==', hoy).get(),
+        firebaseDb.collection(ORDERS_ARCHIVE_COLLECTION).where('createdAt', '>=', firebase.firestore.Timestamp.fromMillis(ayerIni)).get()
+    ]).then(([prog, recientes]) => {
+        const m = new Map();
+        [...prog.docs, ...recientes.docs].forEach((d) => {
+            const o = normalizeOrder({ id: d.id, ...d.data() });
+            if (o.feedbackProgramadoDia || orderEsNovena(o)) m.set(d.id, o);
+        });
+        _fbExtraArch = [...m.values()];
+        _feedbackPendingSig = null;
+        renderFeedbackPending();
+        try { _posFbActualizarInsignia(); _posFbRender(); } catch (_) { /* ventana aún sin abrir */ }
+    }).catch(() => { _fbExtraLoadedAt = Date.now() - 4 * 60 * 1000; }); // reintenta en 1 min
+}
+// Pedidos activos + esos archivados (el activo gana).
+function _feedbackCandidatos() {
+    const m = new Map();
+    _fbExtraArch.forEach((o) => m.set(o.id, o));
+    ordersState.forEach((o) => m.set(o.id, o));
+    return [...m.values()];
+}
 const FEEDBACK_MAX_AGE_TIPO = { quindio: 24 * 60 * 60 * 1000, general: 24 * 60 * 60 * 1000, cuponera: 7 * 24 * 60 * 60 * 1000 }; // fidelización: además solo el mismo día (ver feedbackFueraDeDia)
 // Fidelización es «solo del día»: pasada la medianoche (hora Colombia) el pedido ya no se pide.
 // Espera normal: 2 h. En Fidelización, si el pedido sale tarde la espera se acorta sola para que el aviso esté listo
@@ -4517,14 +4647,20 @@ function feedbackClienteReciente(order) {
 
 function getPendingFeedbackOrders() {
     const now = Date.now();
+    const hoy = _sqDayKey(now);
     _feedbackCargarCooldown();
-    return ordersState.filter((order) => {
+    _feedbackCargarExtra();
+    return _feedbackCandidatos().filter((order) => {
         if (!isOrderClosed(order) || order.anulado === true || order.voided === true) return false;
         if (order.feedbackRequestedAt || order.feedbackAnsweredAt || _feedbackMarcadosLocal.has(order.id)) return false;
-        if (feedbackClienteReciente(order)) return false;
         if (String(order.customerPhoneDigits || order.customerPhone || '').replace(/\D/g, '').length < 10) return false;
         const sentMs = _tsMs(order.enviadoAt) || _tsMs(order.entregadoAt) || _tsMs(order.deliveredAt);
-        return sentMs > 0 && now >= feedbackDisponibleDesde(order, sentMs) && now - sentMs <= FEEDBACK_MAX_AGE_TIPO[feedbackTipoOrden(order)] && !feedbackFueraDeDia(order, sentMs, now);
+        if (!(sentMs > 0)) return false;
+        const c = feedbackCuandoToca(order, _sqDayKey(sentMs), hoy);
+        if (c.toca === 'futuro') return false; // programado para otro día
+        if (c.extra) return c.toca === 'hoy'; // programado para hoy o novena de ayer: listo ya
+        if (!orderEsNovena(order) && feedbackClienteReciente(order)) return false;
+        return now >= feedbackDisponibleDesde(order, sentMs) && now - sentMs <= FEEDBACK_MAX_AGE_TIPO[feedbackTipoOrden(order)] && !feedbackFueraDeDia(order, sentMs, now);
     }).sort((a, b) => (_tsMs(a.enviadoAt || a.deliveredAt) - _tsMs(b.enviadoAt || b.deliveredAt)));
 }
 
@@ -4554,7 +4690,7 @@ function renderFeedbackPending() {
         return `<div class="feedback-pending-row">
             <span class="feedback-pending-ico" aria-hidden="true">${{ general: '💛', cuponera: '🎟️' }[feedbackTipoOrden(order)] || '⭐'}</span>
             <div class="feedback-pending-info">
-                <strong>${{ general: 'Fidelización pendiente', cuponera: 'Feedback de cuponera pendiente' }[feedbackTipoOrden(order)] || 'Feedback pendiente'}</strong>
+                <strong>${orderEsNovena(order) && feedbackTipoOrden(order) === 'general' ? '🎄 Fidelización de novena pendiente' : ({ general: 'Fidelización pendiente', cuponera: 'Feedback de cuponera pendiente' }[feedbackTipoOrden(order)] || 'Feedback pendiente')}</strong>
                 <span>${escapeHtml(getOrderDisplayCustomerName(order))} · ${escapeHtml(order.code)} · <button type="button" class="feedback-pending-phone" data-feedback-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button></span>
             </div>
             <button type="button" class="feedback-pending-btn" data-feedback-send="${escapeHtml(order.id)}">Copiar mensaje</button>
@@ -4603,7 +4739,7 @@ async function sendFeedbackRequest(orderId, btn, orderOverride, extra = {}, solo
         _feedbackMarcadosLocal.add(orderId);
         order.feedbackRequestedAt = new Date();
         marcado = true;
-        showNotice(soloMarcar ? `Listo: feedback de ${nombre} marcado como enviado.` : `Mensaje de ${{ general: 'fidelización', cuponera: 'cuponera' }[feedbackTipoOrden(order)] || 'feedback'} listo para ${nombre}.`, 'ok');
+        showNotice(soloMarcar ? `Listo: feedback de ${nombre} marcado como enviado.` : `Mensaje de ${orderEsNovena(order) && feedbackTipoOrden(order) === 'general' ? 'novena' : ({ general: 'fidelización', cuponera: 'cuponera' }[feedbackTipoOrden(order)] || 'feedback')} listo para ${nombre}.`, 'ok');
         if (extra && extra.feedbackPostal) order.feedbackPostal = extra.feedbackPostal;
         // Marca de hora del cliente (no serverTimestamp): así el valor local es real desde el primer momento y no
         // "null" hasta que el servidor responda.
@@ -6203,16 +6339,17 @@ function _posFbEstado(order) {
     if (order.feedbackAnsweredAt) estado = 'respondio';
     else if (order.feedbackRequestedAt || _feedbackMarcadosLocal.has(order.id)) estado = 'enviado';
     else if (phone.length < 10) estado = 'sin_telefono';
-    else if (feedbackClienteReciente(order)) estado = 'reciente'; // regla de 7 días: ya se le pidió feedback en otro pedido
+    else if (!orderEsNovena(order) && !order.feedbackProgramadoDia && feedbackClienteReciente(order)) estado = 'reciente'; // regla de 7 días (no aplica a novenas ni programados)
     return { phone, estado };
 }
 function _posFbPedidosHoy() {
     const hoy = _sqDayKey(Date.now());
-    return ordersState.filter((o) => {
+    _feedbackCargarExtra();
+    return _feedbackCandidatos().filter((o) => {
         if (!isOrderClosed(o) || o.anulado === true || o.voided === true) return false;
         if (String(o.customerPhoneDigits || o.customerPhone || '').replace(/\D/g, '').length < 10) return false; // sin teléfono no se les puede enviar nada: no salen
         const t = _tsMs(o.enviadoAt) || _tsMs(o.entregadoAt) || _tsMs(o.deliveredAt) || _tsMs(o.createdAt);
-        return t > 0 && _sqDayKey(t) === hoy;
+        return t > 0 && feedbackCuandoToca(o, _sqDayKey(t), hoy, _fbDiaPedido(o)).toca === 'hoy'; // de hoy, programado para hoy o novena de ayer
     }).sort((a, b) => (_tsMs(b.enviadoAt || b.deliveredAt || b.createdAt) - _tsMs(a.enviadoAt || a.deliveredAt || a.createdAt)));
 }
 // "hace 25 min" desde que salió el pedido (enviado/entregado).
@@ -6273,8 +6410,8 @@ async function _posFbAsegurarFid(soloCola) {
     for (let i = 0; i < 40 && !(_fidCola && (soloCola || _fbResponses.length)); i++) await new Promise((r) => setTimeout(r, 100));
 }
 // Vista previa de Feedback (mismo diseño que la de Reactivar/Cumpleaños): el mensaje con el link de la encuesta; al copiarlo el pedido queda enviado.
-function _posFbPreviaFeedback(orderId) {
-    const order = ordersState.find((o) => o.id === orderId);
+function _posFbPreviaFeedback(orderId, orderOverride) {
+    const order = orderOverride || _feedbackCandidatos().find((o) => o.id === orderId) || _fbArchOrders.find((o) => o.id === orderId);
     if (!order) { showNotice('No encuentro ese pedido: recarga la lista.', 'error'); return; }
     const nombre = getOrderDisplayCustomerName(order);
     const yaEnviado = !!order.feedbackRequestedAt || _feedbackMarcadosLocal.has(orderId);
@@ -6297,7 +6434,15 @@ function _posFbPreviaFeedback(orderId) {
     const botones = `<button type="button" class="section-action-btn" data-fb-prev-copiar>Copiar mensaje</button>${yaEnviado
         ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">📨 Ya marcado como enviado</span>'
         : '<button type="button" class="feedback-pending-btn" data-fb-prev-enviado>✅ Ya lo envié</button>'}`;
-    ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: order.customerPhoneDigits || order.customerPhone, texto: mensaje, botones,
+    // Programar: el mensaje sale otro día en «Pendientes de hoy» (columna Feedback). Solo mientras no se haya enviado.
+    const hoyDia = _sqDayKey(Date.now());
+    const manana = _fbDiaSiguiente(hoyDia);
+    const diaTxt = (d) => new Date(`${d}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' });
+    const prog = _fbDiaValido(order.feedbackProgramadoDia) ? order.feedbackProgramadoDia : '';
+    const programar = yaEnviado ? '' : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:.85rem">${prog
+        ? `<span style="color:#fbbf24;font-weight:700">📅 Programado para el ${escapeHtml(diaTxt(prog))}</span><button type="button" class="ghost-button" data-fb-prog-quitar>Quitar</button>`
+        : `<span style="opacity:.75">📅 ¿Enviarlo otro día?</span><input type="date" data-fb-prog-dia value="${manana}" min="${manana}" aria-label="Día para enviar el mensaje" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;color-scheme:dark;font:inherit"><button type="button" class="ghost-button" data-fb-prog>Programar</button>`}</div>`;
+    ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: order.customerPhoneDigits || order.customerPhone, texto: mensaje, botones, extraDer: programar,
         hint: yaEnviado ? (fijo ? 'Esta es la misma postal que se le envió: puedes volver a copiarla y el mensaje.' : 'Este pedido se marcó como enviado antes de guardar la postal, por eso aquí se genera una nueva.') : 'Copia la imagen y el mensaje y envíalos. Cuando ya los mandes toca «Ya lo envié»: ahí se archiva y la postal queda guardada para poder reenviar la misma.' });
     if (yaEnviado && fijo) ov.querySelector('[data-fid-prev-otra]')?.remove(); // enviada: no se cambia la imagen
     ov.addEventListener('click', async (e) => {
@@ -6306,11 +6451,31 @@ function _posFbPreviaFeedback(orderId) {
         if (e.target.closest('[data-fid-prev-otra]')) { pintarImagen(); return; }
         const c = e.target.closest('[data-fb-prev-copiar]');
         if (c) { copyTextToClipboard(mensaje).then((ok) => { showNotice(ok ? `Mensaje de ${nombre} copiado.` : 'No se pudo copiar el mensaje.', ok ? 'ok' : 'error'); if (ok) _btnHecho(c, 'Mensaje copiado'); }); return; }
+        const pg = e.target.closest('[data-fb-prog], [data-fb-prog-quitar]');
+        if (pg) {
+            const dia = pg.matches('[data-fb-prog-quitar]') ? '' : String(ov.querySelector('[data-fb-prog-dia]')?.value || '');
+            if (!pg.matches('[data-fb-prog-quitar]') && (!_fbDiaValido(dia) || dia <= hoyDia)) { showNotice('Escoge un día a partir de mañana.', 'error'); return; }
+            pg.disabled = true;
+            try {
+                await updateOrder(order.id, { feedbackProgramadoDia: dia || firebase.firestore.FieldValue.delete() });
+                order.feedbackProgramadoDia = dia || null;
+                [ordersState, _fbArchOrders, _fbExtraArch].forEach((lista) => { const o = lista.find((x) => x.id === order.id); if (o) o.feedbackProgramadoDia = dia || null; });
+                showNotice(dia ? `Listo: el mensaje de ${nombre} saldrá el ${diaTxt(dia)} en Pendientes de hoy.` : `Listo: ${nombre} vuelve a su día normal.`, 'ok');
+                _fidCerrarPrevia();
+                _feedbackPendingSig = null;
+                renderFeedbackPending();
+                try { _posFbRender(); _posFbActualizarInsignia(); renderMetricasFeedback(); } catch (_) { /* vistas cerradas */ }
+            } catch (err) {
+                pg.disabled = false;
+                showNotice(`No se pudo programar: ${err.message || 'error inesperado.'}`, 'error');
+            }
+            return;
+        }
         const env = e.target.closest('[data-fb-prev-enviado]');
         if (env) {
             env.disabled = true;
             const spec = _fidPostalSpec(order.id);
-            const ok = await sendFeedbackRequest(orderId, null, undefined, spec ? { feedbackPostal: spec } : {}, true);
+            const ok = await sendFeedbackRequest(orderId, null, order, spec ? { feedbackPostal: spec } : {}, true);
             if (ok) { _btnHecho(env, 'Archivado'); setTimeout(() => { _fidCerrarPrevia(); _posFbRender(); _posFbActualizarInsignia(); }, 1100); } else env.disabled = false;
         }
     });
@@ -6377,7 +6542,7 @@ function _posFbRender() {
     const cardsFeedback = items.map(({ o, phone, estado }) => {
         const [txt, color] = BADGE[estado];
         return `<button type="button" data-posfb-prev="feedback" data-posfb-id="${escapeHtml(o.id)}" style="${card}cursor:pointer${estado === 'enviado' ? 'opacity:.7;' : ''}">
-            ${linea(`<b>${escapeHtml(getOrderDisplayCustomerName(o))}</b> · ${escapeHtml(o.code)}`, 'font-size:13px')}
+            ${linea(`<b>${escapeHtml(getOrderDisplayCustomerName(o))}</b> · ${escapeHtml(o.code)}${orderEsNovena(o) ? ' · 🎄 Novena' : ''}`, 'font-size:13px')}
             ${linea(phone ? `📋 ${escapeHtml(phone)}` : 'Sin teléfono', 'font-size:12px;margin-top:2px')}
             ${linea(`<span style="color:${color};font-weight:700">${txt}</span>${_posFbHace(o)}`, 'font-size:11px;margin-top:2px')}</button>`;
     }).join('');
@@ -11067,7 +11232,11 @@ function _posCurrentTicketConfig() {
         mesaNumber: orderType === 'mesa' ? (src.mesaNumber || null) : null,
         pickupMode: orderType === 'retiro' ? (src.pickupMode || 'llego') : null,
         deliveryAddress: orderType === 'domicilio' ? String(src.deliveryAddress || '').trim() : '',
-        deliveryFee: orderType === 'domicilio' && Number.isFinite(feeNum) && feeNum >= 0 ? feeNum : null
+        deliveryFee: orderType === 'domicilio' && Number.isFinite(feeNum) && feeNum >= 0 ? feeNum : null,
+        isScheduled: orderType === 'domicilio' && src.isScheduled === true,
+        scheduledDate: orderType === 'domicilio' && src.isScheduled === true ? String(src.scheduledDate || '') : null,
+        scheduledTime: orderType === 'domicilio' && src.isScheduled === true ? String(src.scheduledTime || '') : null,
+        scheduledLabel: orderType === 'domicilio' && src.isScheduled === true ? String(src.scheduledLabel || '') : null
     };
 }
 
@@ -11364,6 +11533,10 @@ async function _saveAdminOrderQuickImpl(config = {}, opts = {}) {
             summaryMessage: '',
             orderNote: String(posOrderNote || '').trim(),
             salsasLlevar: orderType === 'mesa' ? [] : posSalsas.slice(),
+            isScheduled: orderType === 'domicilio' && config.isScheduled === true,
+            scheduledDate: orderType === 'domicilio' && config.isScheduled === true ? String(config.scheduledDate || '') : null,
+            scheduledTime: orderType === 'domicilio' && config.isScheduled === true ? String(config.scheduledTime || '') : null,
+            scheduledLabel: orderType === 'domicilio' && config.isScheduled === true ? String(config.scheduledLabel || '') : null,
             createdAt: isEditing ? editData.createdAt : firestoreNow(),
             updatedAt: firestoreNow()
         };
@@ -14492,8 +14665,10 @@ function _fbSeguimiento() {
         if (o.feedbackAnsweredAt || respondidos.has(o.id)) estado = 'respondio';
         else if (o.feedbackRequestedAt || solicitados.has(o.id) || _feedbackMarcadosLocal.has(o.id)) estado = 'enviado';
         else if (phone.length < 10) return; // sin teléfono no se puede contactar: se descarta del seguimiento
-        if (estado === 'sin_enviar' && _fbTipo === 'general' && _sqDayKey(t) !== _sqDayKey(Date.now())) estado = 'vencido'; // fidelización es solo del día
-        if (estado === 'sin_enviar' && feedbackClienteReciente(o)) estado = 'vencido'; // regla de 7 días: ya se le pidió feedback en otro pedido
+        const cuando = feedbackCuandoToca(o, _sqDayKey(t), _sqDayKey(Date.now()), _fbDiaPedido(o));
+        if (estado === 'sin_enviar' && cuando.toca === 'futuro') estado = 'programado'; // sale otro día en Pendientes de hoy
+        else if (estado === 'sin_enviar' && _fbTipo === 'general' && cuando.toca !== 'hoy') estado = 'vencido'; // fidelización es solo del día (novena: también el siguiente)
+        if (estado === 'sin_enviar' && !cuando.extra && !orderEsNovena(o) && feedbackClienteReciente(o)) estado = 'vencido'; // regla de 7 días: ya se le pidió feedback en otro pedido
         const key = _sqDayKey(t);
         if (!dias.has(key)) dias.set(key, []);
         dias.get(key).push({ order: o, phone, estado, t });
@@ -14520,10 +14695,14 @@ function _fbSeguimientoHtml() {
         respondio: ['✅ Respondió', '#34d399'],
         enviado: ['📨 Enviado, sin respuesta', '#fbbf24'],
         sin_enviar: ['⏳ Sin enviar', '#f87171'],
-        vencido: ['⌛ No se envió a tiempo', '#9ca3af']
+        vencido: ['⌛ No se envió a tiempo', '#9ca3af'],
+        programado: ['📅 Programado', '#fbbf24']
     };
     const fila = ({ order, phone, estado, t }, conFecha) => {
-        const [txt, color] = BADGE[estado];
+        const [txt0, color] = BADGE[estado];
+        const txt = estado === 'programado' ? `${txt0} para el ${new Date(`${order.feedbackProgramadoDia}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'short', day: 'numeric', month: 'short' })}` : txt0;
+        // 📅 abre la misma vista previa de «Pendientes de hoy», donde se programa el día.
+        const progBtn = ['sin_enviar', 'vencido', 'programado'].includes(estado) ? `<button type="button" class="ghost-button" data-fb-prog-abrir="${escapeHtml(order.id)}" title="Programar el mensaje para otro día">📅</button>` : '';
         const boton = estado === 'sin_enviar'
             ? `<button type="button" class="feedback-pending-btn" data-fb-copy="${escapeHtml(order.id)}">Copiar mensaje</button>`
             : (estado === 'enviado' ? `<button type="button" class="ghost-button" data-fb-recopy="${escapeHtml(order.id)}">Volver a copiar</button>` : '');
@@ -14531,9 +14710,9 @@ function _fbSeguimientoHtml() {
         return `<div class="met-user-row-v2">
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2">${escapeHtml(getOrderDisplayCustomerName(order))} · ${escapeHtml(order.code)}</div>
-                <div class="met-user-meta-v2">${escapeHtml(fecha)}<button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · <span style="color:${color};font-weight:700">${txt}</span></div>
+                <div class="met-user-meta-v2">${escapeHtml(fecha)}<button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · <span style="color:${color};font-weight:700">${escapeHtml(txt)}</span>${orderEsNovena(order) ? ' · 🎄 Novena' : ''}</div>
             </div>
-            ${boton}
+            ${progBtn}${boton}
         </div>`;
     };
     // Cola de trabajo: lista plana, sin plegables, la más reciente primero.
@@ -14548,7 +14727,7 @@ function _fbSeguimientoHtml() {
     if (!vista.length) return chips + '<p class="met-empty-note">No hay pedidos en estas fechas (o ninguno coincide con la búsqueda).</p>';
     return chips + vista.map((d) => {
         const etiqueta = new Date(`${d.key}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' });
-        const partes = [['respondio', '✅'], ['enviado', '📨'], ['sin_enviar', '⏳'], ['vencido', '⌛']].map(([e, ico]) => (cnt(d.items, e) ? `${ico} ${cnt(d.items, e)}` : '')).filter(Boolean).join(' · ');
+        const partes = [['respondio', '✅'], ['enviado', '📨'], ['sin_enviar', '⏳'], ['programado', '📅'], ['vencido', '⌛']].map(([e, ico]) => (cnt(d.items, e) ? `${ico} ${cnt(d.items, e)}` : '')).filter(Boolean).join(' · ');
         return `<details class="fb-dia" style="margin-top:6px">
             <summary style="cursor:pointer;font-weight:700;padding:6px 0;text-transform:capitalize">${escapeHtml(etiqueta)} <small style="font-weight:400;opacity:.7;text-transform:none">· ${d.items.length} ${d.items.length === 1 ? 'pedido' : 'pedidos'} · ${partes}</small></summary>
             <div class="metrics-users-list">${d.items.map((x) => fila(x, false)).join('')}</div>
@@ -14689,9 +14868,9 @@ function _fbRenderCuponera(body) {
 const AVISOS_CUP_TANDA = 15;          // mínimo por día
 const AVISOS_CUP_TANDA_MAX = 25;      // máximo por día (WhatsApp Business: mensajes manuales a clientes que ya escribieron)
 const AVISOS_CUP_META = '2026-12-15';
-// Último día en que el aviso tiene sentido (el horario de mediodía va hasta el 20 dic). Desde el 21 la lista y la columna
+// Último día en que el aviso tiene sentido. Johan (19 dic): el horario de mediodía terminó el 18 dic; desde el 19 abre de 4 a 10 p. m. Desde el 19 la lista y la columna
 // de Pendientes desaparecen solas; queda solo la respuesta «Si reclama».
-const AVISOS_CUP_FIN = '2026-12-20';
+const AVISOS_CUP_FIN = '2026-12-18';
 function _avisosCupVigente() { return _diaBogota() <= AVISOS_CUP_FIN; }
 const AVISOS_CUP_NUEVOS_DESDE = Date.parse('2026-12-13T00:00:00-05:00'); // clientes nuevos de cuponera desde aquí no se avisan (Johan, 12 dic) // Johan (12 dic): terminar de avisar a todos a más tardar este día
 const AVISOS_CUP_IMG = 'promociones/cuponera-papas-dobles.png'; // imagen aprobada (Drive «Flyers hechos»: Papas dobles - Cuponera VIP - post)
@@ -14729,7 +14908,7 @@ Desde el lunes 21 volvemos a nuestro horario habitual: de 4:00 p. m. a 10:00 p. 
 • Jueves 31 de diciembre y viernes 1 de enero
 
 Tus bonos siguen válidos igual, solo cambia la hora. ¡Te esperamos pronto! 🍔`;
-const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediodía fue una temporada especial que extendimos hasta el 20 de diciembre. Desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. y tu bono sigue válido igual. Si en enero quieres tu pedido al mediodía, con gusto te lo preparamos: solo prográmalo con nosotros con unos días de anticipación 🙏`;
+const AVISOS_CUP_MSG_RECLAMO = `Hola, [nombre]. Entendemos. El horario de mediodía fue una temporada especial que terminó el 18 de diciembre. Desde el 19 atendemos de 4:00 p. m. a 10:00 p. m. y tu bono sigue válido igual. Si en enero quieres tu pedido al mediodía, con gusto te lo preparamos: solo prográmalo con nosotros con unos días de anticipación 🙏`;
 let _avisosCupEnviados = {};      // { [tel]: ms } — se escucha en vivo (configuracion/fidelizacion)
 let _avisosCupVerTodos = false;   // mostrar todos los pendientes, no solo la tanda
 let _avisosCupVerEnviados = false;
@@ -14823,7 +15002,7 @@ function _avisosCupHtml() {
     if (!_avisosCupVigente()) {
         return `<article class="admin-card">
             <div class="met-section-title">📢 Aviso de horario a la cuponera</div>
-            <p class="admin-hint" style="margin:4px 0 0">El aviso terminó el 20 de diciembre: desde el 21 atendemos de 4:00 p. m. a 10:00 p. m. Si alguien reclama por el horario de mediodía, usa la respuesta de abajo.</p>
+            <p class="admin-hint" style="margin:4px 0 0">El aviso terminó el 18 de diciembre: desde el 19 atendemos de 4:00 p. m. a 10:00 p. m. Si alguien reclama por el horario de mediodía, usa la respuesta de abajo.</p>
         </article>
         ${msgCard('reclamo', '🙏 Respuesta si alguien reclama', AVISOS_CUP_MSG_RECLAMO, 'Cópiala y cambia [nombre] por el nombre de la persona.')}`;
     }
@@ -18038,6 +18217,12 @@ function _fbBind(body) {
             if (phoneBtn) { copyTextToClipboard(phoneBtn.dataset.fbPhone).then((ok) => showNotice(ok ? `Teléfono copiado: ${phoneBtn.dataset.fbPhone}` : 'No se pudo copiar el teléfono.', ok ? 'ok' : 'error')); return; }
             const nomBtn = e.target.closest('[data-fb-nombre]');
             if (nomBtn) { copyTextToClipboard(nomBtn.dataset.fbNombre).then((ok) => showNotice(ok ? `Nombre copiado: ${nomBtn.dataset.fbNombre}` : 'No se pudo copiar el nombre.', ok ? 'ok' : 'error')); return; }
+            const progAbrir = e.target.closest('[data-fb-prog-abrir]');
+            if (progAbrir) {
+                const order = _fbSeguimiento().flatMap((d) => d.items).map((x) => x.order).find((o) => o.id === progAbrir.dataset.fbProgAbrir);
+                if (order) _posFbPreviaFeedback(order.id, order);
+                return;
+            }
             const seg = e.target.closest('[data-fb-copy], [data-fb-recopy]');
             if (seg) {
                 const id = seg.dataset.fbCopy || seg.dataset.fbRecopy;
@@ -19030,7 +19215,7 @@ function buildOrderWhatsAppMessage(order, options = {}) {
     const totalNum = Number(order.total || order.subtotal || 0);
     const total = formatMoney(totalNum);
     const method = String(order.paymentMethod || 'pendiente').toLowerCase();
-    const isPaid = method && method !== 'pendiente' && method !== 'efectivo';
+    const isPaid = method && method !== 'pendiente' && method !== 'efectivo' && !order.contraEntregaTransferencia;
     const paymentLabel = getOrderPaymentLabel(order);
     const isRetiro = order.orderType === 'retiro';
     const isDomicilio = order.orderType === 'domicilio';
@@ -19053,9 +19238,14 @@ function buildOrderWhatsAppMessage(order, options = {}) {
     const horaLlegada = new Date(Math.ceil((Date.now() + minutos * 60000) / 300000) * 300000)
         .toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' })
         .replace(/\s*([ap])\.?\s*m\.?/i, (_, x) => ` ${x.toLowerCase()}m`);
-    const tiempoLine = isRetiro
-        ? `🕐 *Listo antes de las ${horaLlegada}* (esa es la hora tope, seguro antes 😉)`
-        : `🕐 *Te llega antes de las ${horaLlegada}* (esa es la hora tope, seguro llega antes 😉)`;
+    const _horaProg = _horaProgramada12(order);
+    const tiempoLine = order.isScheduled && order.scheduledLabel
+        ? (_horaProg && order.scheduledDate === _diaBogota()
+            ? `🗓️ *Tu entrega está programada para las ${_horaProg} aprox.*`
+            : `🗓️ *Tu entrega está programada para el ${order.scheduledLabel} aprox.*`)
+        : isRetiro
+            ? `🕐 *Listo antes de las ${horaLlegada}* (esa es la hora tope, seguro antes 😉)`
+            : `🕐 *Te llega antes de las ${horaLlegada}* (esa es la hora tope, seguro llega antes 😉)`;
     const cierre = isRetiro
         ? 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n\nTe aviso apenas esté listo 🥡'
         : 'Si ves algo mal, escríbeme por aquí y lo arreglo al instante 😉\n\nTe aviso apenas salga tu pedido 🛵';
@@ -19105,7 +19295,9 @@ function buildOrderConfirmationMessage(order) {
     const _cuponPago = (order.items || []).map((it) => it?.orderOptions?.cuponPanaPago).find(Boolean);
     const _cuponPagoLinea = _cpanaPagoLineaConfirmacion(_cuponPago);
     let pagoLinea;
-    if (_cuponPagoLinea && !(_pm === 'efectivo' && Number(order.cashTenderAmount) > 0)) {
+    if (order.contraEntregaTransferencia) {
+        pagoLinea = '🏦 CONTRAENTREGA POR TRANSFERENCIA';
+    } else if (_cuponPagoLinea && !(_pm === 'efectivo' && Number(order.cashTenderAmount) > 0)) {
         pagoLinea = _cuponPagoLinea;
     } else if (!_pm || _pm === 'pendiente') {
         pagoLinea = '💳 ¿Pagas en efectivo o transferencia? Si es efectivo, dinos con cuánto pagas.';
@@ -19175,7 +19367,11 @@ async function copyTextToClipboard(text) {
 
 function buildCourierRequestMessage(order) {
     const address = String(order.deliveryAddress || 'sin direccion registrada').trim();
-    return `Buenas, me mandas un domiciliario porfavor, va para ${address}`;
+    const scheduled = order.isScheduled && order.scheduledLabel ? `\nENTREGA PROGRAMADA: ${order.scheduledLabel}` : '';
+    const payment = order.contraEntregaTransferencia
+        ? `\nPAGO: CONTRAENTREGA POR TRANSFERENCIA (+${formatMoney(CONTRAENTREGA_TRANSFER_FEE)} de recargo)`
+        : '';
+    return `Buenas, me mandas un domiciliario porfavor, va para ${address}${scheduled}${payment}`;
 }
 
 // Agrupa para VISUALIZACION las unidades identicas de un mismo producto (con o sin combo
@@ -19266,6 +19462,7 @@ function buildOrderItemSummary(order) {
 }
 
 function getOrderPaymentLabel(order) {
+    if (order.contraEntregaTransferencia) return 'Contraentrega por transferencia';
     const method = String(order.paymentMethod || '').toLowerCase();
     if (method === 'por_cobrar') return `Por cobrar${order.porCobrarA ? ` a ${order.porCobrarA}` : ''}${order.porCobrarEstado === 'cobrada' ? ' (cobrada)' : ''}`;
     const sub = String(order.paymentSubMethod || '').toLowerCase();
@@ -19762,8 +19959,18 @@ function buildThermalTicketMarkup(order, options = {}) {
         <div class="ticket-promo-banner" style="border-color:#2f6fdd;">
             <span class="ticket-promo-icon">📅</span>
             <div class="ticket-promo-info">
-                <div class="ticket-promo-title">PEDIDO PROGRAMADO</div>
-                <div class="ticket-promo-label">Entregar: ${escapeHtml(order.scheduledLabel)}</div>
+                <div class="ticket-promo-title" style="font-size:13pt;font-weight:900;">ENTREGA PROGRAMADA</div>
+                <div class="ticket-promo-label" style="font-size:16pt;font-weight:900;line-height:1.15;">${escapeHtml(_horaProgramada12(order) || order.scheduledLabel).toUpperCase()}</div>
+                ${_horaProgramada12(order) ? `<div class="ticket-promo-label" style="font-size:9pt;">${escapeHtml(order.scheduledLabel)}</div>` : ''}
+            </div>
+        </div>` : '';
+
+    const _ticketContraEntregaBanner = order.contraEntregaTransferencia ? `
+        <div class="ticket-promo-banner" style="border:2px solid #000;background:#000;color:#fff;padding:8px 10px;">
+            <span class="ticket-promo-icon" style="font-size:16pt;color:#fff;">🏦</span>
+            <div class="ticket-promo-info">
+                <div class="ticket-promo-title" style="color:#fff;font-size:10pt;">CONTRAENTREGA POR TRANSFERENCIA</div>
+                <div class="ticket-promo-label" style="color:#fff;font-size:9pt;">Recargo transferencia: ${escapeHtml(formatMoney(CONTRAENTREGA_TRANSFER_FEE))}</div>
             </div>
         </div>` : '';
 
@@ -19786,6 +19993,7 @@ function buildThermalTicketMarkup(order, options = {}) {
                 </div>
 
                 ${_ticketScheduleBanner}
+                ${_ticketContraEntregaBanner}
                 ${_ticketPromoBanner}
 
                 <section class="ticket-section">
@@ -20848,7 +21056,7 @@ function exportCierresHistorial(format) {
         headers.map((header) => `"${String(totalsRow[header] ?? '').replace(/"/g, '""')}"`).join(',')
     ].join('\r\n');
 
-    downloadExportFile(`historial-cajas-${stamp}.csv`, csvContent, 'text/csv;charset=utf-8');
+    downloadExportFile(`historial-cajas-${stamp}.csv`, `\ufeff${csvContent}`, 'text/csv;charset=utf-8');
     showNotice(`Historial de cajas exportado en Excel/CSV (${rows.length}).`, 'ok');
 }
 
@@ -23759,7 +23967,17 @@ function buildESCPOSData(order) {
         ww(`Barrio ${order.barrioEspecial} - NO ENTRA EL DOMI, CLIENTE SALE A RECIBIR`, '  !! ');
     }
     if (order.isScheduled && order.scheduledLabel) {
-        ww(`PEDIDO PROGRAMADO - Entregar: ${order.scheduledLabel}`, '  ** ');
+        // Letra grande (doble alto y ancho, centrada): "ENTREGA PROGRAMADA" y la hora.
+        pb(ESC, 0x61, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x01);
+        wl('ENTREGA PROGRAMADA');
+        pb(GS, 0x21, 0x11);
+        wl(_horaProgramada12(order).toUpperCase() || order.scheduledLabel);
+        pb(GS, 0x21, 0x00, ESC, 0x45, 0x00, ESC, 0x61, 0x00);
+        ww(order.scheduledLabel, '  ** ');
+    }
+    if (order.contraEntregaTransferencia) {
+        ww('CONTRAENTREGA POR TRANSFERENCIA', '  !! ');
+        ww(`RECARGO: ${formatMoney(CONTRAENTREGA_TRANSFER_FEE)}`, '  !! ');
     }
     sep2();
 
@@ -24484,6 +24702,7 @@ function buildKitchenTicketHtml(order) {
                 </div>
                 <div class="k-type-badge">${escapeHtml(orderTypeLabel)}</div>
                 ${(order.isScheduled && order.scheduledLabel) ? `<div class="k-type-badge" style="background:#2f6fdd;">📅 PROGRAMADO: ${escapeHtml(order.scheduledLabel)}</div>` : ''}
+                ${order.contraEntregaTransferencia ? '<div class="k-type-badge" style="background:#111;color:#fff;">🏦 CONTRAENTREGA POR TRANSFERENCIA</div>' : ''}
                 ${customerLine}
                 ${addressLine}
                 <div class="k-products">${products}</div>
@@ -28996,6 +29215,7 @@ function renderPosCartTicketInfo() {
     el.innerHTML = `
         <div class="pos-ticket-info-line">${_linea1}</div>
         ${addressValue ? `<div class="pos-ticket-info-line">📍 ${escapeHtml(addressValue)}</div>` : ''}
+        ${source.isScheduled && source.scheduledLabel ? `<div class="pos-ticket-info-line"><b>📅 Entrega programada: ${escapeHtml(source.scheduledLabel)}</b></div>` : ''}
     `;
     el.hidden = false;
     // Recalcular totales para reflejar el domicilio
@@ -29153,6 +29373,19 @@ function openPosTicketSetupModal(configOnly = false, presetType = null) {
         if (!prefill.deliveryFee) _ptsSuggestDeliveryFee(prefill.deliveryAddress);
     }
 
+    const scheduleToggle = document.getElementById('ptsScheduleToggle');
+    const schedulePanel = document.getElementById('ptsSchedulePanel');
+    const scheduleDate = document.getElementById('ptsScheduleDate');
+    const scheduleTime = document.getElementById('ptsScheduleTime');
+    if (scheduleToggle) scheduleToggle.checked = configOnly && prefill?.isScheduled === true;
+    if (schedulePanel) schedulePanel.hidden = !(configOnly && prefill?.isScheduled === true);
+    if (scheduleDate) scheduleDate.value = configOnly && prefill?.isScheduled === true ? String(prefill.scheduledDate || '') : '';
+    if (scheduleTime) scheduleTime.value = configOnly && prefill?.isScheduled === true ? String(prefill.scheduledTime || '') : '';
+    scheduleToggle?.addEventListener('change', () => {
+        if (schedulePanel) schedulePanel.hidden = !scheduleToggle.checked;
+        if (scheduleToggle.checked) scheduleDate?.focus();
+    });
+
     // Cambiar label del botón según modo
     const confirmBtn = document.getElementById('ptsConfirmBtn');
     if (confirmBtn) {
@@ -29175,7 +29408,11 @@ function _posAplicarTicketConfig(cfg) {
     const { orderType, mesaNumber, customerName } = cfg;
     posTicketConfig = {
         orderType, mesaNumber, pickupMode: cfg.pickupMode, customerName,
-        customerPhone: cfg.customerPhone, deliveryAddress: cfg.deliveryAddress, deliveryFee: cfg.deliveryFee
+        customerPhone: cfg.customerPhone, deliveryAddress: cfg.deliveryAddress, deliveryFee: cfg.deliveryFee,
+        isScheduled: cfg.isScheduled === true,
+        scheduledDate: cfg.scheduledDate || null,
+        scheduledTime: cfg.scheduledTime || null,
+        scheduledLabel: cfg.scheduledLabel || null
     };
     _posEditPrefill = null;
     const typeLabels = { mesa: 'Mesa', retiro: 'Recoger', domicilio: 'Domicilio' };
@@ -29494,17 +29731,42 @@ document.getElementById('ptsConfirmBtn')?.addEventListener('click', () => {
         ? Number(document.getElementById('ptsDeliveryFee')?.value || 0)
         : null;
     const deliveryFee = resolvedType === 'domicilio' ? (Number.isFinite(rawFee) && rawFee >= 0 ? rawFee : 0) : null;
+
+    const scheduleToggle = document.getElementById('ptsScheduleToggle');
+    const scheduleDateInput = document.getElementById('ptsScheduleDate');
+    const scheduleTimeInput = document.getElementById('ptsScheduleTime');
+    const isScheduled = resolvedType === 'domicilio' && scheduleToggle?.checked === true;
+    const scheduledDate = isScheduled ? String(scheduleDateInput?.value || '').trim() : '';
+    const scheduledTime = isScheduled ? String(scheduleTimeInput?.value || '').trim() : '';
+    if (isScheduled && (!scheduledDate || !scheduledTime)) {
+        _ptsShowFeedback('Selecciona la fecha y la hora de entrega programada.');
+        (!scheduledDate ? scheduleDateInput : scheduleTimeInput)?.focus();
+        return;
+    }
+    let scheduledLabel = '';
+    if (isScheduled) {
+        const dateObj = new Date(`${scheduledDate}T${scheduledTime}:00-05:00`);
+        if (Number.isNaN(dateObj.getTime()) || dateObj.getTime() <= Date.now()) {
+            _ptsShowFeedback('La entrega programada debe ser posterior a ahora.');
+            scheduleTimeInput?.focus();
+            return;
+        }
+        const dateLabel = dateObj.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Bogota' });
+        const timeLabel = dateObj.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' }).replace(/\s*([ap])\.?\s*m\.?/i, ' $1m');
+        scheduledLabel = `${dateLabel} a las ${timeLabel}`;
+    }
+
     closePosTicketSetupModal();
 
     if (_ptsConfigOnly) {
         // Modo configuración: fijar la metadata del pedido en construcción y mostrarla en el carrito
-        _posAplicarTicketConfig({ orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee });
+        _posAplicarTicketConfig({ orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee, isScheduled, scheduledDate, scheduledTime, scheduledLabel });
         _ptsCobrarAfterSave = false;
         return;
     }
 
     // Modo guardar pedido: enviar a Firestore
-    posTicketConfig = { orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee };
+    posTicketConfig = { orderType: resolvedType, mesaNumber: resolvedMesa, pickupMode: resolvedPickupMode, customerName, customerPhone, deliveryAddress, deliveryFee, isScheduled, scheduledDate, scheduledTime, scheduledLabel };
     renderPosCartTicketInfo();
     const cobrarAfter = _ptsCobrarAfterSave;
     _ptsCobrarAfterSave = false;
@@ -32941,6 +33203,8 @@ function _promptPrintReceiptAfterCharge(order) {
     document.body.appendChild(snack);
 }
 
+const CONTRAENTREGA_TRANSFER_FEE = 2000;
+
 async function _pfProcessPayment(method, subMethod, cashTender) {
     const order = _pfOrder;
     const receiveOrder = _pfReceiveOrder;
@@ -32948,12 +33212,26 @@ async function _pfProcessPayment(method, subMethod, cashTender) {
     if (!order) return;
     _pfClose();
 
+    const isContraentrega = method === 'contraentrega_transferencia';
+    const existingContraFee = order.contraEntregaTransferencia
+        ? (Number(order.contraEntregaFeeAmount || 0) || CONTRAENTREGA_TRANSFER_FEE)
+        : 0;
+    let adjustedTotal = getOrderDisplayTotal(order);
+    if (isContraentrega && !order.contraEntregaTransferencia) {
+        adjustedTotal += CONTRAENTREGA_TRANSFER_FEE;
+    } else if (!isContraentrega && order.contraEntregaTransferencia) {
+        adjustedTotal = Math.max(0, adjustedTotal - existingContraFee);
+    }
+
     await _pfApplyPaymentUpdate(order, receiveOrder, {
-        paymentMethod: method,
-        paymentSubMethod: subMethod || '',
-        cashTenderAmount: method === 'efectivo' ? cashTender : null,
-        cashChangeRequired: method === 'efectivo' && cashTender > total,
-        cashChangeAmount: method === 'efectivo' && cashTender > total ? cashTender - total : null,
+        paymentMethod: isContraentrega ? 'efectivo' : method,
+        contraEntregaTransferencia: isContraentrega,
+        contraEntregaFeeAmount: isContraentrega ? CONTRAENTREGA_TRANSFER_FEE : null,
+        total: adjustedTotal,
+        paymentSubMethod: isContraentrega ? 'transferencia' : (subMethod || ''),
+        cashTenderAmount: !isContraentrega && method === 'efectivo' ? cashTender : null,
+        cashChangeRequired: !isContraentrega && method === 'efectivo' && cashTender > adjustedTotal,
+        cashChangeAmount: !isContraentrega && method === 'efectivo' && cashTender > adjustedTotal ? cashTender - adjustedTotal : null,
         paymentSplit: null, // limpia un pago dividido anterior si se cambia a un método simple
         paidAt: firestoreNow(),
     });
@@ -32966,8 +33244,14 @@ async function _pfProcessSplitPayment() {
     if (!order || !splitData.length) return;
     _pfClose();
 
+    const existingContraFee = order.contraEntregaTransferencia
+        ? (Number(order.contraEntregaFeeAmount || 0) || CONTRAENTREGA_TRANSFER_FEE)
+        : 0;
     await _pfApplyPaymentUpdate(order, receiveOrder, {
         paymentMethod: 'split',
+        total: existingContraFee > 0 ? Math.max(0, getOrderDisplayTotal(order) - existingContraFee) : getOrderDisplayTotal(order),
+        contraEntregaTransferencia: false,
+        contraEntregaFeeAmount: null,
         paymentSplit: splitData,
         paymentSubMethod: '',
         cashTenderAmount: null,
@@ -33189,6 +33473,11 @@ document.getElementById('pfOverlay')?.addEventListener('click', async (e) => {
     if (methodBtn) {
         const method = methodBtn.dataset.pfMethod;
         _pfSelectedMethod = method;
+
+        if (method === 'contraentrega_transferencia') {
+            await _pfProcessPayment('contraentrega_transferencia', '', null);
+            return;
+        }
 
         if (method === 'efectivo') {
             const titleEl = document.getElementById('pfTitle');
@@ -34003,6 +34292,8 @@ function gastoOrigen(monto, hoyNeto, saldoAnterior) {
 // Cómo lo hacen Square, Toast y Loyverse: el CAJÓN del turno maneja solo EFECTIVO (pay-out con motivo, solo con el turno abierto);
 // lo que se paga desde el banco / Nequi / Bold se registra contra la CUENTA en cualquier momento y no mueve el cajón.
 function gastoEsEfectivo(metodo) { return String(metodo) === 'efectivo'; }
+// La caja del día solo paga con lo que entró en el día: un gasto de caja que pida más que eso no se deja registrar.
+function gastoExcedeEfectivoHoy(o) { return Math.round(Number(o?.monto) || 0) > Math.max(0, Math.round(Number(o?.hoy) || 0)); }
 function gastoTipoPorMetodo(metodo) { return gastoEsEfectivo(metodo) ? 'caja' : 'externo'; } // 'caja' = del turno · 'externo' = desde una cuenta
 // SYNC:origen-gasto:fin
 // De dónde sale el efectivo: 'hoy' (lo que entró en la jornada abierta) o 'guardado' (efectivo de días anteriores, ya en el cajón).
@@ -34036,6 +34327,7 @@ function _gastoOrigenDe(metodo, monto) {
 function _gastoOrigenTexto(metodo, o) {
     const m = findPaymentMethodOrOtro(metodo);
     const nombre = m ? `${m.icon} ${m.label}` : metodo;
+    if (gastoEsEfectivo(metodo) && !_gastoEsDelGuardado(metodo) && gastoExcedeEfectivoHoy(o)) return { clase: 'warn', texto: `⚠️ El efectivo de hoy no alcanza: hay ${formatMoney(o.hoy)} y este gasto es de ${formatMoney(o.monto)}. La caja del día solo paga con lo que entró hoy; si sale del guardado, elige «Del guardado».` };
     if (o.insuficiente) return { clase: 'warn', texto: `⚠️ No alcanza: en ${nombre} hay ${formatMoney(o.disponible)} (hoy ${formatMoney(o.hoyReal)} + días anteriores ${formatMoney(o.saldoAnterior)}) y este gasto es de ${formatMoney(o.monto)}. El saldo quedaría en −${formatMoney(o.faltante)}.` };
     if (_gastoEsDelGuardado(metodo) && !o.insuficiente) return { clase: 'info', texto: `🗄️ Sale del saldo guardado de días anteriores (hay ${formatMoney(o.saldoAnterior)}). No se descuenta de las entradas de hoy.` };
     if (o.origen === 'hoy') return { clase: 'ok', texto: `💵 Sale de lo que entró hoy en ${nombre} (hoy hay ${formatMoney(o.hoy)}).` };
@@ -34071,15 +34363,15 @@ function _gastoActualizarOrigen() {
 }
 // Una fila «Sale» con el formato de la hoja (Efectivo · Bancolombia · Nequi · Total).
 function _gastoHojaSaleHtml(sale) {
-    const cuentas = getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split');
-    Object.keys(sale).forEach((k) => { if (!cuentas.includes(k)) cuentas.push(k); });
+    sale = _agruparOtro(sale);
+    const cuentas = _cuentasHoja([{ sale }]);
     const nada = '<span style="color:var(--admin-muted);">—</span>';
     const plata = (n) => (Math.round(n) ? `<span class="caja-cell-salida">−${formatMoney(n)}</span>` : nada);
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : escapeHtml(k); };
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
     const n = cuentas.length + 1;
     const total = Object.values(sale).reduce((t, v) => t + v, 0);
-    return `<div class="hoja-grid" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
         ${['', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Sale', 'hg-lab hg-sale')}
         ${cuentas.map((k, i) => celda(2, i + 2, plata(sale[k] || 0), 'hg-v')).join('')}
@@ -35170,6 +35462,13 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
         // y los informes siguen leyendo paymentMethod/monto sin cambios.
         const _origenes = (partes.length > 1 ? partes.map((p) => ({ metodo: p.method, monto: p.amount })) : [{ metodo: partes.length === 1 ? partes[0].method : _gastoSelectedMethod, monto }])
             .map((p) => ({ ...p, o: _gastoOrigenDe(p.metodo, p.monto) }));
+        // 19 dic 2026, Johan: la caja del día solo paga con lo que entró en el día. Si el efectivo de hoy no alcanza, no se registra:
+        // la plata sale del guardado («Del guardado», con PIN) o se registra en Finanzas.
+        const _sinEfectivoHoy = _origenes.find((x) => gastoTipoPorMetodo(x.metodo) === 'caja' && !_gastoEsDelGuardado(x.metodo) && gastoExcedeEfectivoHoy(x.o));
+        if (_sinEfectivoHoy) {
+            showNotice(`No hay suficiente efectivo de hoy: hay ${formatMoney(_sinEfectivoHoy.o.hoy)} y el gasto es de ${formatMoney(_sinEfectivoHoy.o.monto)}. Si la plata sale del guardado, elige «Del guardado» (pide el PIN de Finanzas).`, 'error');
+            return;
+        }
         const _noAlcanza = _origenes.filter((x) => x.o.insuficiente);
         if (_noAlcanza.length) {
             const si = await showConfirmModal({
@@ -35206,6 +35505,7 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
         if (docs.some((d) => d.tipo === 'externo')) {
             _gastosExternosState = [...docs.filter((d) => d.tipo === 'externo'), ..._gastosExternosState];
             try { _historicoSumMethod = _computeHistoricoSumMethod(); } catch (_) { /* se recalcula al recargar */ }
+            _sincronizarRoalCajaDia(_diaBogota()).catch(() => {});
         }
         const pendienteId = _gastoPendienteEnCurso; // si venía de un recordatorio, se quita ahora que ya quedó registrado
         closeGastoModal();
@@ -35578,7 +35878,7 @@ function renderCajaDiaria() {
             if (methodKeys.includes(t.methodFrom)) sumMethod[t.methodFrom] -= amt; else sumOtro -= amt;
             if (methodKeys.includes(t.methodTo))   sumMethod[t.methodTo]   += amt; else sumOtro += amt;
             // grandTotal no cambia (traslado interno)
-            _hSale(t.methodFrom, amt); _hEntra(t.methodTo, amt);
+            // Un traslado no es venta ni gasto: no entra en la hoja (igual que en Finanzas después del cierre).
 
             const mTrasladoCells = _renderMethodCells(methodKeys, 'caja-cell-traslado', (k) => {
                 if (k === t.methodFrom) return `−${formatMoney(amt)}`;
@@ -36205,7 +36505,8 @@ document.getElementById('cierreCajaConfirmBtn')?.addEventListener('click', async
         showNotice('Caja cerrada. Recepción de pedidos reiniciada.', 'ok');
         _navigateToCajaDiaria();
         await renderLibroCierres();
-        setTimeout(() => _showAbrirCajaModal(), 700);
+        // Resumen del cierre (con «Llenar Roal Caja») y, al cerrarlo, la ventana de abrir caja como antes.
+        setTimeout(() => { _openResumenCierreModal(closureId, closureDoc).catch(() => {}).then(() => _showAbrirCajaModal()); }, 700);
     } catch (err) {
         showNotice(`Error al guardar cierre: ${err.message || 'error inesperado.'}`, 'error');
     } finally {
@@ -36381,6 +36682,13 @@ function hojaCuadreUrl(diaKey) { return String(diaKey || '') >= '2027-01-01' ? H
         e.preventDefault(); // la hoja es de Finanzas: primero el PIN
         finanzasDesbloquear('La hoja de cuadre es de Finanzas').then((ok) => { if (ok) window.open(btn.href, '_blank', 'noopener'); });
     });
+})();
+(() => {
+    const btn = document.getElementById('roalCajaBtn');
+    if (!btn) return;
+    const fijar = () => { btn.href = hojaCuadreUrl(_diaBogota()); };
+    fijar();
+    btn.addEventListener('click', fijar);
 })();
 
 async function _cierreRehacerSiCambio() {
@@ -37211,6 +37519,8 @@ async function loadCierresCaja() {
 
     _historicoSumMethod = _computeHistoricoSumMethod();
 
+    if (typeof _sincronizarRoalCajaRecientes === 'function') await _sincronizarRoalCajaRecientes();
+
     return _cierresCajaState;
 }
 
@@ -37916,18 +38226,31 @@ function hojaDelDia({ dia, hasta, cierres = [], externos = [], normalizar = (k) 
     const enRango = (d) => d >= dia && d <= fin;
     const delDia = cierres.filter((c) => enRango(c._dia));
     delDia.forEach((c) => {
-        ventas += Number(c.ingresosTotal ?? c.grandTotal ?? 0);
+        const vCierre = Number(c.ingresosTotal ?? c.grandTotal ?? 0);
+        ventas += vCierre;
         pedidos += Number(c.transactionCount || 0) - Number(c.voidedCount || 0);
-        Object.entries(c.ingresosMethod || c.methodTotals || {}).forEach(([k, v]) => {
+        // Cierres viejos sin «ingresosMethod»: methodTotals es lo que QUEDÓ (ventas − gastos); se le suman los gastos.
+        const ingM = c.ingresosMethod
+            || Object.fromEntries(Object.entries(c.methodTotals || {}).map(([k, v]) => [k, Number(v || 0) + Number((c.gastosMethod || {})[k] || 0)]));
+        let sumE = 0;
+        Object.entries(ingM).forEach(([k, v]) => {
             const id = normalizar(k);
             if (!id || id === 'split') return;
             entra[id] = (entra[id] || 0) + Number(v || 0);
+            sumE += Number(v || 0);
         });
+        // Lo que no tiene cuenta (pagos divididos viejos, redondeos) va a «Otro», para que Entra sume siempre lo mismo que Ventas.
+        const restoE = Math.round(vCierre - sumE);
+        if (restoE) entra.otro = (entra.otro || 0) + restoE;
+        let sumS = 0;
         Object.entries(c.gastosMethod || {}).forEach(([k, v]) => {
             const id = normalizar(k);
             if (!id || !Number(v)) return;
             sale[id] = (sale[id] || 0) + Number(v || 0);
+            sumS += Number(v || 0);
         });
+        const restoS = Math.round(Number(c.gastosTotal ?? sumS) - sumS);
+        if (restoS) sale.otro = (sale.otro || 0) + restoS;
         (c.gastosDetalle || []).forEach((g, i) => gastos.push({ ...g, origen: 'caja', _dia: c._dia, _cierreId: c.id, _idx: i }));
     });
     externos.filter((g) => enRango(g._dia)).forEach((g) => {
@@ -37966,7 +38289,8 @@ function _cuentasHoja(hojas) {
     return cuentas;
 }
 
-function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null }) {
+function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null, habia = null, ajuste = null }) {
+    if (habia) return _hojaBalanceHtml({ entra, sale, ventas, gastosClick, click, habia, ajuste });
     entra = _agruparOtro(entra); sale = _agruparOtro(sale);
     const cuentas = _cuentasHoja([{ entra, sale }]);
     const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
@@ -37976,6 +38300,7 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
     const tE = cuentas.reduce((t, k) => t + (entra[k] || 0), 0);
     const tS = cuentas.reduce((t, k) => t + (sale[k] || 0), 0);
     const q = tE - tS;
+    const quedoHtml = (v, grande) => `<span style="color:${v >= 0 ? '#6ee7b7' : '#ff5c5c'};font-weight:800;${grande ? 'font-size:1.05rem;' : ''}">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
     const n = cuentas.length + 2; // Ventas + cuentas + Total
     // click: 'gastos' = la fila «Sale» abre cada gasto (Balance) · 'cierre' = toda la hoja abre la factura del cierre (Por día).
     const modo = click || (gastosClick ? 'gastos' : null);
@@ -37985,7 +38310,7 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
     const tocaS = modo === 'cierre' || modo === 'gastos';
     const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
     // «Quedó» es un solo cuadrito, abajo, en la columna Total (como en Roal Caja).
-    return `<div class="hoja-grid hoja-grid--quedo" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid hoja-grid--quedo" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
         ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Entra', 'hg-lab', tocaE)}
         ${celda(2, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v', tocaE)}
@@ -37995,9 +38320,123 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
         ${celda(3, 2, nadaRojo, 'hg-v hg-na hg-sale', tocaS)}
         ${cuentas.map((k, i) => celda(3, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), 'hg-v hg-sale', tocaS)).join('')}
         ${celda(3, n + 1, plata(-tS, 'caja-cell-salida'), 'hg-v hg-tot hg-sale', tocaS)}
-        ${celda(4, n + 1, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo', tocaE)}
+        ${celda(4, 1, 'Total', 'hg-lab hg-quedo-lab', tocaE)}
+        ${celda(4, 2, '', 'hg-v hg-na', tocaE)}
+        ${cuentas.map((k, i) => { const v = (entra[k] || 0) - (sale[k] || 0); return celda(4, i + 3, Math.round(v) ? quedoHtml(v) : nada, 'hg-v hg-quedo-fila', tocaE); }).join('')}
+        ${celda(4, n + 1, quedoHtml(q, true), 'hg-v hg-tot hg-quedo', tocaE)}
     </div>`;
 }
+
+// Hoja del Balance (18 dic 2026, pedido de Johan: «esos totales sí tienen que servir»). Además de Entra y Sale lleva
+// «Había» (lo que había en cada cuenta al empezar el periodo) y «Ajuste» (ajustes de saldo y dinero movido entre
+// cuentas, que no son venta ni gasto). Así: Total = Había + Entra − Sale + Ajuste = lo que hay al terminar el periodo.
+// Si el periodo termina hoy, el Total es igual a «Hay».
+function _hojaBalanceHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false, click = null, habia = {}, ajuste = null }) {
+    entra = _agruparOtro(entra); sale = _agruparOtro(sale); habia = _agruparOtro(habia); ajuste = _agruparOtro(ajuste || {});
+    const cuentas = _cuentasHoja([{ entra, sale }, { entra: habia, sale: ajuste }]);
+    const conAjuste = cuentas.some((k) => Math.round(ajuste[k] || 0));
+    const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
+    const nadaRojo = '<span class="hg-nada" style="color:rgba(252,165,165,0.55);">—</span>';
+    const fmt = (n) => `${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}`;
+    const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${fmt(n)}</span>` : (cls === 'caja-cell-salida' ? nadaRojo : nada));
+    const neutro = (n) => (Math.round(n) ? `<span style="color:${n < 0 ? '#fca5a5' : 'inherit'};">${fmt(n)}</span>` : nada);
+    const ajusteHtml = (n) => (Math.round(n) ? `<span style="color:#fbbf24;">${n > 0 ? '+' : ''}${fmt(n)}</span>` : nada);
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const suma = (o) => cuentas.reduce((t, k) => t + (o[k] || 0), 0);
+    const tH = suma(habia), tE = suma(entra), tS = suma(sale), tA = suma(ajuste);
+    const final = (k) => (habia[k] || 0) + (entra[k] || 0) - (sale[k] || 0) + (ajuste[k] || 0);
+    const q = tH + tE - tS + tA;
+    const quedoHtml = (v, grande) => `<span style="color:${v >= 0 ? '#6ee7b7' : '#ff5c5c'};font-weight:800;${grande ? 'font-size:1.05rem;' : ''}">${fmt(v)}</span>`;
+    const n = cuentas.length + 2; // Ventas + cuentas + Total
+    const modo = click || (gastosClick ? 'gastos' : null);
+    const attrDe = { gastos: ' data-hoja-gastos title="Ver cada gasto"', cierre: ' data-hoja-cierre title="Ver la factura del cierre"' };
+    const celda = (r, c, html, cls = '', toca = false) => `<div class="${cls}${toca ? ' hg-click' : ''}" style="--r:${r};--c:${c};"${toca ? attrDe[modo] : ''}>${html}</div>`;
+    const tocaS = modo === 'cierre' || modo === 'gastos';
+    const cab = ['', 'Ventas', ...cuentas.map(etiqueta), 'Total'];
+    const filas = [];
+    let r = 2;
+    filas.push(
+        celda(r, 1, 'Había', 'hg-lab hg-habia', false),
+        celda(r, 2, '', 'hg-v hg-na hg-habia'),
+        ...cuentas.map((k, i) => celda(r, i + 3, neutro(habia[k] || 0), 'hg-v hg-habia')),
+        celda(r, n + 1, neutro(tH), 'hg-v hg-tot hg-habia'),
+    );
+    r += 1;
+    filas.push(
+        celda(r, 1, 'Entra', 'hg-lab'),
+        celda(r, 2, plata(ventas, 'caja-cell-entrada'), 'hg-v'),
+        ...cuentas.map((k, i) => celda(r, i + 3, plata(entra[k] || 0, 'caja-cell-entrada'), 'hg-v')),
+        celda(r, n + 1, plata(tE, 'caja-cell-entrada'), 'hg-v hg-tot'),
+    );
+    r += 1;
+    filas.push(
+        celda(r, 1, modo === 'gastos' ? 'Sale ›' : 'Sale', 'hg-lab hg-sale', tocaS),
+        celda(r, 2, nadaRojo, 'hg-v hg-na hg-sale', tocaS),
+        ...cuentas.map((k, i) => celda(r, i + 3, plata(-(sale[k] || 0), 'caja-cell-salida'), 'hg-v hg-sale', tocaS)),
+        celda(r, n + 1, plata(-tS, 'caja-cell-salida'), 'hg-v hg-tot hg-sale', tocaS),
+    );
+    if (conAjuste) {
+        r += 1;
+        filas.push(
+            celda(r, 1, 'Ajuste', 'hg-lab hg-ajuste'),
+            celda(r, 2, '', 'hg-v hg-na'),
+            ...cuentas.map((k, i) => celda(r, i + 3, ajusteHtml(ajuste[k] || 0), 'hg-v')),
+            celda(r, n + 1, ajusteHtml(tA), 'hg-v hg-tot'),
+        );
+    }
+    r += 1;
+    filas.push(
+        celda(r, 1, 'Total', 'hg-lab hg-quedo-lab'),
+        celda(r, 2, '', 'hg-v hg-na'),
+        ...cuentas.map((k, i) => { const v = final(k); return celda(r, i + 3, Math.round(v) ? quedoHtml(v) : nada, 'hg-v hg-quedo-fila'); }),
+        celda(r, n + 1, quedoHtml(q, true), 'hg-v hg-tot hg-quedo'),
+    );
+    // En el celular la tabla de 5 columnas no cabe: cada cuenta va en su propia tarjetica (2 por fila), con las mismas
+    // líneas y los mismos colores. Solo cambia la forma en el celular; el computador sigue con la tabla.
+    const linea = (lab, html, cls = '', toca = false) => `<div class="bm-l${cls ? ` ${cls}` : ''}${toca ? ' hg-click' : ''}"${toca ? attrDe[modo] : ''}><span>${lab}</span>${html}</div>`;
+    const tarjeta = (tit, h0, e0, s0, a0, t0) => `<div class="bm-c">
+            <div class="bm-t">${tit}</div>
+            ${linea('Había', neutro(h0), 'hg-habia')}
+            ${linea('Entra', plata(e0, 'caja-cell-entrada'))}
+            ${linea(modo === 'gastos' ? 'Sale ›' : 'Sale', plata(-s0, 'caja-cell-salida'), 'hg-sale', tocaS)}
+            ${conAjuste ? linea('Ajuste', ajusteHtml(a0), 'hg-ajuste') : ''}
+            ${linea('Total', Math.round(t0) ? quedoHtml(t0) : nada, 'bm-tot')}
+        </div>`;
+    const movil = `<div class="bal-movil">
+        <div class="bm-ventas"><span>Ventas</span>${plata(ventas, 'caja-cell-entrada')}</div>
+        ${cuentas.map((k) => tarjeta(etiqueta(k), habia[k] || 0, entra[k] || 0, sale[k] || 0, ajuste[k] || 0, final(k))).join('')}
+        ${tarjeta('Total', tH, tE, tS, tA, q)}
+    </div>`;
+    return `<div class="hoja-grid hoja-grid--quedo hoja-grid--balance" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
+        ${cab.map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
+        ${filas.join('')}
+    </div>${movil}`;
+}
+
+// Lo que había en cada cuenta al empezar el periodo y lo que se ajustó o movió entre cuentas dentro de él. Sale del
+// mismo módulo que «Hay» (src/js/caja/saldos.js), así el Total de la hoja del Balance cuadra al peso con «Hay».
+// SYNC:balance-saldos:inicio
+function saldosDelPeriodo({ desde, hasta, cierres = [], gastos = [], entra = {}, sale = {}, methodKeys = [], normalizar = (k) => k, agrupar = (o) => o, calcular }) {
+    const hastaDia = (d) => ({
+        cierres: cierres.filter((c) => c._dia && c._dia <= d),
+        gastos: gastos.filter((g) => g._dia && g._dia <= d),
+    });
+    const antes = (() => { const t = Date.parse(`${desde}T12:00:00Z`) - 86400000; return new Date(t).toISOString().slice(0, 10); })();
+    const porCuenta = (s) => { const o = { ...s.porMetodo }; if (Math.round(s.otro || 0)) o.otro = (o.otro || 0) + s.otro; return o; };
+    const s0 = calcular({ ...hastaDia(antes), methodKeys, todosLosCierres: cierres });
+    const s1 = calcular({ ...hastaDia(hasta), methodKeys, todosLosCierres: cierres });
+    const habia = agrupar(porCuenta(s0)), final = agrupar(porCuenta(s1));
+    // Entra y Sale de la hoja ya vienen por cuenta normalizada; el ajuste es lo que movió el saldo sin ser venta ni gasto.
+    const ajuste = {};
+    new Set([...Object.keys(habia), ...Object.keys(final), ...Object.keys(entra), ...Object.keys(sale)]).forEach((k0) => {
+        const k = normalizar(k0);
+        if (!k || k === 'split' || k in ajuste) return;
+        const v = (final[k] || 0) - (habia[k] || 0) - (entra[k] || 0) + (sale[k] || 0);
+        ajuste[k] = Math.round(v);
+    });
+    return { habia, ajuste, final };
+}
+// SYNC:balance-saldos:fin
 
 // Saldos de cada cuenta con el mismo formato de la hoja (Balance de Finanzas).
 function _saldosGridHtml(porCuenta, total) {
@@ -38008,7 +38447,7 @@ function _saldosGridHtml(porCuenta, total) {
     const plata = (n) => `<span style="color:${n >= 0 ? '#6ee7b7' : '#fca5a5'};">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>`;
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
     const n = cuentas.length + 1;
-    return `<div class="hoja-grid hoja-grid--saldos" style="grid-template-columns:76px repeat(${n},minmax(0,1fr));">
+    return `<div class="hoja-grid hoja-grid--saldos" style="grid-template-columns:76px repeat(${n},minmax(min-content,1fr));">
         ${['', ...cuentas.map(etiqueta), 'Total Roal'].map((t, i) => celda(1, i + 1, t, 'hg-h')).join('')}
         ${celda(2, 1, 'Hay', 'hg-lab')}
         ${cuentas.map((k, i) => celda(2, i + 2, plata(porCuenta[k]), 'hg-v')).join('')}
@@ -38277,6 +38716,7 @@ async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
     }
     await loadCierresCaja();
     try { await loadGastosCaja(); } catch (_) { /* no bloquea */ }
+    _sincronizarRoalCajaDia(g._dia || _diaBogota()).catch(() => {});
     _renderLcTable();
     if (document.getElementById('diaDetalleModal')) _pintarDiaDetalle();
     try { renderCajaDiaria(); renderGastosInformes(); } catch (_) { /* pantallas que quizá no están abiertas */ }
@@ -38309,6 +38749,127 @@ function _gastoDetalleItemHtml(g, i, soloVer = false) {
             <button type="button" class="informes-action-btn informes-action-btn--danger" data-gd-borrar="${i}" aria-label="Borrar gasto">🗑️ Borrar</button>
         </div>`}
     </div>`;
+}
+
+// ── RESUMEN DEL CIERRE + «LLENAR ROAL CAJA» (19 dic 2026, pedido de Johan) ─────────────────────────────────────────────
+// Después de imprimir el cierre sale en pantalla la hoja del día (Entra · Sale · Total por cuenta) y la lista de gastos que
+// se pagaron por fuera de la caja (de una cuenta o del efectivo guardado). Johan lo revisa y toca «Llenar Roal Caja»: la
+// Cloud Function llenarRoalCaja escribe esas dos filas en la hoja de Roal Caja y aquí se muestra cómo quedaron.
+// SYNC:resumen-cierre:inicio
+// Lo que va a la hoja de Roal Caja: ventas y lo que entró/salió por Efectivo, Bancolombia y Nequi (lo demás queda en «otro»).
+function filaRoalCaja(h) {
+    const e = _agruparOtro(h.entra), s = _agruparOtro(h.sale);
+    const r = (n) => Math.round(Number(n) || 0);
+    return { dia: h.dia, ventas: r(h.ventas), ef: r(e.efectivo), bc: r(e.bancolombia), nq: r(e.nequi),
+        sef: r(s.efectivo), sbc: r(s.bancolombia), snq: r(s.nequi), otroE: r(e.otro), otroS: r(s.otro) };
+}
+let _rcAutoSyncReady = false;
+async function _sincronizarRoalCajaDia(diaKey) {
+    if (!diaKey || !firebaseFunctions?.httpsCallable) return { ok: false, error: 'sin-firebase' };
+    const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const h = hojaDelDia({ dia: diaKey, cierres, externos, normalizar: _normalizePaymentMethodId });
+    const r = (await firebaseFunctions.httpsCallable('llenarRoalCaja')({ fila: filaRoalCaja(h) })).data || {};
+    return r;
+}
+async function _sincronizarRoalCajaRecientes() {
+    if (_rcAutoSyncReady) return;
+    _rcAutoSyncReady = true;
+    const hoy = _diaBogota();
+    let dia = hoy >= '2026-12-16' ? '2026-12-16' : hoy;
+    if (hoy < dia) return;
+    for (; dia <= hoy; dia = _sumarDiasKey(dia, 1)) {
+        try { await _sincronizarRoalCajaDia(dia); } catch (_) { /* el siguiente día continúa; el aviso manual sigue disponible */ }
+    }
+}
+// Las dos filas que devolvió la hoja ([fecha, 'E', ventas, ef, bc, nq] y ['', 'S', '', sef, sbc, snq]) como hoja de Fodexa.
+function hojaDesdeFilasRoalCaja(leido) {
+    const n = (v) => Number(String(v ?? '').replace(/[^\d-]/g, '')) || 0;
+    const e = leido?.[0] || [], s = leido?.[1] || [];
+    return { ventas: n(e[2]), entra: { efectivo: n(e[3]), bancolombia: n(e[4]), nequi: n(e[5]) }, sale: { efectivo: n(s[3]), bancolombia: n(s[4]), nequi: n(s[5]) } };
+}
+// SYNC:resumen-cierre:fin
+
+function _openResumenCierreModal(closureId, closureDoc) {
+    return new Promise((resolve) => {
+        let h;
+        try {
+            const c = { ...closureDoc, id: closureId, _dia: _diaBogota(_cierreDiaMs(closureDoc) || Date.now()) };
+            const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+            h = hojaDelDia({ dia: c._dia, cierres: [c], externos, normalizar: _normalizePaymentMethodId });
+        } catch (err) { console.warn('Resumen del cierre:', err); resolve(); return; }
+        const fila = filaRoalCaja(h);
+        const fuera = h.gastos.filter((g) => g.origen !== 'caja');
+        const fecha = (() => { const t = new Date(`${h.dia}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
+        const roalCajaUrl = hojaCuadreUrl(h.dia);
+        const itemFuera = (g) => {
+            const cat = getCategoriasGastos().find((x) => x.id === g.categoria);
+            const titulo = [cat ? `${cat.icon} ${cat.nombre}` : '🧾 Gasto', g.subcategoria || '', g.proveedor || '', g.descripcion || '']
+                .map((t) => String(t).trim()).filter(Boolean).map(escapeHtml).join(' · ');
+            const id = _normalizePaymentMethodId(g.paymentMethod);
+            const m = findPaymentMethodOrOtro(id);
+            const de = id === 'efectivo' ? 'efectivo guardado' : (m ? m.label : 'una cuenta');
+            return `<div class="gd-item"><div class="gd-fila"><div style="min-width:0;"><div class="gd-titulo">${titulo}</div><div class="gd-extra">Salió de ${escapeHtml(de)}</div></div><div class="gd-monto">−${formatMoney(Number(g.monto || 0))}</div></div></div>`;
+        };
+        const otro = fila.otroE || fila.otroS
+            ? `<p style="margin:8px 0 0;font-size:0.78rem;color:#fbbf24;">«Otro» (${formatMoney(fila.otroE)} entra · ${formatMoney(fila.otroS)} sale) no tiene columna en Roal Caja; no se pasa.</p>` : '';
+        document.getElementById('resumenCierreModal')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'resumenCierreModal';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:15000;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:1rem;';
+        overlay.innerHTML = `
+        <div class="gd-caja" style="max-width:760px;">
+            <div class="gd-cab">
+                <div>
+                    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Cierre de hoy</div>
+                    <div style="font-size:1rem;font-weight:700;color:#fff;">${escapeHtml(fecha)}</div>
+                    <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">Revísalo. Si está bien, toca «Llenar Roal Caja».</div>
+                </div>
+                <button type="button" data-rc-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
+            </div>
+            <div class="gd-lista">
+                ${_hojaTablaHtml(h)}
+                ${otro}
+                <div class="gasto-paso" style="margin:14px 0 4px;">Gastos por fuera de la caja</div>
+                ${fuera.length ? fuera.map(itemFuera).join('') : '<div class="hg-estado">Hoy no hubo gastos por fuera de la caja.</div>'}
+                <div id="rcResultado"></div>
+            </div>
+            <div class="gd-pie" style="justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="informes-action-btn" data-rc-cerrar>Cerrar</button>
+                <button type="button" class="informes-action-btn informes-action-btn--primary" id="rcLlenarBtn">📋 Llenar Roal Caja</button>
+            </div>
+        </div>`;
+        document.body.appendChild(overlay);
+        const cerrar = () => { overlay.remove(); resolve(); };
+        _bindOverlayClose(overlay, cerrar);
+        overlay.addEventListener('click', async (e) => {
+            if (e.target.closest('[data-rc-cerrar]')) { cerrar(); return; }
+            const btn = e.target.closest('#rcLlenarBtn');
+            if (!btn || btn.disabled) return;
+            const out = overlay.querySelector('#rcResultado');
+            btn.disabled = true; btn.textContent = 'Llenando…';
+            try {
+                const r = (await firebaseFunctions.httpsCallable('llenarRoalCaja')({ fila })).data || {};
+                if (r.ok) {
+                    btn.textContent = '✓ Roal Caja lleno';
+                    out.innerHTML = `<div class="gasto-paso" style="margin:16px 0 4px;color:#6ee7b7;">✓ Así quedó en Roal Caja (${escapeHtml(r.tab || '')}, fila ${Number(r.fila) || ''})</div>
+                        ${_hojaTablaHtml(hojaDesdeFilasRoalCaja(r.leido))}
+                        <a class="informes-action-btn informes-action-btn--primary" href="${escapeHtml(roalCajaUrl)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;margin-top:10px;">🧾 Abrir Roal Caja</a>`;
+                    return;
+                }
+                btn.disabled = false; btn.textContent = '📋 Llenar Roal Caja';
+                const msg = r.error === 'sin-permiso'
+                    ? `La hoja no está compartida. Abre «Abrir Roal Caja», toca Compartir y agrega ${r.correo ? `<b>${escapeHtml(r.correo)}</b>` : '<b>659635134153-compute@developer.gserviceaccount.com</b>'} como <b>Editor</b>. Luego vuelve aquí y toca «Llenar Roal Caja» otra vez.<br><a href="${escapeHtml(roalCajaUrl)}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;font-weight:700;">Abrir hoja Roal Caja</a>`
+                    : r.error === 'fuera-de-rango' ? 'Este día no está en ninguna hoja de Roal Caja (va del 16 dic 2026 al 31 dic 2027).'
+                    : r.error === 'sin-fila' ? 'No encontré la fila de este día en la hoja de Roal Caja. Ábrela y revisa que el día esté.'
+                    : 'No se pudo llenar Roal Caja. Intenta de nuevo.';
+                out.innerHTML = `<div class="hg-estado bad" style="margin-top:14px;">${msg}</div>`;
+            } catch (err) {
+                btn.disabled = false; btn.textContent = '📋 Llenar Roal Caja';
+                out.innerHTML = `<div class="hg-estado bad" style="margin-top:14px;">No se pudo llenar Roal Caja: ${escapeHtml(err?.message || 'error')}.</div>`;
+            }
+        });
+    });
 }
 
 function _openGastosDetalleModal(desde, hasta, { soloVer = false } = {}) {
@@ -38406,6 +38967,15 @@ function _renderLcBalHoja() {
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
     const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
     const h = hojaDelDia({ dia: _lcBalDesde, hasta: _lcBalHasta, cierres, externos, normalizar: _normalizePaymentMethodId });
+    // Había y Ajuste: para que el Total de la hoja sea lo que hay en cada cuenta al terminar el periodo (= «Hay» si termina hoy).
+    let saldosBal = null;
+    try {
+        if (window.CajaSaldos) {
+            const otros = [..._trasladosState, ..._ajustesSaldoState].map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+            saldosBal = saldosDelPeriodo({ desde: h.dia, hasta: h.hasta, cierres, gastos: [...externos, ...otros], entra: _agruparOtro(h.entra), sale: _agruparOtro(h.sale),
+                methodKeys: getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split'), normalizar: _normalizePaymentMethodId, agrupar: _agruparOtro, calcular: window.CajaSaldos.calcularSaldosHistorial });
+        }
+    } catch (e) { console.warn('[Caja] No se pudo calcular lo que había al empezar el periodo:', e); }
     const unDia = h.dia === h.hasta;
     const fechaLarga = (k) => { const t = new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t.charAt(0).toUpperCase() + t.slice(1); };
     const corta = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -38426,7 +38996,7 @@ function _renderLcBalHoja() {
             <button type="button" class="informes-action-btn" data-lc-bal-mover="1" aria-label="Siguiente">▶</button>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'} · ${h.gastos.length} gasto${h.gastos.length === 1 ? '' : 's'}</span>
         </div>
-        ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0 })}
+        ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0, habia: saldosBal ? saldosBal.habia : null, ajuste: saldosBal ? saldosBal.ajuste : null })}
         ${h.gastos.length ? '<p style="margin:6px 0 14px;font-size:0.78rem;color:var(--admin-muted);">Toca «Sale» para ver cada gasto, cambiarle la cuenta o borrarlo.</p>' : '<div style="height:14px;"></div>'}`;
     return { desde: h.dia, hasta: h.hasta };
 }
@@ -38481,10 +39051,11 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
     const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
     const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : '<span style="color:var(--admin-muted);">—</span>');
     const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : '<span style="color:rgba(252,165,165,0.55);">—</span>');
-    const celda = (r, c, html, cls, attr = '', span = false) => `<div class="${cls}" style="--r:${span ? `${r} / span 2` : r};--c:${c};"${attr}>${html}</div>`;
+    const celda = (r, c, html, cls, attr = '', span = false) => `<div class="${cls}" style="--r:${span ? `${r} / span 3` : r};--c:${c};"${attr}>${html}</div>`;
     const n = cuentas.length + 2; // Ventas + cuentas + Total
     const out = [['', '', 'Ventas', ...cuentas.map(etiqueta), 'Total'].map((t, i) => celda(1, i + 1, i === 0 ? primera : t, i === 0 ? 'hg-h hg-h1' : 'hg-h')).join('')];
     let r = 2;
+    const quedoHtml = (v, grande) => `<span style="color:${v >= 0 ? '#6ee7b7' : '#ff5c5c'};font-weight:800;${grande ? 'font-size:1.05rem;' : ''}">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>`;
     const bloque = (titulo, sub, h, attr, extra) => {
         const tE = cuentas.reduce((t, k) => t + (h.entra[k] || 0), 0);
         const tS = cuentas.reduce((t, k) => t + (h.sale[k] || 0), 0);
@@ -38501,20 +39072,27 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
             ...cuentas.map((k, i) => celda(r + 1, i + 4, rojo(h.sale[k] || 0), `hg-v hg-sale${ck}${extra}`, at)),
             celda(r + 1, n + 2, rojo(tS), `hg-v hg-tot hg-sale${ck}${extra}`, at),
         );
-        r += 2;
-        return tE - tS;
+        // Tercera línea: lo que quedó en cada cuenta y en el total.
+        const q = tE - tS;
+        out.push(
+            celda(r + 2, 2, 'Total', `hg-lab hg-quedo-lab${ck}`, at),
+            celda(r + 2, 3, '', `hg-v hg-na${ck}`, at),
+            ...cuentas.map((k, i) => { const v = (h.entra[k] || 0) - (h.sale[k] || 0); return celda(r + 2, i + 4, Math.round(v) ? quedoHtml(v) : '<span style="color:var(--admin-muted);">—</span>', `hg-v hg-quedo-fila${ck}`, at); }),
+            celda(r + 2, n + 2, quedoHtml(q, true), `hg-v hg-tot hg-quedo${ck}`, at),
+        );
+        r += 3;
+        return q;
     };
     filas.forEach((f) => bloque(f.titulo, f.sub, f.h, f.attr, ''));
-    // Total del periodo (dos líneas) y el cuadrito «Quedó» abajo en la columna Total.
+    // Total del periodo, con las mismas tres líneas: Entra, Sale y Quedó.
     const sum = { ventas: 0, entra: {}, sale: {} };
     filas.forEach((f) => {
         sum.ventas += Number(f.h.ventas || 0);
         Object.entries(f.h.entra || {}).forEach(([k, v]) => { sum.entra[k] = (sum.entra[k] || 0) + Number(v || 0); });
         Object.entries(f.h.sale || {}).forEach(([k, v]) => { sum.sale[k] = (sum.sale[k] || 0) + Number(v || 0); });
     });
-    const q = bloque('Total', '', sum, '', ' hg-pie');
-    out.push(celda(r, n + 2, `<small>Quedó</small><span style="color:${q >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.05rem;font-weight:800;">${q < 0 ? '−' : ''}${formatMoney(Math.abs(q))}</span>`, 'hg-v hg-tot hg-quedo'));
-    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(120px,0.9fr) 76px repeat(${n - 1},minmax(0,1fr)) minmax(0,1.2fr);">${out.join('')}</div>`;
+    bloque('Total', '', sum, '', ' hg-pie');
+    const escritorio = `<div class="hoja-grid hoja-grid--dias" style="grid-template-columns:minmax(120px,0.9fr) 76px repeat(${n - 1},minmax(min-content,1fr)) minmax(min-content,1.2fr);">${out.join('')}</div>`;
     const movil = `<div class="lista-movil">${filas.map((f) => `<div class="lista-movil-dia hg-click" ${f.attr} title="Ver el detalle">
             <div class="lista-movil-tit">${escapeHtml(f.titulo)}${f.sub ? ` <small>${escapeHtml(f.sub)}</small>` : ''} <span>›</span></div>
             ${_hojaTablaHtml(f.h)}

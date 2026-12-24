@@ -4,6 +4,16 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "menu-roal-burger.vercel.app" }], "destination": "https://roalburger.com/", "permanent": false },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "menu-roal-burger.vercel.app" }], "destination": "https://roalburger.com/:path*", "permanent": false },
+    { "source": "/functions/:path*", "destination": "/", "permanent": false },
+    { "source": "/scripts/:path*", "destination": "/", "permanent": false },
+    { "source": "/tests/:path*", "destination": "/", "permanent": false },
+    { "source": "/docs/:path*", "destination": "/", "permanent": false },
+    { "source": "/herramientas/:path*", "destination": "/", "permanent": false },
+    { "source": "/(package.json|package-lock.json|firebase.json|firestore.rules|storage.rules)", "destination": "/", "permanent": false },
+    { "source": "/", "has": [{ "type": "host", "value": "menu-roal-burger-main.vercel.app" }], "destination": "https://roalburger.com/", "permanent": false },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "menu-roal-burger-main.vercel.app" }], "destination": "https://roalburger.com/:path*", "permanent": false },
     { "source": "/admin.html", "missing": [{ "type": "host", "value": "admin-roal.vercel.app" }], "destination": "/fodexa", "permanent": false },
     { "source": "/admin", "missing": [{ "type": "host", "value": "admin-roal.vercel.app" }], "destination": "/fodexa", "permanent": false }
   ],

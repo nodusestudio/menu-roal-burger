@@ -260,6 +260,7 @@ let checkoutDeliveryFeeAmount = 0;
 let checkoutDeliveryLocation = null;
 let checkoutDeliveryLocationConfirmed = false;
 let checkoutDeliveryFeePending = false;
+const PUBLIC_SCHEDULED_ORDERS_VISIBLE = false;
 let checkoutIsScheduled = false;
 let checkoutScheduledDate = '';
 let checkoutScheduledTime = '';
@@ -622,7 +623,13 @@ const LOYALTY_BANNER_DISMISSED_KEY = 'rb_loyalty_banner_dismissed_v1';
 // debe ser "para siempre" en el dispositivo, solo por esta visita.
 function initLoyaltyPointsBanner() {
     const banner = document.getElementById('loyaltyPointsBanner');
-    if (!banner || !LOYALTY_UI_VISIBLE) return;
+    if (!banner) return;
+    if (!LOYALTY_UI_VISIBLE) {
+        banner.hidden = true;
+        banner.remove();
+        checkoutPointsToRedeem = 0;
+        return;
+    }
     try {
         if (window.sessionStorage.getItem(LOYALTY_BANNER_DISMISSED_KEY) === '1') {
             return;
@@ -1583,8 +1590,9 @@ const ORDER_STATUS_MESSAGES = {
     esperando_domiciliario: { icon: '✅', text: '¡Listo! Buscando domiciliario para tu pedido.' },
     listo_recoger:          { icon: '✅', text: '¡Tu pedido está listo! Puedes venir a recogerlo.' },
     camino:                 { icon: '🛵', text: '¡Tu pedido está en camino! Ya casi llega.' },
-    enviado:                { icon: '🛵', text: '¡Tu pedido ya salió! Ya casi llega.' },
-    entregado:              { icon: '🎉', text: '¡Pedido entregado! Buen provecho 🍔' },
+    enviado:                { icon: '🛵', text: '¡Tu pedido ya fue enviado!' },
+    // No sabemos cuándo llega de verdad: "entregado" lo pone solo el sistema ~20 min después.
+    entregado:              { icon: '🛵', text: 'Tu pedido ya fue despachado. ¡Buen provecho! 🍔' },
     cancelado:              { icon: '❌', text: 'Tu pedido fue cancelado. Contáctanos por WhatsApp.' },
 };
 
@@ -1689,6 +1697,12 @@ function subscribeToOrderStatusUpdates(orderId, orderCode) {
 
             if (status === _lastKnownOrderStatus) return;
             _lastKnownOrderStatus = status;
+
+            // Johan (19 dic): solo avisamos "enviado"; no sabemos cuándo se entrega de verdad.
+            if (status === 'entregado') {
+                if (_activeOrderUnsubscribe) { _activeOrderUnsubscribe(); _activeOrderUnsubscribe = null; }
+                return;
+            }
 
             showOrderStatusToast(status, orderCode);
 
@@ -5272,10 +5286,10 @@ function getBurgerClasicasOptions(productName) {
     }
 
     return [
-        { label: 'Pequena | 1 carne', price: '14.000' },
-        { label: 'Pequena | 2 carne', price: '18.000' },
+        { label: 'Pequeña | 1 carne', price: '14.000' },
+        { label: 'Pequeña | 2 carnes', price: '18.000' },
         { label: 'Mediana | 1 carne', price: '17.000' },
-        { label: 'Mediana | 2 carne', price: '22.000' }
+        { label: 'Mediana | 2 carnes', price: '22.000' }
     ];
 }
 
@@ -5287,7 +5301,7 @@ function getSalchipapaOptions(productName) {
     }
 
     return [
-        { label: 'Pequena', price: '19.000' },
+        { label: 'Pequeña', price: '19.000' },
         { label: 'Grande', price: '34.000' }
     ];
 }
@@ -5861,10 +5875,19 @@ async function checkoutCart() {
     }
 
     const availability = getOrderingAvailability();
+    if (!PUBLIC_SCHEDULED_ORDERS_VISIBLE) {
+        checkoutIsScheduled = false;
+        checkoutScheduledDate = '';
+        checkoutScheduledTime = '';
+    }
     if (!availability.isOpen) {
         // Cierre temporal por adecuaciones (indefinido, no es el horario diario): no tiene
         // sentido ofrecer programar una entrega, seguimos bloqueando como antes.
         if (TEMP_CLOSURE_ACTIVE) {
+            showOrderingClosedMessage();
+            return;
+        }
+        if (!PUBLIC_SCHEDULED_ORDERS_VISIBLE) {
             showOrderingClosedMessage();
             return;
         }
@@ -6138,6 +6161,13 @@ async function submitPaymentFlow() {
         }
     }
 
+    // El horario se revisa al abrir el checkout; si el cliente se demora y en el medio cerramos
+    // (o empieza un cierre programado), el pedido no puede salir como "para ya".
+    if (!paymentFlowUI.orderData?.isScheduled && !getOrderingAvailability().isOpen) {
+        paymentFlowUI.feedback.textContent = 'Acabamos de cerrar y tu pedido no se envió. Cierra esta ventana y toca otra vez "Enviar pedido" para programarlo.';
+        return;
+    }
+
     paymentFlowUI.feedback.textContent = '';
     paymentFlowUI.send.disabled = true;
     paymentFlowUI.send.textContent = 'Guardando pedido...';
@@ -6217,9 +6247,11 @@ function openPaymentFlowModal(orderData) {
     }
 
     const total = Number(orderData?.total || 0);
-    const _pmList = _customerPaymentMethods?.length ? _customerPaymentMethods : [
+    // Web moderna (19 dic 2026, decisión de Johan): en la web solo dos medios -- Efectivo o
+    // Transferencia (Llave Bre-B, desde cualquier banco). Fodexa/POS siguen con todos los suyos.
+    const _pmList = [
         { id: 'efectivo',      label: 'Efectivo',      icon: '💵' },
-        { id: 'transferencia', label: 'Transferencia', icon: '🏦' },
+        { id: 'transferencia', label: 'Transferencia (Llave Bre-B)', icon: '🏦' },
     ];
     const _pmOptionsHtml = _pmList.map((m) => `<option value="${m.id}">${m.icon ? m.icon + ' ' : ''}${m.label}</option>`).join('');
     const modal = document.createElement('div');
@@ -6293,7 +6325,7 @@ function openPaymentFlowModal(orderData) {
 
     syncBodyScrollLock();
     updatePaymentFlowState();
-    paymentFlowUI.method.focus();
+    _wmPaymentCards(modal);
 }
 
 async function submitCheckoutInfo() {
@@ -6301,7 +6333,12 @@ async function submitCheckoutInfo() {
         return;
     }
 
+    if (!LOYALTY_UI_VISIBLE) checkoutPointsToRedeem = 0;
+
     let scheduledLabel = '';
+    checkoutIsScheduled = PUBLIC_SCHEDULED_ORDERS_VISIBLE
+        ? Boolean(checkoutInfoUI.scheduleToggle?.checked)
+        : false;
     if (checkoutIsScheduled) {
         const scheduleDateValue = String(checkoutInfoUI.scheduleDate?.value || '').trim();
         const scheduleTimeValue = String(checkoutInfoUI.scheduleTime?.value || '').trim();
@@ -6713,9 +6750,11 @@ function updateCheckoutInfoModalState() {
         checkoutInfoUI.discountValue.textContent = formatCurrency(discountAmount);
     }
 
-    const maxRedeemablePoints = getCheckoutMaxRedeemablePoints();
+    const maxRedeemablePoints = LOYALTY_UI_VISIBLE ? getCheckoutMaxRedeemablePoints() : 0;
+    checkoutPointsToRedeem = LOYALTY_UI_VISIBLE ? checkoutPointsToRedeem : 0;
     if (checkoutInfoUI.pointsField) {
-        checkoutInfoUI.pointsField.hidden = maxRedeemablePoints <= 0;
+        checkoutInfoUI.pointsField.hidden = true;
+        checkoutInfoUI.pointsField.remove();
     }
     if (checkoutInfoUI.pointsInput) {
         if (checkoutPointsToRedeem > maxRedeemablePoints) {
@@ -6864,10 +6903,14 @@ function openCheckoutInfoModal() {
                     <option value="dine_in">🍽️ Comer en el local</option>
                 </select>
             </label>
-            ${checkoutIsScheduled ? `
-            <div class="checkout-schedule-panel" id="checkoutSchedulePanel">
+            ${PUBLIC_SCHEDULED_ORDERS_VISIBLE ? `
+            <label class="support-check" style="margin:10px 0">
+                <input type="checkbox" id="checkoutScheduleToggle" ${checkoutIsScheduled ? 'checked' : ''}>
+                <span>📅 Programar entrega</span>
+            </label>
+            <div class="checkout-schedule-panel" id="checkoutSchedulePanel" ${checkoutIsScheduled ? '' : 'hidden'}>
                 <p class="support-modal-kicker" style="margin:0 0 0.4rem">📅 Programa tu pedido</p>
-                <p class="support-modal-text" style="margin:0 0 0.6rem">Estamos cerrados en este momento. Elige la fecha y hora en que quieres recibir tu pedido, dentro de nuestro horario: ${escapeHtml(ORDERING_SCHEDULE.label)}.</p>
+                <p class="support-modal-text" style="margin:0 0 0.6rem">Elige la fecha y hora en que quieres recibir tu pedido, dentro de nuestro horario: ${escapeHtml(ORDERING_SCHEDULE.label)}.</p>
                 <div class="checkout-schedule-row">
                     <label class="support-field">
                         <span>Fecha</span>
@@ -6975,6 +7018,7 @@ function openCheckoutInfoModal() {
         close: modal.querySelector('.support-modal-close'),
         name: modal.querySelector('#checkoutCustomerName'),
         fulfillmentType: modal.querySelector('#checkoutFulfillmentType'),
+        scheduleToggle: modal.querySelector('#checkoutScheduleToggle'),
         schedulePanel: modal.querySelector('#checkoutSchedulePanel'),
         scheduleDate: modal.querySelector('#checkoutScheduleDate'),
         scheduleTime: modal.querySelector('#checkoutScheduleTime'),
@@ -7032,6 +7076,11 @@ function openCheckoutInfoModal() {
     checkoutInfoUI.fulfillmentType.addEventListener('change', () => {
         updateCheckoutInfoModalState();
     });
+    checkoutInfoUI.scheduleToggle?.addEventListener('change', () => {
+        checkoutIsScheduled = checkoutInfoUI.scheduleToggle.checked;
+        if (checkoutInfoUI.schedulePanel) checkoutInfoUI.schedulePanel.hidden = !checkoutIsScheduled;
+        if (checkoutIsScheduled) checkoutInfoUI.scheduleDate?.focus();
+    });
     checkoutInfoUI.addNewAddrBtn?.addEventListener('click', () => {
         checkoutInfoUI.selectedAddressIndex = -1;
         checkoutDeliveryLocationConfirmed = false;
@@ -7083,7 +7132,7 @@ function openCheckoutInfoModal() {
         checkoutInfoUI.fulfillmentType.value = 'delivery';
     }
     updateCheckoutInfoModalState();
-    (checkoutInfoUI.address || checkoutInfoUI.name)?.focus();
+    if (!_wmPrefillCheckout()) (checkoutInfoUI.address || checkoutInfoUI.name)?.focus();
     _pushGenericModal(closeCheckoutInfoModal);
 }
 
@@ -7331,6 +7380,7 @@ function renderCartUI() {
         cartUI.pillTotal.textContent = formatCurrency(getCartTotalAmount());
     }
     document.body.classList.toggle('has-cart-pill', totalItems > 0);
+    _wmSync();
     cartUI.list.innerHTML = '';
 
     if (!shoppingCart.length) {
@@ -8072,7 +8122,7 @@ function getEntradaOptions(productName) {
 
     if (normalizedProduct.includes('papas')) {
         return [
-            { label: 'Pequena (150 gr.)', price: '7.000' },
+            { label: 'Pequeña (150 gr.)', price: '7.000' },
             { label: 'Mediana (300 gr.)', price: '11.000' },
             { label: 'Grande (450 gr.)', price: '16.000' }
         ];
@@ -8868,7 +8918,7 @@ function startProductOrderFlow(productName, categoryName, buttonId, extraOptions
         if (burgerOptions.length) {
             openImageOptionModal(productName, safeCategoryName, buttonId, normalizedOptions, {
                 optionItems: burgerOptions,
-                description: 'Selecciona el tamano y la cantidad de carne que ves en la imagen.'
+                description: 'Selecciona el tamaño y la cantidad de carne que ves en la imagen.'
             });
             return;
         }
@@ -10889,19 +10939,52 @@ function openLink(platform) {
     }
 }
 
+function resolveMenuSectionImage(section) {
+    if (!section) return '';
+    const sectionKey = normalizeCategoryKey(section.id || '');
+    const sectionNameKey = normalizeCategoryKey(section.dataset.sectionName || section.querySelector('.menu-section-title')?.textContent || '');
+    const targetKey = normalizeCategoryKey(SECTION_CATEGORY_KEYS[section.id] || sectionNameKey);
+
+    const catMeta = (Array.isArray(allCategoryMeta) ? allCategoryMeta : [])
+        .concat(Array.isArray(activeCategoryMeta) ? activeCategoryMeta : []);
+
+    const matchedCategory = catMeta.find((category) => {
+        const categoryKey = normalizeCategoryKey(category?.key || category?.name || '');
+        if (!categoryKey) return false;
+        if (categoryKey === targetKey || categoryKey === sectionNameKey) return true;
+        if (targetKey === 'combos' && categoryKey.includes('combo')) return true;
+        if (targetKey === 'perros y salchipapas' && (categoryKey.includes('perro') || categoryKey.includes('salchipapa'))) return true;
+        if (sectionNameKey.includes(categoryKey) || categoryKey.includes(sectionNameKey)) return true;
+        return false;
+    });
+    if (matchedCategory?.image_url) return matchedCategory.image_url;
+
+    const fallbackProduct = (latestProducts || []).find((product) => {
+        const productCategory = normalizeCategoryKey(product.categoria || product.category || '');
+        if (!productCategory) return false;
+        if (productCategory === targetKey || productCategory === sectionNameKey) return true;
+        if (targetKey === 'combos' && productCategory.includes('combo')) return true;
+        if (targetKey === 'perros y salchipapas' && (productCategory.includes('perro') || productCategory.includes('salchipapa'))) return true;
+        if (sectionNameKey.includes(productCategory) || productCategory.includes(sectionNameKey)) return true;
+        return false;
+    });
+    return String(fallbackProduct?.imagen_url || fallbackProduct?.image_url || '').trim();
+}
+
 function openMenuModal() {
     const modal = document.getElementById('menuModal');
     if (!modal) return;
 
-    const catMeta = (Array.isArray(allCategoryMeta) ? allCategoryMeta : [])
-        .concat(Array.isArray(activeCategoryMeta) ? activeCategoryMeta : []);
     modal.querySelectorAll('.menu-section[data-section-name]').forEach(section => {
         const sectionKey = normalizeCategoryKey(section.dataset.sectionName || '');
         if (!sectionKey || sectionKey === normalizeCategoryKey('PORTADA')) return;
-        const matched = catMeta.find(c => normalizeCategoryKey(c?.name || '') === sectionKey);
-        if (matched?.image_url) {
+        const resolvedImage = resolveMenuSectionImage(section);
+        if (resolvedImage) {
             const img = section.querySelector('img.menu-image');
-            if (img) img.src = matched.image_url;
+            if (img) {
+                img.src = resolvedImage;
+                img.onerror = () => { if (img.src !== window.location.origin + _IMG_FINAL_FALLBACK) img.src = _IMG_FINAL_FALLBACK; };
+            }
         }
     });
 
@@ -12240,6 +12323,8 @@ function _makeMenuCarouselCard(product) {
     const card = document.createElement('div');
     card.className = 'product-card-mobile';
     card.dataset.productId = product.id || '';
+    card.dataset.wmName = product.nombre || '';
+    card.dataset.wmCat = product.categoria || '';
 
     const wrap = document.createElement('div');
     wrap.className = 'card-image-wrapper';
@@ -12397,6 +12482,7 @@ function renderMenuCarousels() {
     }
 
     syncOrderingAvailabilityUI();
+    _wmSync();
 }
 
 // Chips de categoria pegajosos arriba de #menuCarouselScreen: uno por cada categoria con
@@ -12416,7 +12502,20 @@ function renderCatalogChips() {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'catalog-chip';
-        chip.textContent = cat.name;
+        // Web moderna: cada chip lleva la foto del primer producto de su categoría (como El Corral).
+        const _chipProd = allProds.find(p => normalizeCategoryKey(String(p.categoria || '')) === cat.key && String(p.imagen_url || p.image_url || '').trim());
+        if (_chipProd) {
+            chip.classList.add('wm-chip-foto');
+            const _ci = document.createElement('img');
+            _ci.src = String(_chipProd.imagen_url || _chipProd.image_url).trim();
+            _ci.alt = '';
+            _ci.loading = 'lazy';
+            _ci.onerror = () => _ci.remove();
+            chip.appendChild(_ci);
+        }
+        const _ct = document.createElement('span');
+        _ct.textContent = cat.name;
+        chip.appendChild(_ct);
         chip.dataset.target = 'cat-section-' + cat.key;
         chip.addEventListener('click', () => {
             // Resaltar al instante en vez de esperar a que el IntersectionObserver (threshold
@@ -14740,3 +14839,467 @@ function _almPubSfx(tipo, cat) {
         });
     } catch (_) { /* sin audio */ }
 }
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WEB MODERNA (19 dic 2026, aprobada por Johan sobre la vista previa)
+// Ideas tomadas de El Corral / KFC: interruptor Domicilio–Recoger arriba, ubicación tomada
+// sola al entrar (GPS del navegador + dirección por Nominatim), valor del domicilio visible
+// desde el inicio y sumado al total, contador − n + en cada tarjeta, barra fija "Ver mi
+// pedido" con el total real y pago con 2 botones grandes (Efectivo o Transferencia Llave Bre-B).
+// El pedido sigue terminando en WhatsApp como antes. Estilos: web-moderna.css.
+// Para quitarlo: borrar este bloque, las llamadas _wm* y el <link> de web-moderna.css.
+// ═════════════════════════════════════════════════════════════════════════════
+// var (no const): renderCartUI puede llamar a _wmSync antes de que el archivo llegue aquí.
+var WM_LOC_KEY = 'roal-wm-ubicacion-v1';
+var WM_MODE_KEY = 'roal-wm-modo-v1';
+var _wm = { loc: null, textOnly: null, mode: 'delivery', ui: null, askedThisVisit: false, busy: false };
+
+function _wmLoad() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(WM_LOC_KEY) || 'null');
+        if (raw && Number.isFinite(Number(raw.latitude)) && Number.isFinite(Number(raw.longitude))) _wm.loc = raw;
+        else if (raw && raw.textOnly && raw.address) _wm.textOnly = { address: raw.address, extra: raw.extra || '', ref: raw.ref || '' };
+        _wm.mode = localStorage.getItem(WM_MODE_KEY) === 'pickup' ? 'pickup' : 'delivery';
+    } catch (_) { /* sin almacenamiento */ }
+}
+function _wmSave() {
+    try {
+        if (_wm.loc) localStorage.setItem(WM_LOC_KEY, JSON.stringify(_wm.loc));
+        else if (_wm.textOnly) localStorage.setItem(WM_LOC_KEY, JSON.stringify({ ..._wm.textOnly, textOnly: true }));
+        else localStorage.removeItem(WM_LOC_KEY);
+        localStorage.setItem(WM_MODE_KEY, _wm.mode);
+    } catch (_) { /* sin almacenamiento */ }
+}
+
+// Valor del domicilio para una ubicación: barrio especial (tarifa fija de Fodexa) gana sobre la
+// zona por GPS, igual que en el checkout. null = fuera de zona (un asesor lo confirma).
+function _wmFee(loc) {
+    if (!loc) return null;
+    try {
+        const barrio = findBarrioEspecial([loc.address, loc.barrio].filter(Boolean).join(' '), _barriosEspeciales);
+        if (barrio) return barrio.tarifa;
+    } catch (_) { /* sigue con la zona */ }
+    const zone = findDeliveryZoneForLocation({ latitude: Number(loc.latitude), longitude: Number(loc.longitude) });
+    return zone ? zone.fee : null;
+}
+
+async function _wmReverse(lat, lng) {
+    try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=es`;
+        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        const a = data.address || {};
+        const calle = a.road ? (a.house_number ? `${a.road} # ${a.house_number}` : a.road) : '';
+        const barrio = a.neighbourhood || a.suburb || a.quarter || a.residential || '';
+        const texto = calle && barrio ? `${calle}, ${barrio}` : (calle || barrio || '');
+        return { address: texto, barrio };
+    } catch (_) {
+        return { address: '', barrio: '' };
+    }
+}
+
+function _wmBuildUI() {
+    const screen = document.getElementById('menuCarouselScreen');
+    const chips = document.getElementById('catalogChipsBar');
+    if (!screen || !chips || document.getElementById('wmBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'wmBar';
+    bar.className = 'wm-bar';
+    bar.innerHTML = `
+        <div class="wm-seg" id="wmSeg" data-v="delivery" role="group" aria-label="Cómo recibes tu pedido">
+            <span class="wm-knob" aria-hidden="true"></span>
+            <button type="button" data-v="delivery">🛵 Domicilio</button>
+            <button type="button" data-v="pickup">🥡 Recoger</button>
+        </div>
+        <button type="button" class="wm-loc" id="wmLoc">
+            <span class="wm-dot" aria-hidden="true"></span>
+            <span class="wm-loc-txt"><small id="wmLocLbl">Entregar en</small><b id="wmLocAddr">Toca para usar tu ubicación</b><em id="wmLocFee"></em></span>
+            <span class="wm-chg" id="wmLocChg">Cambiar</span>
+        </button>`;
+    screen.insertBefore(bar, chips);
+
+    const cartBar = document.createElement('button');
+    cartBar.type = 'button';
+    cartBar.id = 'wmCartBar';
+    cartBar.className = 'wm-cartbar';
+    cartBar.innerHTML = `<span class="wm-cb-n" id="wmCbN">0</span><span class="wm-cb-t"><b>Ver mi pedido</b><small id="wmCbSub">con domicilio</small></span><span class="wm-cb-tot" id="wmCbTot">$0</span>`;
+    cartBar.addEventListener('click', () => { _hapticTap(); openCartDrawer(); });
+    document.body.appendChild(cartBar);
+
+    const veil = document.createElement('div');
+    veil.className = 'wm-veil';
+    const sheet = document.createElement('section');
+    sheet.className = 'wm-sheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'Dirección de entrega');
+    sheet.innerHTML = `
+        <div class="wm-grab"></div>
+        <div id="wmFinding">
+            <h3 class="wm-h">¿A dónde te lo llevamos?</h3>
+            <p class="wm-sub">Estamos tomando tu ubicación para llenar la dirección por ti.</p>
+            <div class="wm-radar" aria-hidden="true"><span>📍</span></div>
+        </div>
+        <div id="wmForm" hidden>
+            <h3 class="wm-h" id="wmFormTitle">¡Te encontramos!</h3>
+            <p class="wm-sub" id="wmFormSub">Revisa la dirección. En el pago puedes mover el pin si hace falta.</p>
+            <div class="wm-map" id="wmMap" hidden></div>
+            <label class="wm-field"><span>Dirección</span><input type="text" id="wmAddr" autocomplete="street-address" placeholder="Ej: Calle 21 # 14-35, barrio Centro"></label>
+            <div class="wm-f2">
+                <label class="wm-field"><span>Casa / apto</span><input type="text" id="wmExtra" placeholder="Ej: apto 302"></label>
+                <label class="wm-field"><span>Referencia</span><input type="text" id="wmRef" placeholder="Opcional"></label>
+            </div>
+            <p class="wm-zone" id="wmZone"></p>
+            <button type="button" class="wm-btn" id="wmConfirm">Confirmar dirección</button>
+            <button type="button" class="wm-link" id="wmRetry">📍 Usar mi ubicación actual</button>
+        </div>`;
+    document.body.appendChild(veil);
+    document.body.appendChild(sheet);
+
+    _wm.ui = {
+        bar, cartBar, veil, sheet,
+        seg: bar.querySelector('#wmSeg'),
+        loc: bar.querySelector('#wmLoc'),
+        lbl: bar.querySelector('#wmLocLbl'),
+        addr: bar.querySelector('#wmLocAddr'),
+        fee: bar.querySelector('#wmLocFee'),
+        chg: bar.querySelector('#wmLocChg'),
+        finding: sheet.querySelector('#wmFinding'),
+        form: sheet.querySelector('#wmForm'),
+        formTitle: sheet.querySelector('#wmFormTitle'),
+        formSub: sheet.querySelector('#wmFormSub'),
+        inAddr: sheet.querySelector('#wmAddr'),
+        inExtra: sheet.querySelector('#wmExtra'),
+        inRef: sheet.querySelector('#wmRef'),
+        zone: sheet.querySelector('#wmZone'),
+        map: sheet.querySelector('#wmMap'),
+        pending: null
+    };
+
+    _wm.ui.seg.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-v]');
+        if (!b) return;
+        _hapticTap();
+        _wm.mode = b.dataset.v === 'pickup' ? 'pickup' : 'delivery';
+        _wmSave();
+        _wmSync();
+        if (_wm.mode === 'delivery' && !_wm.loc) _wmAskLocation();
+    });
+    _wm.ui.loc.addEventListener('click', () => {
+        if (_wm.mode !== 'delivery') return;
+        if (_wm.loc || _wm.textOnly) _wmOpenForm(_wm.loc || _wm.textOnly, false); else _wmAskLocation();
+    });
+    veil.addEventListener('click', _wmCloseSheet);
+    sheet.querySelector('#wmConfirm').addEventListener('click', _wmConfirm);
+    sheet.querySelector('#wmRetry').addEventListener('click', _wmAskLocation);
+    _wm.ui.inAddr.addEventListener('input', () => { _wm.ui.inAddr.classList.remove('wm-err'); });
+}
+
+function _wmOpenSheet() {
+    if (!_wm.ui) return;
+    _wm.ui.veil.classList.add('is-on');
+    _wm.ui.sheet.classList.add('is-on');
+}
+function _wmCloseSheet() {
+    if (!_wm.ui) return;
+    _wm.ui.veil.classList.remove('is-on');
+    _wm.ui.sheet.classList.remove('is-on');
+}
+
+function hasGpsSub(loc) { return !!loc && Number.isFinite(Number(loc.latitude)); }
+function _wmZoneText(loc) {
+    const ui = _wm.ui;
+    const hasGps = !!loc && Number.isFinite(Number(loc.latitude));
+    const fee = hasGps ? _wmFee(loc) : null;
+    ui.zone.className = 'wm-zone' + (hasGps && fee == null ? ' is-out' : '');
+    ui.zone.textContent = !hasGps ? '' : (fee != null ? `✓ Llegamos hasta aquí · Domicilio ${formatCurrency(fee)}` : 'Quedas fuera de nuestra zona normal: un asesor te confirma el valor del domicilio.');
+}
+
+// Mapa chiquito con el punto del GPS. El cliente no tiene que tocarlo; si el punto quedó
+// corrido, lo arrastra y la dirección y el domicilio se recalculan solos.
+function _wmShowMap(loc) {
+    const ui = _wm.ui;
+    if (!ui.map) return;
+    const hasGps = !!loc && Number.isFinite(Number(loc.latitude));
+    ui.map.hidden = !hasGps;
+    if (!hasGps) return;
+    _ensureLeaflet().then(() => {
+        const ll = [Number(loc.latitude), Number(loc.longitude)];
+        if (!ui.leaflet) {
+            ui.leaflet = L.map(ui.map, { zoomControl: false, attributionControl: false }).setView(ll, 17);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(ui.leaflet);
+            ui.marker = L.marker(ll, { draggable: true }).addTo(ui.leaflet);
+            ui.marker.on('dragend', async () => {
+                const p = ui.marker.getLatLng();
+                if (!ui.pending) return;
+                ui.pending.latitude = p.lat; ui.pending.longitude = p.lng;
+                _wmZoneText(ui.pending);
+                const r = await _wmReverse(p.lat, p.lng);
+                if (r.address) { ui.inAddr.value = r.address; ui.pending.address = r.address; ui.pending.barrio = r.barrio; }
+            });
+        } else {
+            ui.leaflet.setView(ll, 17);
+            ui.marker.setLatLng(ll);
+        }
+        setTimeout(() => ui.leaflet.invalidateSize(), 350);
+    }).catch(() => { ui.map.hidden = true; });
+}
+
+function _wmOpenForm(loc, found) {
+    const ui = _wm.ui;
+    if (!ui) return;
+    ui.pending = loc ? { ...loc } : null;
+    ui.finding.hidden = true;
+    ui.form.hidden = false;
+    ui.formTitle.textContent = found ? '¡Te encontramos!' : (loc ? 'Tu dirección de entrega' : 'Escribe tu dirección');
+    ui.formSub.textContent = hasGpsSub(loc)
+        ? 'Revisa la dirección. Si el punto quedó corrido, arrástralo en el mapa.'
+        : 'No pudimos tomar tu ubicación. Escribe la dirección; en el pago la ubicas en el mapa.';
+    ui.inAddr.value = loc?.address || '';
+    ui.inExtra.value = loc?.extra || '';
+    ui.inRef.value = loc?.ref || '';
+    _wmZoneText(loc);
+    _wmOpenSheet();
+    _wmShowMap(loc);
+}
+
+function _wmAskLocation() {
+    if (!_wm.ui || _wm.busy) return;
+    _wm.askedThisVisit = true;
+    if (!navigator.geolocation) { _wmOpenForm(null, false); return; }
+    _wm.busy = true;
+    _wm.ui.finding.hidden = false;
+    _wm.ui.form.hidden = true;
+    _wmOpenSheet();
+    // Si el cliente no contesta el permiso, a los 30 s le dejamos escribir la dirección.
+    let settled = false;
+    const guard = setTimeout(() => { if (settled) return; settled = true; _wm.busy = false; _wmOpenForm(_wm.loc, false); }, 30000);
+    // GPS preciso (19 dic, Johan: le marcaba San Andrés estando en Villa Carolina): en vez de la
+    // primera lectura (que puede ser vieja o por wifi), escuchamos el GPS hasta 10 s y nos
+    // quedamos con la lectura más precisa; paramos antes si ya está a 25 m o menos.
+    let best = null, watchId = null, stopTimer = null;
+    const finish = async () => {
+        if (settled) return;
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+        clearTimeout(stopTimer);
+        if (!best) { settled = true; clearTimeout(guard); _wm.busy = false; _wmOpenForm(_wm.loc, false); return; }
+        const lat = best.coords.latitude, lng = best.coords.longitude;
+        const r = await _wmReverse(lat, lng);
+        if (settled) return;
+        settled = true; clearTimeout(guard);
+        _wm.busy = false;
+        _wmOpenForm({ latitude: lat, longitude: lng, accuracy: Math.round(best.coords.accuracy || 0), address: r.address, barrio: r.barrio, extra: _wm.loc?.extra || '', ref: _wm.loc?.ref || '' }, true);
+    };
+    watchId = navigator.geolocation.watchPosition((pos) => {
+        if (settled) return;
+        if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+        if (!stopTimer) stopTimer = setTimeout(finish, 10000);
+        if (best.coords.accuracy <= 25) finish();
+    }, () => {
+        if (settled) return;
+        if (best) { finish(); return; }
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+        settled = true; clearTimeout(guard);
+        _wm.busy = false;
+        _wmOpenForm(_wm.loc, false);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
+function _wmConfirm() {
+    const ui = _wm.ui;
+    if (!ui) return;
+    const address = ui.inAddr.value.trim();
+    if (!address) { ui.inAddr.classList.add('wm-err'); ui.inAddr.focus(); return; }
+    if (ui.pending && Number.isFinite(Number(ui.pending.latitude))) {
+        _wm.loc = { ...ui.pending, address, extra: ui.inExtra.value.trim(), ref: ui.inRef.value.trim(), at: Date.now() };
+        _wm.textOnly = null;
+    } else {
+        // Sin GPS: se guarda solo el texto; el pin se pone en el mapa del pago.
+        _wm.loc = null;
+        _wm.textOnly = { address, extra: ui.inExtra.value.trim(), ref: ui.inRef.value.trim() };
+    }
+    _wmSave();
+    _wmCloseSheet();
+    _wmSync();
+}
+
+// Pregunta la ubicación sola al entrar (como la app de El Corral), una vez por visita, cuando el
+// menú ya está a la vista y nada lo tapa (splash, resumen, anuncio o un modal).
+function _wmAutoAsk() {
+    let tries = 0;
+    const timer = setInterval(() => {
+        tries += 1;
+        if (tries > 60 || _wm.askedThisVisit || _wm.loc || _wm.textOnly || _wm.mode !== 'delivery') { clearInterval(timer); return; }
+        const screen = document.getElementById('menuCarouselScreen');
+        if (!screen || screen.hidden || !_wm.ui) return;
+        const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+        if (!el || !screen.contains(el)) return;
+        clearInterval(timer);
+        _wmAskLocation();
+    }, 1500);
+}
+
+function _wmSync() {
+    if (!_wm || !_wm.ui) return;
+    const ui = _wm.ui;
+    const isDelivery = _wm.mode === 'delivery';
+    ui.seg.dataset.v = _wm.mode;
+    ui.seg.querySelectorAll('button[data-v]').forEach((b) => b.classList.toggle('is-on', b.dataset.v === _wm.mode));
+
+    const fee = isDelivery && _wm.loc ? _wmFee(_wm.loc) : null;
+    if (!isDelivery) {
+        ui.lbl.textContent = 'Recoges en';
+        ui.addr.textContent = 'Roal Burger · te avisamos cuando esté listo';
+        ui.fee.textContent = '';
+        ui.chg.hidden = true;
+        ui.loc.classList.add('is-ok');
+    } else if (_wm.loc) {
+        ui.lbl.textContent = 'Entregar en · tomada de tu ubicación';
+        ui.addr.textContent = [_wm.loc.address || 'Tu ubicación', _wm.loc.barrio].filter(Boolean).join(', ');
+        ui.fee.textContent = fee != null ? `Domicilio ${formatCurrency(fee)} · ya va en tu total` : 'Domicilio: un asesor te confirma el valor';
+        ui.chg.hidden = false;
+        ui.loc.classList.add('is-ok');
+    } else if (_wm.textOnly) {
+        ui.lbl.textContent = 'Entregar en';
+        ui.addr.textContent = _wm.textOnly.address;
+        ui.fee.textContent = 'Domicilio: lo calculamos al ubicarte en el mapa del pago';
+        ui.chg.hidden = false;
+        ui.loc.classList.remove('is-ok');
+    } else {
+        ui.lbl.textContent = 'Entregar en';
+        ui.addr.textContent = 'Toca para usar tu ubicación';
+        ui.fee.textContent = '';
+        ui.chg.hidden = true;
+        ui.loc.classList.remove('is-ok');
+    }
+
+    // Barra fija del pedido con el total real (productos + domicilio cuando ya se conoce).
+    const count = getCartProductCount();
+    const products = getCartTotalAmount();
+    ui.cartBar.classList.toggle('is-on', count > 0);
+    document.body.classList.toggle('wm-has-cart', count > 0);
+    const prevN = Number(ui.cartBar.dataset.n || 0);
+    ui.cartBar.dataset.n = String(count);
+    document.getElementById('wmCbN').textContent = String(count);
+    const sub = document.getElementById('wmCbSub');
+    const tot = document.getElementById('wmCbTot');
+    if (!isDelivery) { tot.textContent = formatCurrency(products); sub.textContent = 'recoges en el local'; }
+    else if (fee != null) { tot.textContent = formatCurrency(products + fee); sub.textContent = 'con domicilio incluido'; }
+    else { tot.textContent = formatCurrency(products); sub.textContent = '+ domicilio según tu zona'; }
+    if (count > prevN) { ui.cartBar.classList.remove('wm-pop'); void ui.cartBar.offsetWidth; ui.cartBar.classList.add('wm-pop'); }
+
+    _wmSyncCards();
+}
+
+// Contador − n + en cada tarjeta: el + sigue abriendo las opciones del producto (tamaño,
+// bebida…), el − quita una unidad de la última línea de ese producto en el carrito.
+function _wmLinesFor(name, cat) {
+    const n = normalizeCategoryKey(name), c = normalizeCategoryKey(cat);
+    return shoppingCart.filter((it) => !it.parentKey
+        && normalizeCategoryKey(it.categoryName || '') === c
+        && normalizeCategoryKey(it.productName || '').startsWith(n));
+}
+function _wmSyncCards() {
+    document.querySelectorAll('#menuCarouselScreen .product-card-mobile[data-wm-name]').forEach((card) => {
+        const row = card.querySelector('.pcm-info-row');
+        const add = row?.querySelector('.pcm-add-btn');
+        if (!row || !add) return;
+        const qty = _wmLinesFor(card.dataset.wmName, card.dataset.wmCat).reduce((t, it) => t + Number(it.quantity || 0), 0);
+        let step = row.querySelector('.wm-step');
+        if (qty > 0) {
+            if (!step) {
+                step = document.createElement('div');
+                step.className = 'wm-step';
+                const minus = document.createElement('button');
+                minus.type = 'button';
+                minus.className = 'wm-minus';
+                minus.setAttribute('aria-label', 'Quitar uno de ' + card.dataset.wmName);
+                minus.textContent = '−';
+                minus.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const lines = _wmLinesFor(card.dataset.wmName, card.dataset.wmCat);
+                    const last = lines[lines.length - 1];
+                    if (last) { _hapticTap(); updateCartItemQuantity(last.itemKey, -1); }
+                });
+                const num = document.createElement('span');
+                num.className = 'wm-qty';
+                step.appendChild(minus);
+                step.appendChild(num);
+                row.insertBefore(step, add);
+                step.appendChild(add);
+            }
+            const num = step.querySelector('.wm-qty');
+            if (num.textContent !== String(qty)) {
+                num.textContent = String(qty);
+                num.classList.remove('wm-pop'); void num.offsetWidth; num.classList.add('wm-pop');
+            }
+        } else if (step) {
+            row.appendChild(add);
+            step.remove();
+        }
+    });
+}
+
+// Pago con 2 botones grandes; el <select> de siempre queda escondido detrás y sigue siendo el
+// que manda (updatePaymentFlowState / submitPaymentFlow no cambian).
+function _wmPaymentCards(modal) {
+    try {
+        const select = modal.querySelector('#paymentMethodSelect');
+        const field = select?.closest('.support-field');
+        if (!select || !field) return;
+        const cards = document.createElement('div');
+        cards.className = 'wm-pays';
+        cards.innerHTML = `
+            <button type="button" class="wm-pay" data-v="efectivo"><span class="wm-pay-i">💵</span><b>Efectivo</b><small>Pagas al recibir</small></button>
+            <button type="button" class="wm-pay" data-v="transferencia"><span class="wm-pay-i">🏦</span><b>Transferencia</b><small>Llave Bre-B · cualquier banco</small></button>`;
+        field.hidden = true;
+        field.parentNode.insertBefore(cards, field);
+        cards.addEventListener('click', (e) => {
+            const b = e.target.closest('.wm-pay');
+            if (!b) return;
+            _hapticTap();
+            select.value = b.dataset.v;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            cards.querySelectorAll('.wm-pay').forEach((x) => x.classList.toggle('is-on', x === b));
+        });
+    } catch (_) { /* queda el select de siempre */ }
+}
+
+// Al abrir "Finaliza tu pedido": deja escogido Domicilio/Recoger y, si ya tenemos la ubicación,
+// llena la dirección y pone el pin (sin volver a buscarla por texto). Devuelve true si llenó algo.
+function _wmPrefillCheckout() {
+    try {
+        if (!checkoutInfoUI || !_wm || !_wm.ui) return false;
+        if (_wm.mode === 'pickup') {
+            checkoutInfoUI.fulfillmentType.value = 'pickup';
+            updateCheckoutInfoModalState();
+            return false;
+        }
+        const usingSaved = (checkoutInfoUI.savedAddresses || []).length > 0 && Number(checkoutInfoUI.selectedAddressIndex ?? -1) >= 0;
+        if (usingSaved) return false;
+        const src = _wm.loc || _wm.textOnly;
+        if (!src || !checkoutInfoUI.address || checkoutInfoUI.address.value.trim()) return false;
+        checkoutInfoUI.address.value = [
+            [src.address, src.barrio].filter(Boolean).join(', '),
+            src.extra,
+            src.ref ? 'Ref: ' + src.ref : ''
+        ].filter(Boolean).join(' · ');
+        if (_wm.loc) {
+            setCheckoutDeliveryLocation(Number(_wm.loc.latitude), Number(_wm.loc.longitude));
+            _confirmCheckoutDeliveryLocation();
+            initializeCheckoutDeliveryMap();
+        }
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
+function _wmInit() {
+    _wmLoad();
+    _wmBuildUI();
+    _wmSync();
+    _wmAutoAsk();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _wmInit); else _wmInit();

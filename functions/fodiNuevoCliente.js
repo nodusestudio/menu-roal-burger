@@ -73,16 +73,70 @@ const TOOL = {
     input_schema: { type: 'object', properties: { dias: { type: 'number', description: 'Ventana para ofertas enviadas/resultados (1-90, por defecto 30).' } } }
 };
 
+// Misma regla que nuevoCliente() pero SIN leer clientes/pedidos completos: primero filtra las conversaciones (barato) y,
+// solo para los pocos candidatos que quedan, busca ese teléfono en clientes, pedidos y ofertas «nuevo» (consultas por número).
+// `excluir` = números (10 dígitos) ya avisados: ni se consultan. Devuelve como máximo 10 en `lista`.
+async function listaRapida(db, ahora = Date.now(), excluir = new Set()) {
+    const cfgSnap = await db.collection('configuracion').doc('fidelizacion').get();
+    const cfg = cfgSnap.exists ? cfgSnap.data() || {} : {};
+    const espera = (Number(cfg.nuevoEsperaMin) || 30) * 60000;
+    const [convSnap, entSnap] = await Promise.all([
+        db.collection('agent_conversations').orderBy('updatedAt', 'desc').limit(500).get(),
+        db.collection('wa_entrantes').orderBy('ultimoAt', 'desc').limit(300).get()
+    ]);
+    const conversaciones = convSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const ya = new Set(conversaciones.map((c) => c.id));
+    const entrantes = entSnap.docs.map((d) => require('./waEntrantes').comoConversacion({ k: d.id, ...d.data() })).filter((c) => !ya.has(c.id));
+    const candidatos = conversaciones.concat(entrantes).map((cv) => {
+        const tel = String((cv.customerInfo && cv.customerInfo.phone) || String(cv.id).replace(/^wa_/, '')).replace(/\D/g, '');
+        return { cv, tel, k: llave(tel), t: ms(cv.updatedAt) };
+    }).filter((x) => x.k && !excluir.has(x.k) && String(x.cv.id).startsWith('wa_') && x.cv.channel !== 'web'
+        && !x.cv.humanControl && !x.cv.blocked && !x.cv.lastOrderId && x.cv.status !== 'archived'
+        && x.t && ahora - x.t >= espera && ahora - x.t <= MAX_HORAS * 3600000);
+    const lista = [];
+    const vistos = new Set();
+    for (const x of candidatos) {
+        if (lista.length >= 10) break;
+        if (vistos.has(x.k)) continue;
+        vistos.add(x.k);
+        if (await _yaConocido(db, x.k, ahora)) continue;
+        lista.push({ telefono: x.tel, nombre: (x.cv.customerInfo && x.cv.customerInfo.name) || '', hace_min: Math.round((ahora - x.t) / 60000), ultimo_mensaje: String(x.cv.lastMessageText || '').slice(0, 90) });
+    }
+    return { para_escribir_ahora: lista.length, lista };
+}
+
+// ¿Este número ya es cliente, ya pidió o ya recibió la oferta «nuevo» en los últimos 30 días? (consultas por teléfono, pocas lecturas)
+async function _yaConocido(db, k, ahora) {
+    const d = [k, `57${k}`];
+    const v = [k, `57${k}`, `+57${k}`];
+    const [c1, c2, c3, c4, c5, c6, p1, p2, e1] = await Promise.all([
+        db.collection('clientes').doc(`phone_${k}`).get(),
+        db.collection('clientes').doc(`phone_57${k}`).get(),
+        db.collection('clientes').where('customerPhoneDigits', 'in', d).limit(1).get(),
+        db.collection('clientes').where('customerPhone', 'in', v).limit(1).get(),
+        db.collection('clientes').where('telefono', 'in', v).limit(1).get(),
+        db.collection('clientes').where('customerPhoneDigits', 'in', v).limit(1).get(),
+        db.collection('pedidos').where('customerPhoneDigits', 'in', d).limit(5).get(),
+        db.collection('pedidos').where('customerPhone', 'in', v).limit(5).get(),
+        db.collection('fidelizacion_envios').where('motivo', '==', 'nuevo').where('telefono', 'in', v).get()
+    ]);
+    if (c1.exists || c2.exists || !c3.empty || !c4.empty || !c5.empty || !c6.empty) return true;
+    const pedido = p1.docs.concat(p2.docs).some((x) => { const o = x.data() || {}; return !o.anulado && !o.voided; });
+    if (pedido) return true;
+    return e1.docs.some((x) => { const e = x.data() || {}; return e.descartado !== true && ahora - ms(e.creadoAt) < 30 * DIA_MS; });
+}
+
 // Aviso push: cada vez que aparece alguien NUEVO en la lista «Para escribir ahora» (una sola vez por número).
 // Estado en configuracion/nuevo_cliente_aviso { avisados: { <10 dígitos>: ms } }; se limpia lo de más de 2 días.
 async function avisarNuevos(db, ahora = Date.now(), enviar = null) {
-    const r = await nuevoCliente(db, {}, ahora);
     const ref = db.collection('configuracion').doc('nuevo_cliente_aviso');
     const snap = await ref.get();
     const prev = (snap.exists && snap.data().avisados) || {};
     const vigentes = {};
     Object.keys(prev).forEach((k) => { if (ahora - Number(prev[k]) < 2 * DIA_MS) vigentes[k] = prev[k]; });
-    const nuevos = r.lista.filter((x) => !vigentes[llave(x.telefono)]);
+    // AHORRO: ya no se leen todos los clientes y pedidos cada 15 min; solo se consulta el teléfono de quien aún no fue avisado.
+    const r = await listaRapida(db, ahora, new Set(Object.keys(vigentes)));
+    const nuevos = r.lista;
     if (!nuevos.length) return { avisados: 0, lista: r.para_escribir_ahora };
     const push = enviar || ((o) => require('./pushAdmin').enviarPush(db, o));
     const primero = nuevos[0];
@@ -98,4 +152,4 @@ async function avisarNuevos(db, ahora = Date.now(), enviar = null) {
     return { avisados: nuevos.length, lista: r.para_escribir_ahora };
 }
 
-module.exports = { nuevoCliente, avisarNuevos, TOOL };
+module.exports = { nuevoCliente, avisarNuevos, listaRapida, TOOL };

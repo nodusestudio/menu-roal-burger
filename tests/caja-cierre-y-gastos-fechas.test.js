@@ -158,3 +158,33 @@ test('Finanzas: borrar o cambiar la cuenta de un gasto del cajón corrige el cie
     assert.equal(cierre.gastosDetalle[1].paymentMethod, 'efectivo', 'no toca el original');
     assert.throws(() => cierreConGastoCambiado(cierre, 5, 'borrar'));
 });
+
+test('Finanzas cuadra: Entra suma lo mismo que Ventas y la suma de los días es igual al rango (Por día = Balance = Por mes)', () => {
+    const a = js.indexOf('// SYNC:hoja-dia:inicio');
+    const b = js.indexOf('// SYNC:hoja-dia:fin');
+    const { hojaDelDia } = new Function(`${js.slice(a, b)}\n return { hojaDelDia };`)();
+    const cierres = [
+        // cierre normal
+        { _dia: '2026-12-01', ingresosTotal: 500000, gastosTotal: 30000, ingresosMethod: { efectivo: 300000, bancolombia: 200000 }, gastosMethod: { efectivo: 30000 } },
+        // pago dividido viejo sin repartir (queda 6.500 sin cuenta) → va a Otro
+        { _dia: '2026-12-02', ingresosTotal: 106500, ingresosMethod: { efectivo: 100000, split: 6500 } },
+        // cierre viejo sin ingresosMethod: methodTotals es lo que quedó
+        { _dia: '2026-12-03', ingresosTotal: 400000, gastosTotal: 50000, methodTotals: { efectivo: 150000, nequi: 200000 }, gastosMethod: { efectivo: 50000 } },
+        // gasto sin cuenta dentro del total del cierre
+        { _dia: '2026-12-04', ingresosTotal: 100000, gastosTotal: 20000, ingresosMethod: { efectivo: 100000 }, gastosMethod: { efectivo: 15000 } },
+    ];
+    const externos = [{ _dia: '2026-12-03', paymentMethod: 'bancolombia', monto: 70000 }];
+    const suma = (o) => Object.values(o).reduce((t, v) => t + v, 0);
+    const dias = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map((d) => hojaDelDia({ dia: d, cierres, externos }));
+    dias.forEach((h) => assert.equal(Math.round(suma(h.entra)), Math.round(h.ventas), `Entra = Ventas el ${h.dia}`));
+    assert.deepEqual(dias[1].entra, { efectivo: 100000, otro: 6500 });
+    assert.deepEqual(dias[2].entra, { efectivo: 200000, nequi: 200000 });
+    assert.deepEqual(dias[3].sale, { efectivo: 15000, otro: 5000 });
+    const rango = hojaDelDia({ dia: '2026-12-01', hasta: '2026-12-04', cierres, externos });
+    assert.equal(rango.ventas, dias.reduce((t, h) => t + h.ventas, 0));
+    assert.equal(rango.totalEntra, dias.reduce((t, h) => t + h.totalEntra, 0));
+    assert.equal(rango.totalSale, dias.reduce((t, h) => t + h.totalSale, 0));
+    assert.equal(rango.totalSale, 30000 + 50000 + 70000 + 20000, 'Sale = gastos del cajón + gastos desde cuenta');
+    const mes = hojaDelDia({ dia: '2026-12-01', hasta: '2026-12-31', cierres, externos });
+    assert.equal(mes.totalEntra - mes.totalSale, rango.totalEntra - rango.totalSale, 'Por mes = Balance');
+});
