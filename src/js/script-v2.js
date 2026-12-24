@@ -11821,8 +11821,8 @@ async function _abrirVentanaBienvenida() {
     card.querySelectorAll('.wm-bv-dyn').forEach((n) => n.remove());
     const img = document.getElementById('openingAdImage');
     const cta = document.getElementById('openingAdCtaBtn');
-    if (img) img.hidden = true;
-    if (cta) cta.hidden = true;
+    if (img) { img.hidden = true; img.style.display = 'none'; }
+    if (cta) { cta.hidden = true; cta.style.display = 'none'; }
 
     const caja = document.createElement('div');
     caja.className = 'wm-bv-dyn';

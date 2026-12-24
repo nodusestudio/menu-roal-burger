@@ -377,7 +377,7 @@ body[data-theme] #combosScreen .combos-section-title,body[data-theme] #promoCaro
 .wm-sug-btn{width:100%;margin-top:12px;padding:12px;border:0;border-radius:999px;background:var(--wm-na);color:#fff;font:700 15px/1 'Poppins','Roboto',sans-serif;cursor:pointer;box-shadow:0 5px 12px rgba(254,107,0,.35);transition:transform .35s var(--wm-spring)}
 .wm-sug-btn:active{transform:scale(.95)}
 .wm-sug.wm-sug-modal{margin:0;box-shadow:none}
-.opening-ad-card.wm-bienvenida{background:var(--wm-cr)!important;border:0!important;border-radius:24px;color:var(--wm-ma);padding:18px 16px 16px;gap:0;max-height:88vh;overflow:auto}
+.opening-ad-card.wm-bienvenida{background:var(--wm-cr)!important;border:0!important;border-radius:24px;color:var(--wm-ma);padding:18px 16px 16px;gap:0;max-height:88vh;overflow-x:hidden;overflow-y:auto;position:relative}
 .wm-bv-dyn{display:flex;flex-direction:column;gap:12px;font-family:'Poppins','Roboto',sans-serif}
 .wm-bv-hola{margin:0;font:400 1.9rem/1 'Anton','Oswald',sans-serif;letter-spacing:.3px;color:var(--wm-ma)}
 .wm-bv-q{margin:0;font-weight:700;font-size:1rem;color:var(--wm-ma)}
@@ -385,4 +385,6 @@ body[data-theme] #combosScreen .combos-section-title,body[data-theme] #promoCaro
 .wm-bv-items{margin:0;font-size:.86rem;line-height:1.35;color:#6b5d50}
 .wm-bv-rep-btn{margin-top:6px;padding:12px;border:0;border-radius:999px;background:var(--wm-na);color:#fff;font:700 15px/1 'Poppins','Roboto',sans-serif;cursor:pointer;box-shadow:0 5px 12px rgba(254,107,0,.35)}
 .wm-bv-menu{padding:10px;border:0;background:none;color:var(--wm-ma);font:600 14px/1 'Poppins','Roboto',sans-serif;text-decoration:underline;cursor:pointer}
-.opening-ad-card.wm-bienvenida .opening-ad-close{background:var(--wm-ma);border-color:#fff}
+.opening-ad-card.wm-bienvenida .opening-ad-close{background:var(--wm-ma);border-color:#fff;top:10px;right:10px;z-index:2}
+.opening-ad-card.wm-bienvenida .opening-ad-img,.opening-ad-card.wm-bienvenida .opening-ad-cta{display:none!important}
+.wm-bv-dyn>.wm-sug-modal:first-child{margin-top:28px}
