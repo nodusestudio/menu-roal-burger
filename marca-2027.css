@@ -67,3 +67,7 @@ body{font-synthesis:none}
     .roal-hero-img{grid-area:img;align-self:center}
     .roal-info{justify-content:center;padding-left:max(24px,calc((100vw - 1180px)/2));padding-right:max(24px,calc((100vw - 1180px)/2))}
 }
+
+/* La categoría elegida se veía blanca sobre crema (no se leía): naranja oscuro */
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-chips-bar .catalog-chip.wm-chip-foto.is-active,
+body[data-theme='fodexa'] #menuCarouselScreen .catalog-chips-bar .catalog-chip.wm-chip-foto.is-active span{color:#c24f00 !important;-webkit-text-fill-color:#c24f00 !important}
