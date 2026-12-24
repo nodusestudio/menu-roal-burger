@@ -11811,7 +11811,16 @@ async function _abrirVentanaBienvenida() {
     _openingAdShown = true;
 
     const pedidos = cliente ? await _esperarPedidosCliente() : [];
-    const ultimo = pedidos.find((o) => Array.isArray(o.items) && o.items.length && !/cancel/i.test(String(o.status || '')));
+    let ultimo = pedidos.find((o) => Array.isArray(o.items) && o.items.length && !/cancel/i.test(String(o.status || '')));
+    // Si la lista de pedidos no llegó, se abre directo el último pedido guardado en la cuenta
+    // (abrir un pedido por su código interno está permitido; listar todos no).
+    if (!ultimo && cliente && cliente.lastOrderId) {
+        try {
+            const doc = await getPublicFirebaseDb().collection(ORDERS_COLLECTION).doc(cliente.lastOrderId).get();
+            const d = doc.exists ? { id: doc.id, ...doc.data() } : null;
+            if (d && Array.isArray(d.items) && d.items.length && !/cancel/i.test(String(d.status || ''))) ultimo = d;
+        } catch (_) {}
+    }
     const nombresUltimo = ultimo ? ultimo.items.map((it) => it.productName) : [];
     const sug = _sugeridoDelDia(nombresUltimo);
     if (!sug && !ultimo) return;
