@@ -14903,14 +14903,16 @@ async function _wmReverse(lat, lng) {
     }
 }
 
-// Enero 2027: desde el 2 de enero (hora de Colombia) las hamburguesas llevan 180 g de carne.
+// Enero 2027: las hamburguesas pasan a 180 g de carne (fecha por confirmar con Johan).
 // Los textos de Fodexa aún dicen "¼ lb"; aquí se muestran con 180 g sin tocar los datos.
 // Los combos se quedan en 125 g y sus textos no dicen "¼ lb", así que no cambian.
 function _gramosEnero(texto) {
     if (!texto) return texto;
-    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    // 24 dic 2026, Johan: el cambio de carne todavía NO va. Queda apagado hasta que él diga;
+    // para encenderlo, poner GRAMOS_ENERO_ACTIVO = true. ?prueba-2ene lo muestra solo para revisar.
+    const GRAMOS_ENERO_ACTIVO = false;
     const prueba = /[?&]prueba-2ene\b/.test(location.search);
-    if (hoy < '2027-01-02' && !prueba) return texto;
+    if (!GRAMOS_ENERO_ACTIVO && !prueba) return texto;
     return texto.replace(/(?:¼|1\/4)\s*(?:de\s*)?lb\.?/gi, '180 g');
 }
 
