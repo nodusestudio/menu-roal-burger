@@ -4434,27 +4434,46 @@ function _parseScheduledDeliveryMs(order) {
     return utcGuess - (bogotaAsUtc - utcGuess);
 }
 
+// SYNC:entrega-programada — "6:30 pm" a partir de scheduledTime "18:30" (hora de Colombia).
+function _horaProgramada12(order) {
+    const m = String(order?.scheduledTime || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (!m) return '';
+    const h = Number(m[1]);
+    return `${h % 12 || 12}:${m[2]} ${h >= 12 ? 'pm' : 'am'}`;
+}
+
+// Momento desde el que cuentan los avisos de un domicilio: en uno programado, 30 min antes de la entrega
+// (antes de eso no se avisa nada); en uno normal, la creación del pedido.
+function _inicioAvisosDomicilio(order, createdMs) {
+    const scheduledMs = _parseScheduledDeliveryMs(order);
+    return scheduledMs ? scheduledMs - DELIVERY_SCHEDULED_ALERT_MS : createdMs;
+}
+// /SYNC:entrega-programada
+
 function _checkDeliveryAlerts() {
     const now = Date.now();
     ordersState.forEach((order) => {
         if (order.orderType !== 'domicilio' || isOrderClosed(order)) return;
         if (order.anulado === true || order.voided === true || order.status === 'cancelado') return;
         const createdMs = _tsMs(order.createdAt);
-        if (!createdMs || now - createdMs > DELIVERY_ALERT_MAX_AGE_MS) return;
+        if (!createdMs) return;
+        // En un programado los avisos arrancan 30 min antes de la entrega, no al crear el pedido.
+        const baseMs = _inicioAvisosDomicilio(order, createdMs);
+        const scheduled = baseMs !== createdMs;
+        if (now < baseMs || now - baseMs > DELIVERY_ALERT_MAX_AGE_MS) return;
         const who = getOrderDisplayCustomerName(order);
         const courierMs = _tsMs(order.courierRequestedAt);
 
         if (!courierMs) {
-            const scheduledMs = _parseScheduledDeliveryMs(order);
-            if (scheduledMs && scheduledMs - now <= DELIVERY_SCHEDULED_ALERT_MS && scheduledMs >= now) {
+            if (scheduled) {
                 const key = `${order.id}:programado-30`;
                 if (!_deliveryAlertsShown.has(key)) {
                     _deliveryAlertsShown.add(key);
-                    showNotice(`🛵 ${who}: pedir domiciliario para entregar a las ${order.scheduledTime}.`, 'warn');
+                    showNotice(`🛵 Es hora de pedir el domiciliario para ${who} (entrega a las ${_horaProgramada12(order)}).`, 'warn');
                 }
             }
 
-            const pendingMs = now - createdMs;
+            const pendingMs = now - baseMs;
             if (pendingMs >= DELIVERY_PENDING_COURIER_MS) {
                 const key = `${order.id}:pendiente`;
                 if (!_deliveryAlertsShown.has(key)) {
@@ -4464,7 +4483,7 @@ function _checkDeliveryAlerts() {
             }
         }
 
-        const waitingSinceMs = courierMs || createdMs;
+        const waitingSinceMs = courierMs || baseMs;
         const waitingMs = now - waitingSinceMs;
         if (waitingMs >= DELIVERY_LATE_MS) {
             const key = `${order.id}:atrasado`;
@@ -19219,8 +19238,11 @@ function buildOrderWhatsAppMessage(order, options = {}) {
     const horaLlegada = new Date(Math.ceil((Date.now() + minutos * 60000) / 300000) * 300000)
         .toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' })
         .replace(/\s*([ap])\.?\s*m\.?/i, (_, x) => ` ${x.toLowerCase()}m`);
+    const _horaProg = _horaProgramada12(order);
     const tiempoLine = order.isScheduled && order.scheduledLabel
-        ? `🗓️ *Entrega programada:* ${order.scheduledLabel}`
+        ? (_horaProg && order.scheduledDate === _diaBogota()
+            ? `🗓️ *Tu entrega está programada para las ${_horaProg} aprox.*`
+            : `🗓️ *Tu entrega está programada para el ${order.scheduledLabel} aprox.*`)
         : isRetiro
             ? `🕐 *Listo antes de las ${horaLlegada}* (esa es la hora tope, seguro antes 😉)`
             : `🕐 *Te llega antes de las ${horaLlegada}* (esa es la hora tope, seguro llega antes 😉)`;
@@ -19937,8 +19959,9 @@ function buildThermalTicketMarkup(order, options = {}) {
         <div class="ticket-promo-banner" style="border-color:#2f6fdd;">
             <span class="ticket-promo-icon">📅</span>
             <div class="ticket-promo-info">
-                <div class="ticket-promo-title">PEDIDO PROGRAMADO</div>
-                <div class="ticket-promo-label">Entregar: ${escapeHtml(order.scheduledLabel)}</div>
+                <div class="ticket-promo-title" style="font-size:13pt;font-weight:900;">ENTREGA PROGRAMADA</div>
+                <div class="ticket-promo-label" style="font-size:16pt;font-weight:900;line-height:1.15;">${escapeHtml(_horaProgramada12(order) || order.scheduledLabel).toUpperCase()}</div>
+                ${_horaProgramada12(order) ? `<div class="ticket-promo-label" style="font-size:9pt;">${escapeHtml(order.scheduledLabel)}</div>` : ''}
             </div>
         </div>` : '';
 
@@ -23944,7 +23967,13 @@ function buildESCPOSData(order) {
         ww(`Barrio ${order.barrioEspecial} - NO ENTRA EL DOMI, CLIENTE SALE A RECIBIR`, '  !! ');
     }
     if (order.isScheduled && order.scheduledLabel) {
-        ww(`PEDIDO PROGRAMADO - Entregar: ${order.scheduledLabel}`, '  ** ');
+        // Letra grande (doble alto y ancho, centrada): "ENTREGA PROGRAMADA" y la hora.
+        pb(ESC, 0x61, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x01);
+        wl('ENTREGA PROGRAMADA');
+        pb(GS, 0x21, 0x11);
+        wl(_horaProgramada12(order).toUpperCase() || order.scheduledLabel);
+        pb(GS, 0x21, 0x00, ESC, 0x45, 0x00, ESC, 0x61, 0x00);
+        ww(order.scheduledLabel, '  ** ');
     }
     if (order.contraEntregaTransferencia) {
         ww('CONTRAENTREGA POR TRANSFERENCIA', '  !! ');
