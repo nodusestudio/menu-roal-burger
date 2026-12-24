@@ -12342,7 +12342,7 @@ function _makeMenuCarouselCard(product) {
 
     // Misma descripcion que ya usa el agente de IA para describir el producto (functions/agent/
     // tools.js, campo `descripcion`) — ahora tambien se muestra en la tarjeta del catalogo.
-    const description = String(product.descripcion || product.description || '').trim();
+    const description = _gramosEnero(String(product.descripcion || product.description || '').trim());
     const descEl = document.createElement('p');
     descEl.className = 'pcm-description';
     descEl.textContent = description;
@@ -13533,6 +13533,8 @@ document.addEventListener('keydown', (event) => {
         return null;
     };
     const marcar = (fondo) => {
+        // El carrito guarda lo que tiene: cerrarlo no pierde nada, así que no pregunta.
+        if (fondo.classList && fondo.classList.contains('cart-drawer')) return;
         if (sucios.has(fondo)) return;
         sucios.add(fondo);
         const obs = new MutationObserver(() => { if (!visible(fondo)) { sucios.delete(fondo); obs.disconnect(); } });
@@ -13562,7 +13564,7 @@ document.addEventListener('keydown', (event) => {
     const preguntar = () => new Promise((resolve) => {
         const ov = document.createElement('div');
         ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
-        ov.innerHTML = '<div role="alertdialog" aria-modal="true" style="background:#1e1e2e;color:#fff;border:1.5px solid rgba(255,255,255,.14);border-radius:18px;padding:24px 20px;max-width:340px;width:100%;text-align:center;font-family:inherit">'
+        ov.innerHTML = '<div role="alertdialog" aria-modal="true" style="background:#1B120B;color:#fff;border:1.5px solid rgba(255,255,255,.14);border-radius:18px;padding:24px 20px;max-width:340px;width:100%;text-align:center;font-family:inherit">'
             + '<div style="font-size:30px;margin-bottom:8px">✋</div>'
             + '<h3 style="margin:0 0 6px;font-size:18px">¿Cerrar sin guardar?</h3>'
             + '<p style="margin:0 0 16px;font-size:14px;line-height:1.45;opacity:.75">Escribiste información en esta ventana. Si la cierras, se pierde.</p>'
@@ -14898,6 +14900,17 @@ async function _wmReverse(lat, lng) {
     }
 }
 
+// Enero 2027: desde el 2 de enero (hora de Colombia) las hamburguesas llevan 180 g de carne.
+// Los textos de Fodexa aún dicen "¼ lb"; aquí se muestran con 180 g sin tocar los datos.
+// Los combos se quedan en 125 g y sus textos no dicen "¼ lb", así que no cambian.
+function _gramosEnero(texto) {
+    if (!texto) return texto;
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    const prueba = /[?&]prueba-2ene\b/.test(location.search);
+    if (hoy < '2027-01-02' && !prueba) return texto;
+    return texto.replace(/(?:¼|1\/4)\s*(?:de\s*)?lb\.?/gi, '180 g');
+}
+
 function _wmBuildUI() {
     const screen = document.getElementById('menuCarouselScreen');
     const chips = document.getElementById('catalogChipsBar');
@@ -15064,17 +15077,20 @@ function _wmOpenForm(loc, found) {
     _wmShowMap(loc);
 }
 
-function _wmAskLocation() {
+function _wmAskLocation(auto) {
+    // Enero 2027: si la pregunta sale sola al entrar y no hay ubicación, no tapamos el menú;
+    // el cliente pone la dirección cuando quiera (barra de arriba) o en el pago.
+    const fallo = () => { if (auto) _wmCloseSheet(); else _wmOpenForm(_wm.loc, false); };
     if (!_wm.ui || _wm.busy) return;
     _wm.askedThisVisit = true;
-    if (!navigator.geolocation) { _wmOpenForm(null, false); return; }
+    if (!navigator.geolocation) { fallo(); return; }
     _wm.busy = true;
     _wm.ui.finding.hidden = false;
     _wm.ui.form.hidden = true;
     _wmOpenSheet();
     // Si el cliente no contesta el permiso, a los 30 s le dejamos escribir la dirección.
     let settled = false;
-    const guard = setTimeout(() => { if (settled) return; settled = true; _wm.busy = false; _wmOpenForm(_wm.loc, false); }, 30000);
+    const guard = setTimeout(() => { if (settled) return; settled = true; _wm.busy = false; fallo(); }, 30000);
     // GPS preciso (19 dic, Johan: le marcaba San Andrés estando en Villa Carolina): en vez de la
     // primera lectura (que puede ser vieja o por wifi), escuchamos el GPS hasta 10 s y nos
     // quedamos con la lectura más precisa; paramos antes si ya está a 25 m o menos.
@@ -15083,7 +15099,7 @@ function _wmAskLocation() {
         if (settled) return;
         if (watchId != null) navigator.geolocation.clearWatch(watchId);
         clearTimeout(stopTimer);
-        if (!best) { settled = true; clearTimeout(guard); _wm.busy = false; _wmOpenForm(_wm.loc, false); return; }
+        if (!best) { settled = true; clearTimeout(guard); _wm.busy = false; fallo(); return; }
         const lat = best.coords.latitude, lng = best.coords.longitude;
         const r = await _wmReverse(lat, lng);
         if (settled) return;
@@ -15102,7 +15118,7 @@ function _wmAskLocation() {
         if (watchId != null) navigator.geolocation.clearWatch(watchId);
         settled = true; clearTimeout(guard);
         _wm.busy = false;
-        _wmOpenForm(_wm.loc, false);
+        fallo();
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 }
 
@@ -15136,7 +15152,7 @@ function _wmAutoAsk() {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
         if (!el || !screen.contains(el)) return;
         clearInterval(timer);
-        _wmAskLocation();
+        _wmAskLocation(true);
     }, 1500);
 }
 

@@ -71,3 +71,12 @@ body{font-synthesis:none}
 /* La categoría elegida se veía blanca sobre crema (no se leía): naranja oscuro */
 body[data-theme='fodexa'] #menuCarouselScreen .catalog-chips-bar .catalog-chip.wm-chip-foto.is-active,
 body[data-theme='fodexa'] #menuCarouselScreen .catalog-chips-bar .catalog-chip.wm-chip-foto.is-active span{color:#c24f00 !important;-webkit-text-fill-color:#c24f00 !important}
+
+/* Carrito: sin sombra en las letras (se veían borrosas) y botón de enviar más claro */
+body[data-theme] .cart-drawer,
+body[data-theme] .cart-drawer *{text-shadow:none !important}
+body[data-theme] .cart-drawer-footer button{font-family:'Poppins',sans-serif !important;font-weight:600 !important}
+/* Computador: el carrito no se estira a todo el ancho */
+@media (min-width: 900px){
+    body[data-theme] .cart-drawer{padding-left:max(18px,calc((100vw - 760px)/2)) !important;padding-right:max(18px,calc((100vw - 760px)/2)) !important}
+}
