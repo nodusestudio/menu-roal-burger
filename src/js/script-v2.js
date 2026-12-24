@@ -2246,9 +2246,74 @@ function _temporadaProducto() {
     return p && String(p.estado || 'active') === 'active' ? p : null;
 }
 
+// 24 dic 2026, Johan: arriba del menú ya no va el anuncio de la +58 sino el "Sugerido del día":
+// cada día sale uno de hamburguesas, pepitos, perros calientes o salchipapas (rota por día) y el
+// producto también cambia según el día. Es el mismo para todos ese día (hora de Colombia).
+const SUGERIDO_DEL_DIA_ACTIVO = true;
+const _SUG_GRUPOS = [/burger/, /pepito/, /perro/, /salchi/];
+function _sugeridoDelDia(evitarNombres = []) {
+    const prods = (latestProducts || []).filter((p) => String(p.estado || 'active') !== 'paused' && String(p.estado || 'active') === 'active');
+    const { year, month, day } = getCurrentBogotaDateParts();
+    const dia = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+    const evitar = new Set(evitarNombres.map((n) => String(n || '').trim().toLowerCase()));
+    for (let g = 0; g < _SUG_GRUPOS.length; g++) {
+        const grupo = _SUG_GRUPOS[(dia + g) % _SUG_GRUPOS.length];
+        const cand = prods.filter((p) => {
+            const k = normalizeCategoryKey(String(p.categoria || ''));
+            const n = String(p.nombre || '');
+            return grupo.test(k) && !/combo|novena/.test(k) && !/\+58|trif[aá]sica/i.test(n) && resolveProductDisplayPrice(p) > 0;
+        }).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        if (!cand.length) continue;
+        const inicio = (dia * 7 + 3) % cand.length;
+        for (let k = 0; k < cand.length; k++) {
+            const p = cand[(inicio + k) % cand.length];
+            if (!evitar.has(String(p.nombre || '').trim().toLowerCase())) return p;
+        }
+        return cand[inicio];
+    }
+    return null;
+}
+
+function _sugeridoCard(p, opciones = {}) {
+    const card = document.createElement('div');
+    card.className = 'wm-sug' + (opciones.enModal ? ' wm-sug-modal' : '');
+    const precio = resolveProductDisplayPrice(p);
+    const desc = String(p.descripcion || p.description || '').trim();
+    card.innerHTML =
+        '<span class="wm-sug-tag">⭐ Sugerido del día</span>' +
+        '<div class="wm-sug-row">' +
+            `<img class="wm-sug-img" src="${escapeXml(String(p.imagen_url || p.image_url || '').trim() || _IMG_FINAL_FALLBACK)}" alt="${escapeXml(p.nombre || '')}">` +
+            '<div class="wm-sug-txt">' +
+                `<p class="wm-sug-name">${escapeXml(p.nombre || '')}</p>` +
+                (desc ? `<p class="wm-sug-desc">${escapeXml(desc)}</p>` : '') +
+                (precio ? `<p class="wm-sug-price">$${precio.toLocaleString('es-CO')}</p>` : '') +
+            '</div>' +
+        '</div>' +
+        '<button type="button" class="wm-sug-btn">¡Lo quiero! 🔥</button>';
+    card.querySelector('img').onerror = function () { this.src = _IMG_FINAL_FALLBACK; };
+    card.querySelector('.wm-sug-btn').addEventListener('click', () => {
+        if (opciones.alPedir) opciones.alPedir();
+        startProductOrderFlow(p.nombre || '', p.categoria || '', 'sugerido-del-dia');
+    });
+    return card;
+}
+
 function renderTemporadaPromoHome() {
     const slot = document.getElementById('temporadaPromoHome');
     if (!slot) return;
+    if (!SUGERIDO_DEL_DIA_ACTIVO) { _renderTemporadaPromoViejo(slot); return; }
+    const p = _sugeridoDelDia();
+    if (!p) { slot.hidden = true; slot.innerHTML = ''; return; }
+    if (!slot.hidden && slot.dataset.sugId === String(p.id)) return; // ya pintado
+    slot.innerHTML = '';
+    slot.dataset.sugId = String(p.id);
+    slot.setAttribute('aria-label', 'Sugerido del día');
+    slot.appendChild(_sugeridoCard(p));
+    slot.hidden = false;
+}
+
+// Anuncio viejo de la Burger de Temporada (+58). Queda guardado por si se vuelve a usar.
+function _renderTemporadaPromoViejo(slot) {
     if (!_temporadaProducto()) { slot.hidden = true; slot.innerHTML = ''; return; }
     if (!slot.hidden && slot.firstChild) return; // ya pintado
     slot.innerHTML = '';
@@ -11682,6 +11747,7 @@ function _markOpeningAdSeenToday() {
 
 function maybeShowOpeningAd() {
     if (_openingAdShown) return;
+    if (SUGERIDO_DEL_DIA_ACTIVO) { _abrirVentanaBienvenida(); return; }
     if (!_openingAdConfig || _openingAdConfig.activo === false) return;
     if (!_openingAdConfig.image_url) return;
     if (_openingAdSeenToday()) return;
@@ -11709,6 +11775,139 @@ function maybeShowOpeningAd() {
     _openingAdShown = true;
     _markOpeningAdSeenToday();
     _pushGenericModal(closeOpeningAd);
+}
+
+const SUGERIDO_VISTO_KEY = 'roal_sugerido_visto';
+const SALUDO_VISTO_KEY = 'roal_saludo_visita';
+let _bienvenidaIntentos = 0;
+
+function _esperarPedidosCliente() {
+    // Los pedidos del cliente llegan unos segundos después de abrir (se escuchan en vivo).
+    return new Promise((resolve) => {
+        const inicio = Date.now();
+        const mirar = () => {
+            if ((customerProfileOrdersState || []).length || Date.now() - inicio > 3500) return resolve(customerProfileOrdersState || []);
+            setTimeout(mirar, 250);
+        };
+        mirar();
+    });
+}
+
+async function _abrirVentanaBienvenida() {
+    const menuScreen = document.getElementById('menuCarouselScreen');
+    const splashEl = document.getElementById('splashScreen');
+    const splashIsVisible = Boolean(splashEl && !splashEl.dataset.hidden);
+    if (splashIsVisible || !menuScreen || menuScreen.hidden) return;
+    if (!latestProducts.length) {
+        if (_bienvenidaIntentos++ < 20) setTimeout(_abrirVentanaBienvenida, 500);
+        return;
+    }
+    const cliente = activeCustomerProfile;
+    const hoy = (() => { const { year, month, day } = getCurrentBogotaDateParts(); return `${year}-${month}-${day}`; })();
+    try {
+        if (cliente) { if (sessionStorage.getItem(SALUDO_VISTO_KEY)) return; }
+        else if (localStorage.getItem(SUGERIDO_VISTO_KEY) === hoy) return;
+    } catch (_) {}
+    _openingAdShown = true;
+
+    const pedidos = cliente ? await _esperarPedidosCliente() : [];
+    const ultimo = pedidos.find((o) => Array.isArray(o.items) && o.items.length && !/cancel/i.test(String(o.status || '')));
+    const nombresUltimo = ultimo ? ultimo.items.map((it) => it.productName) : [];
+    const sug = _sugeridoDelDia(nombresUltimo);
+    if (!sug && !ultimo) return;
+
+    const overlay = document.getElementById('openingAdOverlay');
+    const card = overlay && overlay.querySelector('.opening-ad-card');
+    if (!overlay || !card) return;
+    card.classList.add('wm-bienvenida');
+    card.querySelectorAll('.wm-bv-dyn').forEach((n) => n.remove());
+    const img = document.getElementById('openingAdImage');
+    const cta = document.getElementById('openingAdCtaBtn');
+    if (img) { img.hidden = true; img.style.display = 'none'; }
+    if (cta) { cta.hidden = true; cta.style.display = 'none'; }
+
+    const caja = document.createElement('div');
+    caja.className = 'wm-bv-dyn';
+    if (cliente) {
+        const nombre = String(cliente.customerName || '').trim().split(/\s+/)[0] || '';
+        const hola = document.createElement('p');
+        hola.className = 'wm-bv-hola';
+        hola.textContent = `¡Hola${nombre ? ', ' + nombre : ''}! 👋`;
+        caja.appendChild(hola);
+        if (ultimo) {
+            const resumen = ultimo.items
+                .filter((it) => !it.parentItemKey)
+                .map((it) => `${Number(it.quantity || 1)} × ${String(it.productName || '').trim()}`)
+                .join(', ');
+            const pregunta = document.createElement('div');
+            pregunta.className = 'wm-bv-repetir';
+            pregunta.innerHTML = '<p class="wm-bv-q">¿Repetimos tu último pedido?</p>' +
+                `<p class="wm-bv-items">${escapeXml(resumen)}</p>` +
+                '<button type="button" class="wm-bv-rep-btn">Repetir mi pedido</button>';
+            pregunta.querySelector('button').addEventListener('click', () => { closeOpeningAd(); _repetirPedido(ultimo); });
+            caja.appendChild(pregunta);
+        } else {
+            const q = document.createElement('p');
+            q.className = 'wm-bv-q';
+            q.textContent = '¿Qué se te antoja hoy?';
+            caja.appendChild(q);
+        }
+    }
+    if (sug) caja.appendChild(_sugeridoCard(sug, { enModal: true, alPedir: closeOpeningAd }));
+    const ver = document.createElement('button');
+    ver.type = 'button';
+    ver.className = 'wm-bv-menu';
+    ver.textContent = 'Ver el menú';
+    ver.addEventListener('click', () => closeOpeningAd());
+    caja.appendChild(ver);
+    card.appendChild(caja);
+
+    overlay.hidden = false;
+    overlay.style.display = 'flex';
+    try {
+        if (cliente) sessionStorage.setItem(SALUDO_VISTO_KEY, '1');
+        else localStorage.setItem(SUGERIDO_VISTO_KEY, hoy);
+    } catch (_) {}
+    _pushGenericModal(closeOpeningAd);
+}
+
+// Pone en el carrito lo mismo del pedido anterior, con los precios de hoy. Se saltan cupones,
+// descuentos, 2×1, almuerzos y combos especiales (esos dependen del día) y lo que ya no esté en
+// el menú; si algo no se pudo agregar, se le avisa al cliente.
+function _repetirPedido(pedido) {
+    const items = Array.isArray(pedido?.items) ? pedido.items : [];
+    const saltados = new Set();
+    const faltan = [];
+    let agregados = 0;
+    items.forEach((it) => {
+        const nombre = String(it.productName || '').trim();
+        const cat = String(it.categoryName || '').trim();
+        const o = it.orderOptions || {};
+        const padre = it.parentItemKey || null;
+        if (padre && saltados.has(padre)) { saltados.add(it.itemKey); return; }
+        const especial = it.isComboEspecial || Array.isArray(it.comboItems) || o.promo2x1 || o.almuerzo || o.couponId || o.codigoDia || o.recommendedDiscount;
+        const opts = normalizeOrderOptions(o);
+        const precioHoy = especial ? 0 : resolveCartUnitPrice(nombre, cat, opts);
+        if (!nombre || !(precioHoy > 0) || _esTrifasicaAgotada(nombre)) {
+            saltados.add(it.itemKey);
+            if (nombre && !padre) faltan.push(nombre);
+            return;
+        }
+        const viejo = Number(it.unitPrice || 0);
+        const unitPrice = viejo > precioHoy ? viejo : precioHoy;
+        const itemKey = String(it.itemKey || getCartItemKey(nombre, cat, opts));
+        const qty = Math.max(1, Number(it.quantity) || 1);
+        const ya = shoppingCart.find((x) => x.itemKey === itemKey);
+        if (ya) ya.quantity = Number(ya.quantity || 0) + qty;
+        else shoppingCart.push({ itemKey, productName: nombre, categoryName: cat, orderOptions: opts, unitPrice, quantity: qty, parentKey: padre });
+        agregados++;
+    });
+    if (!agregados) { showStatusToast('No pudimos repetir ese pedido: sus productos ya no están en el menú.'); return; }
+    saveCartState();
+    renderCartUI();
+    playCartAddSound();
+    if (faltan.length) showStatusToast(`Listo. No agregamos: ${faltan.join(', ')} (ya no está disponible).`, 4200);
+    openCartDrawer();
 }
 
 function closeOpeningAd() {
@@ -12274,7 +12473,9 @@ function _fillComboCarousel(carouselId, products) {
         return;
     }
 
-    products.forEach(p => carousel.appendChild(_makeComboCard(p)));
+    // 24 dic 2026: mismas tarjetas y cuadrícula del menú (foto, descripción, precio y +).
+    carousel.className = 'catalog-section-grid';
+    products.forEach(p => carousel.appendChild(_makeMenuCarouselCard(p)));
     syncOrderingAvailabilityUI();
 }
 
@@ -12398,12 +12599,37 @@ function _makeMenuCarouselCard(product) {
     return card;
 }
 
+// 24 dic 2026, Johan: al que entra como visitante (sin cuenta) el menú le sale cada vez en otro
+// orden, para que no vean siempre lo mismo de primero. Arranca con una categoría fuerte al azar
+// (hamburguesas, pepitos, perros o salchipapas), el resto se mezcla y las bebidas van al final.
+// El orden se sortea una vez por visita (al abrir la página) y no cambia mientras navega.
+// El cliente con cuenta ve el orden normal de siempre.
+let _ordenVisitaCats = null;
+function _catsParaMostrar() {
+    const cats = activeCategoryMeta || [];
+    if (activeCustomerProfile) return cats;
+    if (!_ordenVisitaCats) {
+        const mezclar = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+        const keys = cats.map((c) => c.key);
+        if (!keys.length) return cats;
+        const fuerte = (k) => /burger|pepito|perro|salchi/.test(k) && !/combo|novena/.test(k);
+        const bebida = (k) => /bebida/.test(k) && !/combo/.test(k);
+        _ordenVisitaCats = [
+            ...mezclar(keys.filter(fuerte)),
+            ...mezclar(keys.filter((k) => !fuerte(k) && !bebida(k))),
+            ...keys.filter(bebida)
+        ];
+    }
+    const pos = (k) => { const i = _ordenVisitaCats.indexOf(k); return i < 0 ? 999 : i; };
+    return cats.slice().sort((a, b) => pos(a.key) - pos(b.key));
+}
+
 function renderMenuCarousels() {
     const body = document.getElementById('menuCarouselBody');
     if (!body) return;
     body.innerHTML = '';
 
-    const cats = activeCategoryMeta || [];
+    const cats = _catsParaMostrar();
     const allProds = (latestProducts || []).filter(p => String(p.estado || '').trim() !== 'paused');
 
     // Datos aún no llegaron → mostrar secciones skeleton
@@ -12495,7 +12721,7 @@ function renderCatalogChips() {
     if (!bar) return;
     bar.innerHTML = '';
 
-    const cats = activeCategoryMeta || [];
+    const cats = _catsParaMostrar();
     const allProds = (latestProducts || []).filter(p => String(p.estado || '').trim() !== 'paused');
 
     cats.forEach(cat => {
@@ -12585,7 +12811,7 @@ function _buildPromoSection(title, cards) {
     h.textContent = title;
 
     const carousel = document.createElement('div');
-    carousel.className = 'mobile-carousel';
+    carousel.className = 'catalog-section-grid';
     cards.forEach(c => carousel.appendChild(c));
 
     section.appendChild(h);
@@ -12897,6 +13123,14 @@ function renderPromoCarousels() {
     if (s1) body.appendChild(s1);
     if (s2) body.appendChild(s2);
     if (s3) body.appendChild(s3);
+
+    if (!body.children.length) {
+        const vacio = document.createElement('div');
+        vacio.className = 'wm-vacio';
+        vacio.innerHTML = '<p class="wm-vacio-ico" aria-hidden="true">🎟️</p><p class="wm-vacio-t">Hoy no hay cupones activos</p><p class="wm-vacio-s">Síguenos en Instagram: ahí salen los códigos del día.</p><button type="button" class="wm-vacio-btn">Ver el menú</button>';
+        vacio.querySelector('button').addEventListener('click', () => document.getElementById('promoCarouselCloseBtn')?.click());
+        body.appendChild(vacio);
+    }
 
     syncOrderingAvailabilityUI();
 }
