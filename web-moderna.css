@@ -234,3 +234,155 @@ body[data-theme] .cart-drawer-footer button{font-family:'Poppins','Roboto',sans-
 @media (min-width: 900px){
     body[data-theme] .cart-drawer{padding-left:max(18px,calc((100vw - 760px)/2)) !important;padding-right:max(18px,calc((100vw - 760px)/2)) !important}
 }
+
+/* 24 dic 2026: Combos y Cupones con el mismo formato del menú (fondo crema, tarjetas naranja). */
+/* Tarjetas: entran escalonadas con rebote; botón + redondo; contador − n + */
+#combosScreen .catalog-section-grid .product-card-mobile{animation:wmEntra .55s var(--wm-spring) both}
+/* Tarjetas: entran escalonadas con rebote; botón + redondo; contador − n + */
+#promoCarouselScreen .catalog-section-grid .product-card-mobile{animation:wmEntra .55s var(--wm-spring) both}
+#combosScreen .catalog-section-grid .product-card-mobile:nth-child(2){animation-delay:.09s}
+#promoCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(2){animation-delay:.09s}
+#combosScreen .catalog-section-grid .product-card-mobile:nth-child(3){animation-delay:.18s}
+#promoCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(3){animation-delay:.18s}
+#combosScreen .catalog-section-grid .product-card-mobile:nth-child(4){animation-delay:.27s}
+#promoCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(4){animation-delay:.27s}
+#combosScreen .pcm-add-btn{border-radius:50%;background:var(--wm-na);border-color:var(--wm-na);color:var(--wm-ma);font-weight:800;font-size:1.5rem;box-shadow:0 5px 12px rgba(254,107,0,.4);transition:transform .35s var(--wm-spring)}
+#promoCarouselScreen .pcm-add-btn{border-radius:50%;background:var(--wm-na);border-color:var(--wm-na);color:var(--wm-ma);font-weight:800;font-size:1.5rem;box-shadow:0 5px 12px rgba(254,107,0,.4);transition:transform .35s var(--wm-spring)}
+#combosScreen .pcm-add-btn:active{transform:scale(.82) rotate(90deg);background:var(--wm-na);color:var(--wm-ma)}
+#promoCarouselScreen .pcm-add-btn:active{transform:scale(.82) rotate(90deg);background:var(--wm-na);color:var(--wm-ma)}
+/* ===== Tema claro del menú (19 dic 2026, Johan: "todo naranja se ve muy recargado") =====
+   Fondo beige, tarjetas blancas, categorías con foto en fila, como la vista previa aprobada.
+   Solo aplica dentro del menú; el resto de pantallas queda igual. */
+body[data-theme] #combosScreen{background:var(--wm-cr)!important;--text-primary:#1B120B;--text-secondary:#6b5d50;--glass-border:rgba(27,18,11,.10);--glass-bg:var(--wm-cr);color:var(--wm-ma)}
+/* ===== Tema claro del menú (19 dic 2026, Johan: "todo naranja se ve muy recargado") =====
+   Fondo beige, tarjetas blancas, categorías con foto en fila, como la vista previa aprobada.
+   Solo aplica dentro del menú; el resto de pantallas queda igual. */
+body[data-theme] #promoCarouselScreen{background:var(--wm-cr)!important;--text-primary:#1B120B;--text-secondary:#6b5d50;--glass-border:rgba(27,18,11,.10);--glass-bg:var(--wm-cr);color:var(--wm-ma)}
+body[data-theme]:has(#combosScreen:not([hidden])){background:var(--wm-cr)!important}
+body[data-theme]:has(#promoCarouselScreen:not([hidden])){background:var(--wm-cr)!important}
+html:has(#combosScreen:not([hidden])){background:var(--wm-cr)!important}
+html:has(#promoCarouselScreen:not([hidden])){background:var(--wm-cr)!important}
+body:has(#combosScreen:not([hidden])) .top-action-bar{background:var(--wm-ma)!important;border-bottom-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;--text-primary:#fff}
+body:has(#promoCarouselScreen:not([hidden])) .top-action-bar{background:var(--wm-ma)!important;border-bottom-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;--text-primary:#fff}
+body:has(#combosScreen:not([hidden])) .top-action-bar .top-action-btn{background:var(--wm-ma2)!important;color:#fff!important}
+body:has(#promoCarouselScreen:not([hidden])) .top-action-bar .top-action-btn{background:var(--wm-ma2)!important;color:#fff!important}
+/* Títulos de sección */
+body[data-theme] #combosScreen .combos-section-title{background:none!important;color:var(--wm-ma)!important;border-left:4px solid var(--wm-na);border-radius:0;padding:4px 10px;margin:8px 18px 6px;font-size:1.15rem}
+/* Títulos de sección */
+body[data-theme] #promoCarouselScreen .combos-section-title{background:none!important;color:var(--wm-ma)!important;border-left:4px solid var(--wm-na);border-radius:0;padding:4px 10px;margin:8px 18px 6px;font-size:1.15rem}
+/* Tarjetas naranjas aprobadas */
+body[data-theme] #combosScreen .catalog-section-grid{gap:12px;padding:4px 14px 10px}
+/* Tarjetas naranjas aprobadas */
+body[data-theme] #promoCarouselScreen .catalog-section-grid{gap:12px;padding:4px 14px 10px}
+body[data-theme] #combosScreen .catalog-section-grid .product-card-mobile{background:var(--wm-na);border-radius:20px;overflow:hidden;box-shadow:0 7px 18px rgba(27,18,11,.14)}
+body[data-theme] #promoCarouselScreen .catalog-section-grid .product-card-mobile{background:var(--wm-na);border-radius:20px;overflow:hidden;box-shadow:0 7px 18px rgba(27,18,11,.14)}
+body[data-theme] #combosScreen .catalog-section-grid .card-image-wrapper{background:#fffdfa!important;border-radius:20px 20px 0 0!important;border:0!important;box-shadow:none!important}
+body[data-theme] #promoCarouselScreen .catalog-section-grid .card-image-wrapper{background:#fffdfa!important;border-radius:20px 20px 0 0!important;border:0!important;box-shadow:none!important}
+body[data-theme] #combosScreen .catalog-section-grid .pcm-info-row{padding:0 10px 10px;margin-top:8px;box-sizing:border-box}
+body[data-theme] #promoCarouselScreen .catalog-section-grid .pcm-info-row{padding:0 10px 10px;margin-top:8px;box-sizing:border-box}
+body[data-theme] #combosScreen .combo-card-name{color:#fff!important}
+body[data-theme] #promoCarouselScreen .combo-card-name{color:#fff!important}
+body[data-theme] #combosScreen .pcm-description{color:#fff8ee!important}
+body[data-theme] #promoCarouselScreen .pcm-description{color:#fff8ee!important}
+body[data-theme] #combosScreen .menu-carousel-card-price{color:#fff!important;font-weight:800}
+body[data-theme] #promoCarouselScreen .menu-carousel-card-price{color:#fff!important;font-weight:800}
+body[data-theme] #combosScreen .pcm-add-btn{background:var(--wm-ma)!important;border-color:var(--wm-ma)!important;color:#fff!important}
+body[data-theme] #promoCarouselScreen .pcm-add-btn{background:var(--wm-ma)!important;border-color:var(--wm-ma)!important;color:#fff!important}
+body[data-theme] #combosScreen .pcm-add-btn *{color:var(--wm-ma)!important;fill:var(--wm-ma)!important}
+body[data-theme] #promoCarouselScreen .pcm-add-btn *{color:var(--wm-ma)!important;fill:var(--wm-ma)!important}
+body[data-theme] #combosScreen .wm-step .pcm-add-btn{width:32px;height:32px}
+body[data-theme] #promoCarouselScreen .wm-step .pcm-add-btn{width:32px;height:32px}
+/* Refuerzo final: estas variantes no siempre heredan data-theme en Combos y categorías dinámicas */
+#combosScreen .combos-carousel-section .product-card-mobile,
+#combosScreen .catalog-section-grid .product-card-mobile,
+#menuModal .dyn-cat-card,
+#menuModal .card-pequena{background:var(--wm-na)!important;border:0!important;border-radius:20px!important;box-shadow:0 7px 18px rgba(27,18,11,.14)!important}
+/* Refuerzo final: estas variantes no siempre heredan data-theme en Combos y categorías dinámicas */
+#promoCarouselScreen .combos-carousel-section .product-card-mobile,
+#promoCarouselScreen .catalog-section-grid .product-card-mobile,
+#menuModal .dyn-cat-card,
+#menuModal .card-pequena{background:var(--wm-na)!important;border:0!important;border-radius:20px!important;box-shadow:0 7px 18px rgba(27,18,11,.14)!important}
+#combosScreen .combos-carousel-section .card-image-wrapper,
+#combosScreen .catalog-section-grid .card-image-wrapper{background:#fffdfa!important;border-radius:20px 20px 0 0!important;border:0!important}
+#promoCarouselScreen .combos-carousel-section .card-image-wrapper,
+#promoCarouselScreen .catalog-section-grid .card-image-wrapper{background:#fffdfa!important;border-radius:20px 20px 0 0!important;border:0!important}
+#combosScreen .combos-carousel-section .combo-card-name,
+#combosScreen .catalog-section-grid .combo-card-name,
+#combosScreen .combos-carousel-section .menu-carousel-card-price,
+#combosScreen .catalog-section-grid .menu-carousel-card-price,
+#menuModal .dyn-cat-card-name,
+#menuModal .card-pequena p{color:#fff!important}
+#promoCarouselScreen .combos-carousel-section .combo-card-name,
+#promoCarouselScreen .catalog-section-grid .combo-card-name,
+#promoCarouselScreen .combos-carousel-section .menu-carousel-card-price,
+#promoCarouselScreen .catalog-section-grid .menu-carousel-card-price,
+#menuModal .dyn-cat-card-name,
+#menuModal .card-pequena p{color:#fff!important}
+#combosScreen .combos-carousel-section .pcm-description,
+#combosScreen .catalog-section-grid .pcm-description{color:#fff8ee!important}
+#promoCarouselScreen .combos-carousel-section .pcm-description,
+#promoCarouselScreen .catalog-section-grid .pcm-description{color:#fff8ee!important}
+/* Selector directo por DOM visible: evita volver al fondo negro/marrón en Combos */
+#combosScreen .combos-carousel-section > .catalog-section-grid,
+#combosScreen .catalog-section-grid{background:transparent!important}
+/* Selector directo por DOM visible: evita volver al fondo negro/marrón en Combos */
+#promoCarouselScreen .combos-carousel-section > .catalog-section-grid,
+#promoCarouselScreen .catalog-section-grid{background:transparent!important}
+#combosScreen .combos-carousel-section .product-card-mobile,
+#combosScreen .catalog-section-grid .product-card-mobile{background-color:#FE6B00!important;background-image:none!important}
+#promoCarouselScreen .combos-carousel-section .product-card-mobile,
+#promoCarouselScreen .catalog-section-grid .product-card-mobile{background-color:#FE6B00!important;background-image:none!important}
+#combosScreen .combos-carousel-section .card-image-wrapper,
+#combosScreen .catalog-section-grid .card-image-wrapper{background-color:#fffdfa!important;background-image:none!important}
+#promoCarouselScreen .combos-carousel-section .card-image-wrapper,
+#promoCarouselScreen .catalog-section-grid .card-image-wrapper{background-color:#fffdfa!important;background-image:none!important}
+#combosScreen .combos-carousel-section .pcm-info-row,
+#combosScreen .catalog-section-grid .pcm-info-row{background-color:#FE6B00!important;background-image:none!important}
+#promoCarouselScreen .combos-carousel-section .pcm-info-row,
+#promoCarouselScreen .catalog-section-grid .pcm-info-row{background-color:#FE6B00!important;background-image:none!important}
+#combosScreen .combos-carousel-section .combo-card-name,
+#combosScreen .combos-carousel-section .menu-carousel-card-price,
+#combosScreen .combos-carousel-section .pcm-description,
+#combosScreen .catalog-section-grid .combo-card-name,
+#combosScreen .catalog-section-grid .menu-carousel-card-price,
+#combosScreen .catalog-section-grid .pcm-description{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important}
+#promoCarouselScreen .combos-carousel-section .combo-card-name,
+#promoCarouselScreen .combos-carousel-section .menu-carousel-card-price,
+#promoCarouselScreen .combos-carousel-section .pcm-description,
+#promoCarouselScreen .catalog-section-grid .combo-card-name,
+#promoCarouselScreen .catalog-section-grid .menu-carousel-card-price,
+#promoCarouselScreen .catalog-section-grid .pcm-description{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important}
+body[data-theme] #combosScreen .cds-header,body[data-theme] #promoCarouselScreen .cds-header{background:var(--wm-cr)!important;border:0!important;box-shadow:0 8px 12px -10px rgba(27,18,11,.25)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-theme] #combosScreen .cds-title,body[data-theme] #promoCarouselScreen .cds-title{color:var(--wm-ma)!important;font-family:'Anton','Oswald',sans-serif;letter-spacing:.5px}
+body[data-theme] #combosScreen .cds-back-btn,body[data-theme] #promoCarouselScreen .cds-back-btn{background:var(--wm-ma)!important;color:#fff!important;border:0!important}
+body[data-theme] #combosScreen .combos-section-title,body[data-theme] #promoCarouselScreen .combos-section-title{text-transform:uppercase}
+#combosScreen .catalog-section-grid .product-card-mobile,#promoCarouselScreen .catalog-section-grid .product-card-mobile{animation:wmEntra .55s var(--wm-spring) both}
+#promoCarouselScreen .catalog-section-grid .mobile-order-btn{background:var(--wm-ma)!important;color:#fff!important;border:0!important;border-radius:999px!important;margin:8px 10px 12px;width:calc(100% - 20px);font:700 14px/1 'Poppins','Roboto',sans-serif;padding:11px 8px;box-shadow:none}
+#promoCarouselScreen .catalog-section-grid .combo-card-name{padding:0 10px}
+.wm-vacio{margin:40px 20px;padding:28px 20px;text-align:center;background:#fff;border-radius:20px;box-shadow:0 7px 18px rgba(27,18,11,.10);color:var(--wm-ma)}
+.wm-vacio-ico{font-size:2.4rem;margin:0}
+.wm-vacio-t{font:700 1.1rem/1.3 'Poppins','Roboto',sans-serif;margin:8px 0 4px;color:var(--wm-ma)}
+.wm-vacio-s{font:400 .92rem/1.4 'Poppins','Roboto',sans-serif;margin:0 0 16px;color:#6b5d50}
+.wm-vacio-btn{background:var(--wm-na);color:#fff;border:0;border-radius:999px;padding:11px 22px;font:700 14px/1 'Poppins','Roboto',sans-serif;cursor:pointer}
+
+/* Sugerido del día (arriba del menú y en la ventana de bienvenida) */
+.wm-sug{position:relative;margin:10px 14px 6px;padding:14px;background:var(--wm-ma);border-radius:20px;box-shadow:0 8px 20px rgba(27,18,11,.22);color:#fff;font-family:'Poppins','Roboto',sans-serif;animation:wmEntra .55s var(--wm-spring) both}
+.wm-sug-tag{display:inline-block;background:var(--wm-na);color:#fff;font:700 11px/1 'Poppins','Roboto',sans-serif;letter-spacing:.6px;text-transform:uppercase;padding:6px 10px;border-radius:999px;margin-bottom:10px}
+.wm-sug-row{display:flex;gap:12px;align-items:center}
+.wm-sug-img{width:104px;height:104px;flex:0 0 104px;object-fit:cover;border-radius:16px;background:#fffdfa}
+.wm-sug-txt{min-width:0}
+.wm-sug-name{margin:0;font:400 1.35rem/1.05 'Anton','Oswald',sans-serif;letter-spacing:.3px;text-transform:uppercase;color:#fff}
+.wm-sug-desc{margin:4px 0 0;font-size:.8rem;line-height:1.3;color:#e8dcc8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wm-sug-price{margin:6px 0 0;font-weight:800;font-size:1.1rem;color:var(--wm-na)}
+.wm-sug-btn{width:100%;margin-top:12px;padding:12px;border:0;border-radius:999px;background:var(--wm-na);color:#fff;font:700 15px/1 'Poppins','Roboto',sans-serif;cursor:pointer;box-shadow:0 5px 12px rgba(254,107,0,.35);transition:transform .35s var(--wm-spring)}
+.wm-sug-btn:active{transform:scale(.95)}
+.wm-sug.wm-sug-modal{margin:0;box-shadow:none}
+.opening-ad-card.wm-bienvenida{background:var(--wm-cr)!important;border:0!important;border-radius:24px;color:var(--wm-ma);padding:18px 16px 16px;gap:0;max-height:88vh;overflow:auto}
+.wm-bv-dyn{display:flex;flex-direction:column;gap:12px;font-family:'Poppins','Roboto',sans-serif}
+.wm-bv-hola{margin:0;font:400 1.9rem/1 'Anton','Oswald',sans-serif;letter-spacing:.3px;color:var(--wm-ma)}
+.wm-bv-q{margin:0;font-weight:700;font-size:1rem;color:var(--wm-ma)}
+.wm-bv-repetir{background:#fff;border-radius:18px;padding:14px;box-shadow:0 6px 16px rgba(27,18,11,.10);display:flex;flex-direction:column;gap:6px}
+.wm-bv-items{margin:0;font-size:.86rem;line-height:1.35;color:#6b5d50}
+.wm-bv-rep-btn{margin-top:6px;padding:12px;border:0;border-radius:999px;background:var(--wm-na);color:#fff;font:700 15px/1 'Poppins','Roboto',sans-serif;cursor:pointer;box-shadow:0 5px 12px rgba(254,107,0,.35)}
+.wm-bv-menu{padding:10px;border:0;background:none;color:var(--wm-ma);font:600 14px/1 'Poppins','Roboto',sans-serif;text-decoration:underline;cursor:pointer}
+.opening-ad-card.wm-bienvenida .opening-ad-close{background:var(--wm-ma);border-color:#fff}
