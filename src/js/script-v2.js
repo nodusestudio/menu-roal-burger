@@ -2239,7 +2239,7 @@ function pedirAlmuerzoPromo() {
 // ===== ANUNCIO BURGER DE TEMPORADA (mismo lugar y estilo que el de almuerzos) =====
 // Visible mientras el producto `burger-premium-temporada` esté activo en el catálogo (desactivarlo lo oculta).
 const TEMPORADA_PROMO_ID = 'burger-premium-temporada';
-const TEMPORADA_PROMO_IMG = '/anuncios/burger-temporada-banner.webp?v=4';
+const TEMPORADA_PROMO_IMG = '/anuncios/burger-temporada-banner.webp?v=5';
 
 function _temporadaProducto() {
     const p = latestProducts.find((x) => x.id === TEMPORADA_PROMO_ID);
@@ -11696,7 +11696,10 @@ function maybeShowOpeningAd() {
     const image = document.getElementById('openingAdImage');
     if (!overlay || !image) return;
 
-    image.src = _openingAdConfig.image_url;
+    // Las imágenes .webp se guardan un año en el celular: la versión obliga a bajar la nueva
+    // cuando se cambia el archivo sin cambiar su nombre (24 dic 2026: anuncio sin "pana").
+    const _adUrl = String(_openingAdConfig.image_url);
+    image.src = _adUrl.includes('?') ? _adUrl : _adUrl + '?v=20261224';
     // Botón del anuncio: por defecto "Ver cupón" (abre promos). Con cta_accion:'menu' (ej. burger de
     // temporada) solo dice cta_texto y cierra el anuncio, dejando al cliente en el menú.
     const ctaBtn = document.getElementById('openingAdCtaBtn');
