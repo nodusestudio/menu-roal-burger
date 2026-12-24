@@ -388,3 +388,10 @@ body[data-theme] #combosScreen .combos-section-title,body[data-theme] #promoCaro
 .opening-ad-card.wm-bienvenida .opening-ad-close{background:var(--wm-ma);border-color:#fff;top:10px;right:10px;z-index:2}
 .opening-ad-card.wm-bienvenida .opening-ad-img,.opening-ad-card.wm-bienvenida .opening-ad-cta{display:none!important}
 .wm-bv-dyn>.wm-sug-modal:first-child{margin-top:28px}
+
+/* 24 dic 2026: en el iPhone el saludo salía casi blanco (lo pisaba el color del vidrio de la ventana). */
+.opening-ad-card.wm-bienvenida .wm-bv-hola,.opening-ad-card.wm-bienvenida .wm-bv-q{color:#1B120B!important;-webkit-text-fill-color:#1B120B;text-shadow:none!important;opacity:1!important}
+.opening-ad-card.wm-bienvenida .wm-bv-items{color:#6b5d50!important;-webkit-text-fill-color:#6b5d50;text-shadow:none!important}
+.opening-ad-card.wm-bienvenida .wm-bv-menu{color:#1B120B!important;-webkit-text-fill-color:#1B120B}
+/* La tilde de la Ñ se montaba en la línea de arriba: más espacio entre líneas. */
+.wm-sug-name{line-height:1.22!important;padding-top:2px}
