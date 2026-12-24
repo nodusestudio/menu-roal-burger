@@ -2237,7 +2237,7 @@ function pedirAlmuerzoPromo() {
 // ===== ANUNCIO BURGER DE TEMPORADA (mismo lugar y estilo que el de almuerzos) =====
 // Visible mientras el producto `burger-premium-temporada` esté activo en el catálogo (desactivarlo lo oculta).
 const TEMPORADA_PROMO_ID = 'burger-premium-temporada';
-const TEMPORADA_PROMO_IMG = '/anuncios/burger-temporada-banner.webp?v=4';
+const TEMPORADA_PROMO_IMG = '/anuncios/burger-temporada-banner.webp?v=5';
 
 function _temporadaProducto() {
     const p = latestProducts.find((x) => x.id === TEMPORADA_PROMO_ID);
