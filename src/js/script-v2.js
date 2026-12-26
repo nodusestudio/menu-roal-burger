@@ -12657,8 +12657,9 @@ function _makeMenuCarouselCard(product) {
 // El cliente con cuenta ve el orden normal de siempre.
 let _ordenVisitaCats = null;
 function _catsParaMostrar() {
+    // 26 dic 2026, Johan: rota para todos (visitantes y clientes con cuenta). La barra de
+    // categorías de arriba no usa esta función: queda siempre en el orden normal.
     const cats = activeCategoryMeta || [];
-    if (activeCustomerProfile) return cats;
     if (!_ordenVisitaCats) {
         const mezclar = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
         const keys = cats.map((c) => c.key);
@@ -12772,7 +12773,7 @@ function renderCatalogChips() {
     if (!bar) return;
     bar.innerHTML = '';
 
-    const cats = _catsParaMostrar();
+    const cats = activeCategoryMeta || []; // orden fijo: quien conoce el menú va directo
     const allProds = (latestProducts || []).filter(p => String(p.estado || '').trim() !== 'paused');
 
     cats.forEach(cat => {
