@@ -2314,7 +2314,7 @@ function _guardarInvitado(datos) {
     try { localStorage.setItem(WM_INVITADO_KEY, JSON.stringify(datos)); } catch (_) {}
 }
 // SOLO PRUEBA (quitar antes de publicar): ?prueba-invitado llena un cliente de ejemplo en este celular.
-try { if (/[?&]prueba-invitado\b/.test(location.search)) localStorage.setItem(WM_INVITADO_KEY, JSON.stringify({ nombre: 'Johan Prueba', telefono: '3000000000', fecha: 1, items: [{ itemKey: 'prueba-1', productName: 'Burger Caracas', categoryName: 'BURGER PREMIUM', quantity: 1, unitPrice: 26000, orderOptions: {} }] })); } catch (_) {}
+try { if (/[?&]prueba-invitado\b/.test(location.search)) localStorage.setItem(WM_INVITADO_KEY, JSON.stringify({ nombre: 'Johan Prueba', telefono: '3000000000', direccion: 'Calle de prueba 1-23, barrio de prueba', fecha: 1, items: [{ itemKey: 'prueba-1', productName: 'Burger Caracas', categoryName: 'BURGER PREMIUM', quantity: 1, unitPrice: 26000, orderOptions: {} }] })); } catch (_) {}
 function _olvidarInvitado() { try { localStorage.removeItem(WM_INVITADO_KEY); } catch (_) {} }
 function _itemsParaRecordar(items) {
     return (items || []).map((it) => ({
@@ -6349,6 +6349,7 @@ async function submitPaymentFlow() {
             _guardarInvitado({
                 nombre: String(capturedOrderData.name || '').trim(),
                 telefono: String(capturedOrderData.phone || '').trim(),
+                direccion: getCheckoutFulfillmentType(capturedOrderData.fulfillmentType) === 'delivery' ? String(capturedOrderData.address || '').trim() : (_leerInvitado()?.direccion || ''),
                 items: _itemsParaRecordar(capturedItems),
                 fecha: Date.now()
             });
@@ -7245,6 +7246,7 @@ function openCheckoutInfoModal() {
         if (inv) {
             if (checkoutInfoUI.name && !checkoutInfoUI.name.value) checkoutInfoUI.name.value = inv.nombre || '';
             if (checkoutInfoUI.phone && !checkoutInfoUI.phone.value) checkoutInfoUI.phone.value = inv.telefono || '';
+            if (checkoutInfoUI.address && !checkoutInfoUI.address.value && inv.direccion) checkoutInfoUI.address.value = inv.direccion;
         }
     }
     checkoutInfoUI.close.addEventListener('click', closeCheckoutInfoModal);
