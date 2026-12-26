@@ -2313,8 +2313,6 @@ function _guardarInvitado(datos) {
     if (!INVITADO_RECORDAR_ACTIVO) return;
     try { localStorage.setItem(WM_INVITADO_KEY, JSON.stringify(datos)); } catch (_) {}
 }
-// SOLO PRUEBA (quitar antes de publicar): ?prueba-invitado llena un cliente de ejemplo en este celular.
-try { if (/[?&]prueba-invitado\b/.test(location.search)) localStorage.setItem(WM_INVITADO_KEY, JSON.stringify({ nombre: 'Johan Prueba', telefono: '3000000000', direccion: 'Calle de prueba 1-23, barrio de prueba', fecha: 1, items: [{ itemKey: 'prueba-1', productName: 'Burger Caracas', categoryName: 'BURGER PREMIUM', quantity: 1, unitPrice: 26000, orderOptions: {} }] })); } catch (_) {}
 function _olvidarInvitado() { try { localStorage.removeItem(WM_INVITADO_KEY); } catch (_) {} }
 function _itemsParaRecordar(items) {
     return (items || []).map((it) => ({
