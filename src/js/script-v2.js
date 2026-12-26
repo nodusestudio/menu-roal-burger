@@ -752,6 +752,7 @@ async function _applyServerSideCouponLocks(profile) {
 
 function setActiveCustomerProfile(profile) {
     activeCustomerProfile = profile ? normalizeCustomerProfile(profile) : null;
+    setTimeout(() => { try { renderTemporadaPromoHome(); } catch (_) {} }, 0);
     persistCustomerProfile(activeCustomerProfile);
     if (activeCustomerProfile) {
         _applyServerSideCouponLocks(activeCustomerProfile);
@@ -771,6 +772,7 @@ function setActiveCustomerProfile(profile) {
 
 function clearActiveCustomerProfile() {
     activeCustomerProfile = null;
+    setTimeout(() => { try { renderTemporadaPromoHome(); } catch (_) {} }, 0);
     persistCustomerProfile(null);
     clearPendingGoogleIdentity();
     updateCustomerSessionUI();
@@ -2276,7 +2278,7 @@ function _sugeridoDelDia(evitarNombres = []) {
 
 function _sugeridoCard(p, opciones = {}) {
     const card = document.createElement('div');
-    card.className = 'wm-sug' + (opciones.enModal ? ' wm-sug-modal' : '');
+    card.className = 'wm-sug' + (opciones.enModal ? ' wm-sug-modal' : '') + (opciones.cabecera ? ' wm-sug-cab' : '');
     const precio = resolveProductDisplayPrice(p);
     const desc = String(p.descripcion || p.description || '').trim();
     card.innerHTML =
@@ -2302,14 +2304,56 @@ function renderTemporadaPromoHome() {
     const slot = document.getElementById('temporadaPromoHome');
     if (!slot) return;
     if (!SUGERIDO_DEL_DIA_ACTIVO) { _renderTemporadaPromoViejo(slot); return; }
+    // 26 dic 2026, Johan: el sugerido va como cabecera dentro del menú (sin ventana emergente).
+    // Al cliente con cuenta, la misma cabecera lo saluda y le ofrece repetir su último pedido.
+    const cliente = activeCustomerProfile;
     const p = _sugeridoDelDia();
-    if (!p) { slot.hidden = true; slot.innerHTML = ''; return; }
-    if (!slot.hidden && slot.dataset.sugId === String(p.id)) return; // ya pintado
+    if (!p && !cliente) { slot.hidden = true; slot.innerHTML = ''; return; }
+    const clave = `${p ? p.id : '-'}|${cliente ? cliente.customerPhoneDigits : 'visitante'}`;
+    if (!slot.hidden && slot.dataset.sugId === clave) return; // ya pintado
     slot.innerHTML = '';
-    slot.dataset.sugId = String(p.id);
+    slot.dataset.sugId = clave;
     slot.setAttribute('aria-label', 'Sugerido del día');
-    slot.appendChild(_sugeridoCard(p));
+    const cab = document.createElement('div');
+    cab.className = 'wm-cab';
+    if (cliente) {
+        const nombre = String(cliente.customerName || '').trim().split(/\s+/)[0] || '';
+        const hola = document.createElement('p');
+        hola.className = 'wm-cab-hola';
+        hola.textContent = `¡Hola${nombre ? ', ' + nombre : ''}! 👋`;
+        cab.appendChild(hola);
+        const rep = document.createElement('div');
+        rep.className = 'wm-cab-rep';
+        rep.hidden = true;
+        cab.appendChild(rep);
+        _ultimoPedidoCliente().then((ultimo) => {
+            if (!ultimo || slot.dataset.sugId !== clave) return;
+            const resumen = ultimo.items.filter((it) => !it.parentItemKey)
+                .map((it) => `${Number(it.quantity || 1)} × ${String(it.productName || '').trim()}`).join(', ');
+            rep.innerHTML = '<div class="wm-cab-rep-txt"><b>¿Repetimos tu último pedido?</b>' +
+                `<span>${escapeXml(resumen)}</span></div><button type="button" class="wm-cab-rep-btn">Repetir</button>`;
+            rep.querySelector('button').addEventListener('click', () => _repetirPedido(ultimo));
+            rep.hidden = false;
+        });
+    }
+    if (p) cab.appendChild(_sugeridoCard(p, { cabecera: true }));
+    slot.appendChild(cab);
     slot.hidden = false;
+}
+
+async function _ultimoPedidoCliente() {
+    const cliente = activeCustomerProfile;
+    if (!cliente) return null;
+    const pedidos = await _esperarPedidosCliente();
+    let ultimo = pedidos.find((o) => Array.isArray(o.items) && o.items.length && !/cancel/i.test(String(o.status || '')));
+    if (!ultimo && cliente.lastOrderId) {
+        try {
+            const doc = await getPublicFirebaseDb().collection(ORDERS_COLLECTION).doc(cliente.lastOrderId).get();
+            const d = doc.exists ? { id: doc.id, ...doc.data() } : null;
+            if (d && Array.isArray(d.items) && d.items.length && !/cancel/i.test(String(d.status || ''))) ultimo = d;
+        } catch (_) {}
+    }
+    return ultimo || null;
 }
 
 // Anuncio viejo de la Burger de Temporada (+58). Queda guardado por si se vuelve a usar.
@@ -11747,7 +11791,7 @@ function _markOpeningAdSeenToday() {
 
 function maybeShowOpeningAd() {
     if (_openingAdShown) return;
-    if (SUGERIDO_DEL_DIA_ACTIVO) { _abrirVentanaBienvenida(); return; }
+    if (SUGERIDO_DEL_DIA_ACTIVO) return; // 26 dic 2026: sin ventana al entrar; el sugerido va en la cabecera del menú
     if (!_openingAdConfig || _openingAdConfig.activo === false) return;
     if (!_openingAdConfig.image_url) return;
     if (_openingAdSeenToday()) return;
