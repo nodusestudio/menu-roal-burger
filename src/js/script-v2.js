@@ -2300,6 +2300,30 @@ function _sugeridoCard(p, opciones = {}) {
     return card;
 }
 
+// 26 dic 2026, Johan: quien pide sin cuenta queda recordado en SU celular (nombre, WhatsApp y
+// último pedido), para saludarlo y ofrecerle "Repetir". No se guarda nada en el servidor por esto;
+// la dirección ya la recuerda WM_LOC_KEY. "¿No eres tú?" borra estos datos del celular.
+const INVITADO_RECORDAR_ACTIVO = true;
+const WM_INVITADO_KEY = 'roal-invitado-v1';
+function _leerInvitado() {
+    if (!INVITADO_RECORDAR_ACTIVO) return null;
+    try { const d = JSON.parse(localStorage.getItem(WM_INVITADO_KEY) || 'null'); return d && d.nombre ? d : null; } catch (_) { return null; }
+}
+function _guardarInvitado(datos) {
+    if (!INVITADO_RECORDAR_ACTIVO) return;
+    try { localStorage.setItem(WM_INVITADO_KEY, JSON.stringify(datos)); } catch (_) {}
+}
+function _olvidarInvitado() { try { localStorage.removeItem(WM_INVITADO_KEY); } catch (_) {} }
+function _itemsParaRecordar(items) {
+    return (items || []).map((it) => ({
+        itemKey: it.itemKey, parentItemKey: it.parentItemKey || null,
+        productName: it.productName, categoryName: it.categoryName,
+        quantity: it.quantity, unitPrice: it.unitPrice,
+        orderOptions: { ...(it.orderOptions || {}), imagePath: '' },
+        ...(Array.isArray(it.comboItems) ? { comboItems: it.comboItems } : {})
+    }));
+}
+
 function renderTemporadaPromoHome() {
     const slot = document.getElementById('temporadaPromoHome');
     if (!slot) return;
@@ -2307,9 +2331,10 @@ function renderTemporadaPromoHome() {
     // 26 dic 2026, Johan: el sugerido va como cabecera dentro del menú (sin ventana emergente).
     // Al cliente con cuenta, la misma cabecera lo saluda y le ofrece repetir su último pedido.
     const cliente = activeCustomerProfile;
+    const invitado = cliente ? null : _leerInvitado();
     const p = _sugeridoDelDia();
-    if (!p && !cliente) { slot.hidden = true; slot.innerHTML = ''; return; }
-    const clave = `${p ? p.id : '-'}|${cliente ? cliente.customerPhoneDigits : 'visitante'}`;
+    if (!p && !cliente && !invitado) { slot.hidden = true; slot.innerHTML = ''; return; }
+    const clave = `${p ? p.id : '-'}|${cliente ? cliente.customerPhoneDigits : (invitado ? 'inv-' + (invitado.fecha || '') : 'visitante')}`;
     if (!slot.hidden && slot.dataset.sugId === clave) return; // ya pintado
     slot.innerHTML = '';
     slot.dataset.sugId = clave;
@@ -2335,6 +2360,30 @@ function renderTemporadaPromoHome() {
             rep.querySelector('button').addEventListener('click', () => _repetirPedido(ultimo));
             rep.hidden = false;
         });
+    }
+    if (invitado) {
+        const nombre = String(invitado.nombre || '').trim().split(/\s+/)[0] || '';
+        const hola = document.createElement('p');
+        hola.className = 'wm-cab-hola';
+        hola.textContent = `¡Hola${nombre ? ', ' + nombre : ''}! 👋 `;
+        const noSoy = document.createElement('button');
+        noSoy.type = 'button';
+        noSoy.className = 'wm-cab-nosoy';
+        noSoy.textContent = '¿No eres tú?';
+        noSoy.addEventListener('click', () => { _olvidarInvitado(); slot.dataset.sugId = ''; renderTemporadaPromoHome(); });
+        hola.appendChild(noSoy);
+        cab.appendChild(hola);
+        const items = Array.isArray(invitado.items) ? invitado.items : [];
+        const resumen = items.filter((it) => !it.parentItemKey)
+            .map((it) => `${Number(it.quantity || 1)} × ${String(it.productName || '').trim()}`).join(', ');
+        if (resumen) {
+            const rep = document.createElement('div');
+            rep.className = 'wm-cab-rep';
+            rep.innerHTML = '<div class="wm-cab-rep-txt"><b>¿Repetimos tu último pedido?</b>' +
+                `<span>${escapeXml(resumen)}</span></div><button type="button" class="wm-cab-rep-btn">Repetir</button>`;
+            rep.querySelector('button').addEventListener('click', () => _repetirPedido({ items }));
+            cab.appendChild(rep);
+        }
     }
     if (p) cab.appendChild(_sugeridoCard(p, { cabecera: true }));
     slot.appendChild(cab);
@@ -6294,6 +6343,15 @@ async function submitPaymentFlow() {
         });
 
         paymentFlowUI.send.textContent = 'Pedido recibido...';
+        if (!activeCustomerProfile && String(capturedOrderData?.name || '').trim()) {
+            _guardarInvitado({
+                nombre: String(capturedOrderData.name || '').trim(),
+                telefono: String(capturedOrderData.phone || '').trim(),
+                items: _itemsParaRecordar(capturedItems),
+                fecha: Date.now()
+            });
+            setTimeout(() => { try { renderTemporadaPromoHome(); } catch (_) {} }, 0);
+        }
 
         _convertSoftLocksToHardLocks();
         closePaymentFlowModal();
@@ -7180,6 +7238,13 @@ function openCheckoutInfoModal() {
         deliveryLongitude: null
     };
 
+    if (!profile) {
+        const inv = _leerInvitado();
+        if (inv) {
+            if (checkoutInfoUI.name && !checkoutInfoUI.name.value) checkoutInfoUI.name.value = inv.nombre || '';
+            if (checkoutInfoUI.phone && !checkoutInfoUI.phone.value) checkoutInfoUI.phone.value = inv.telefono || '';
+        }
+    }
     checkoutInfoUI.close.addEventListener('click', closeCheckoutInfoModal);
     checkoutInfoUI.send.addEventListener('click', submitCheckoutInfo);
     checkoutInfoUI.fulfillmentType.addEventListener('change', () => {

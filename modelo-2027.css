@@ -44,6 +44,10 @@ html.wm-modelo #temporadaPromoHome{padding:0 16px!important;max-width:none!impor
 html.wm-modelo .wm-cab{background:none!important;padding:0!important;box-shadow:none!important}
 html.wm-modelo .wm-cab-hola{color:var(--mo-text)!important;-webkit-text-fill-color:var(--mo-text)!important;font:600 17px/1.2 'Poppins',sans-serif!important;margin:10px 0 8px!important}
 html.wm-modelo .wm-cab-rep{background:var(--mo-card)!important;border:1px solid var(--mo-line)!important;color:var(--mo-text)!important;border-radius:14px!important}
+html.wm-modelo .wm-cab-rep{margin:0 0 10px!important;box-shadow:none!important}
+html.wm-modelo .wm-cab-rep-txt b{color:var(--mo-text)!important;-webkit-text-fill-color:var(--mo-text)!important}
+html.wm-modelo .wm-cab-rep-txt span{color:var(--mo-muted,#bfae9c)!important;-webkit-text-fill-color:var(--mo-muted,#bfae9c)!important}
+.wm-cab-nosoy{border:0;background:none;padding:0 0 0 6px;font:500 12px/1 'Poppins',sans-serif;color:inherit;opacity:.65;text-decoration:underline;cursor:pointer;vertical-align:middle}
 html.wm-modelo .wm-sug.wm-sug-cab{position:relative!important;display:grid!important;grid-template-columns:78px 1fr!important;grid-template-areas:"tag tag" "row row" "btn btn";gap:10px!important;padding:12px!important;background:var(--mo-na)!important;color:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 10px 26px rgba(0,0,0,.25)!important;overflow:visible!important}
 html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-tag{position:static!important;grid-area:tag;display:block;background:none!important;padding:0!important;box-shadow:none!important;color:#fff!important;opacity:.9;font:700 11px/1 'Poppins',sans-serif!important;letter-spacing:1px;text-transform:uppercase}
 html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-row{grid-area:row;display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;padding:0!important;background:none!important}
