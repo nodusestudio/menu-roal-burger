@@ -112,3 +112,15 @@ test('un cliente descartado a mano nunca entra a la cola; y la entrada trae el o
     assert.ok(!con.entradas.some((e) => e.k === '3005000001'));
     assert.ok(con.entradas.some((e) => e.k === '3006000001'));
 });
+
+test('cuponera (26 dic 2026): quien usó la cuponera no entra en la reactivación', () => {
+    const normal = [ped('c1', '3001000003', 40)];
+    const cup = [ped('d1', '3001000004', 60), ped('d2', '3001000004', 40, 20000, 19, [{ productId: 'cuponera-burger', productName: 'Bono cuponera', quantity: 1, orderOptions: { cuponeraBono: 'burger' } }])];
+    const r = rc.construirCola({ pedidos: [...normal, ...cup], ahora: AHORA, cfg: { controlPct: 0 }, rnd: sinAzar });
+    const k = r.entradas.map((e) => e.k);
+    assert.ok(k.includes('3001000003'));
+    assert.ok(!k.includes('3001000004'));
+    assert.equal(r.resumen.fueraCuponera, 1);
+    assert.ok(rc.itemEsCuponera({ orderOptions: { cuponeraBono: 'x' } }));
+    assert.ok(!rc.itemEsCuponera({ productId: 'burger-1' }));
+});
