@@ -13922,6 +13922,63 @@
             .cierre-drp-panel { max-width: calc(100vw - 32px); }
         }
         /* ── Celular: encabezados de tarjeta y botones que no se salgan del margen (18 dic 2026) ── */
+        /* Registro de gastos (26 dic 2026, Johan): en qué · cuánto · de dónde · qué día, resumen en rojo, guardar y otro, editar */
+        #gastoModal .dpm-card { max-width: 620px; }
+        .gasto-cat-grid--fila { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; }
+        @media (min-width: 601px) { .gasto-cat-grid--fila { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+        .gasto-cat-grid--fila .gasto-cat-btn { flex-direction: row; justify-content: center; gap: 6px; padding: 8px 6px; min-height: 44px; font-size: 0.8rem; }
+        .gasto-cat-grid--fila .gasto-cat-icon { font-size: 1.05rem; }
+        .gasto-fecha-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .gasto-fecha-grid[hidden] { display: none; }
+        .gasto-fecha-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #e6ebf3; font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+        .gasto-fecha-btn small { font-weight: 500; font-size: 0.74rem; color: var(--admin-muted); }
+        .gasto-fecha-btn--active { border-color: rgba(255,149,64,0.75); background: rgba(255,149,64,0.16); color: #ffa060; }
+        .gasto-fecha-btn--active small { color: #ffa060; }
+        .gasto-fecha-input { margin-top: 8px; width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1.5px solid rgba(255,149,64,0.55); background: rgba(255,255,255,0.06); color: #fff; font-family: 'Space Grotesk', sans-serif; font-size: 16px; color-scheme: dark; }
+        .gasto-fecha-input[hidden] { display: none; }
+        .gasto-fecha-nota { margin: 6px 2px 0; font-size: 0.78rem; color: var(--admin-muted); }
+        .gasto-fecha-nota:empty { display: none; }
+        .gasto-resumen { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(239,68,68,0.45); background: rgba(239,68,68,0.10); font-size: 0.88rem; line-height: 1.45; color: #fff; }
+        .gasto-resumen + .gasto-resumen { margin-top: 8px; }
+        .gasto-resumen .gr-sale { color: #f87171; }
+        .gasto-resumen .gr-sub { display: block; font-size: 0.8rem; color: #c6cdd8; }
+        .gasto-resumen--bad { border-color: rgba(251,191,36,0.55); background: rgba(251,191,36,0.10); }
+        .gasto-resumen--bad .gr-sub { color: #fde68a; }
+        #gastoModal .gasto-footer { flex-wrap: wrap; align-items: center; }
+        .gasto-ticket-chk { display: flex; align-items: center; gap: 8px; margin-right: auto; min-height: 40px; font-size: 0.82rem; color: #c6cdd8; cursor: pointer; }
+        .gasto-ticket-chk input { width: 18px; height: 18px; accent-color: #ff7a1a; }
+        .gasto-btn-otro { padding: 8px 16px; border-radius: 9px; border: 1px solid rgba(255,149,64,0.6); background: rgba(255,149,64,0.10); color: #ffa060; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .gasto-btn-otro:disabled { opacity: 0.45; cursor: not-allowed; }
+        .gasto-btn-borrar { padding: 8px 16px; border-radius: 9px; border: 1px solid rgba(239,68,68,0.5); background: rgba(239,68,68,0.12); color: #fca5a5; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; cursor: pointer; }
+        .gasto-btn-borrar[hidden], .gasto-btn-otro[hidden] { display: none; }
+        .gasto-cuentas .gasto-abrir-cuentas { border-style: dashed; }
+        .gasto-cargados { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+        .gasto-cargados[hidden] { display: none !important; }
+        .gasto-cargados-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.9rem; }
+        .gasto-cargados-cab span { font-size: 0.78rem; color: var(--admin-muted); }
+        .gasto-cargado { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+        .gasto-cargado-txt { flex: 1; min-width: 0; }
+        .gasto-cargado-tit { font-size: 0.85rem; font-weight: 600; overflow-wrap: anywhere; }
+        .gasto-cargado-meta { font-size: 0.75rem; color: var(--admin-muted); }
+        .gasto-cargado-monto { color: #f87171; font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
+        .gasto-cargado .informes-action-btn { padding: 6px 10px; font-size: 0.75rem; }
+        .gasto-cargados-total { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem; color: #c6cdd8; }
+        .gasto-cargados-total strong { color: #f87171; font-size: 1rem; }
+        #gastoCargadosLado { display: none; }
+        @media (min-width: 901px) {
+            #gastoModal.gasto-con-lista { gap: 18px; }
+            #gastoModal.gasto-con-lista #gastoCargadosLado:not([hidden]) { display: flex; margin-top: 0; width: 340px; max-height: 94vh; overflow-y: auto; box-sizing: border-box; padding: 16px; background: #14172a; border: 1.5px solid rgba(255,255,255,0.12); border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.65); }
+            #gastoModal.gasto-con-lista #gastoCargadosAbajo { display: none !important; }
+        }
+        /* Celular: la ventana ocupa toda la pantalla y los botones quedan abajo, grandes (el computador sigue con su ventana) */
+        @media (max-width: 600px) {
+            #gastoModal { padding: 0; align-items: stretch; }
+            #gastoModal .dpm-card { max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0 !important; }
+            #gastoModal .gasto-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+            #gastoModal .gasto-footer .gasto-ticket-chk { grid-column: 1 / -1; margin: 0; }
+            #gastoModal .gasto-footer button { min-height: 48px; font-size: 0.92rem; }
+            #gastoModal .gasto-footer #gastoRegistrarBtn { grid-column: 1 / -1; }
+        }
         /* Registro de gastos en una sola ventana (18 dic 2026) */
         .gasto-paso { margin: 14px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--admin-muted); }
         #gastoStep2 .gasto-paso:first-of-type { margin-top: 0; }
@@ -18153,26 +18210,12 @@
             <div id="gastoStep1" class="dpm-unified-body">
                 <div class="gasto-cat-grid" id="gastoCatGrid"></div>
             </div>
-            <!-- Una sola ventana (18 dic 2026): 1. ¿Cuánto? · 2. ¿De dónde salió la plata? · 3. ¿En qué? · así queda en la hoja -->
+            <!-- Una sola ventana (26 dic 2026, Johan): 1. ¿En qué? · 2. ¿Cuánto? · 3. ¿De dónde salió la plata? · 4. ¿Qué día fue? · resumen en rojo -->
             <div id="gastoStep2" class="dpm-unified-body" hidden>
                 <p id="gastoStageQ" hidden></p>
-                <p class="gasto-paso">1. ¿Cuánto?</p>
-                <div class="gasto-field" id="gastoFldMonto">
-                    <div class="dpm-cash-wrap gasto-monto-grande">
-                        <span class="dpm-cash-prefix">$</span>
-                        <input type="text" id="gastoMonto" class="dpm-cash-input" placeholder="0" inputmode="numeric" autocomplete="off">
-                    </div>
-                </div>
-                <p class="gasto-paso">2. ¿De dónde salió la plata?</p>
-                <div id="gastoPagoBox">
-                    <div class="dpm-methods gasto-cuentas" id="gastoMethodsGrid"></div>
-                    <div id="gastoFuenteEfectivo" class="dpm-methods" hidden style="margin-top:10px;"></div>
-                    <div id="gastoFuenteNota" class="gasto-origen gasto-origen--info" hidden></div>
-                    <button type="button" id="gastoSplitToggle" class="gasto-sub-addbtn" style="margin-top:8px;">✂️ Dividir entre varios métodos</button>
-                    <div id="gastoSplitBox" hidden style="margin-top:10px;"></div>
-                </div>
-                <p class="gasto-paso">3. ¿En qué?</p>
-                <div class="gasto-sub-chips" id="gastoCatChips"></div>
+                <div id="gastoEditInfo" class="gasto-origen gasto-origen--info" hidden></div>
+                <p class="gasto-paso">1. ¿En qué fue?</p>
+                <div class="gasto-cat-grid gasto-cat-grid--fila" id="gastoCatChips"></div>
                 <div id="gastoSubSection" hidden style="margin-top:10px;">
                     <div class="dpm-sub-label-row">
                         <p class="dpm-sub-label">Proveedor o tipo <span class="dpm-sub-optional">(opcional)</span></p>
@@ -18186,19 +18229,44 @@
                     <div class="gasto-sub-chips" id="gastoSubGrid"></div>
                 </div>
                 <div class="gasto-field" id="gastoFldDesc" style="margin-top:10px;">
-                    <input type="text" id="gastoDescripcion" placeholder="Detalle (opcional)" maxlength="100">
+                    <input type="text" id="gastoDescripcion" placeholder="Detalle (opcional)" maxlength="100" aria-label="Detalle del gasto">
                     <div class="gasto-sub-chips" id="gastoDescRecientes" style="margin-top:6px;"></div>
                 </div>
-                <p class="gasto-paso">Así queda en la hoja</p>
-                <div id="gastoHojaPreview"></div>
+                <p class="gasto-paso">2. ¿Cuánto?</p>
+                <div class="gasto-field" id="gastoFldMonto">
+                    <div class="dpm-cash-wrap gasto-monto-grande">
+                        <span class="dpm-cash-prefix">$</span>
+                        <input type="text" id="gastoMonto" class="dpm-cash-input" placeholder="0" inputmode="numeric" autocomplete="off" aria-label="Monto del gasto">
+                    </div>
+                </div>
+                <p class="gasto-paso">3. ¿De dónde salió la plata?</p>
+                <div id="gastoPagoBox">
+                    <div class="dpm-methods gasto-cuentas" id="gastoMethodsGrid"></div>
+                    <div id="gastoFuenteEfectivo" class="dpm-methods" hidden style="margin-top:10px;"></div>
+                    <div id="gastoFuenteNota" class="gasto-origen gasto-origen--info" hidden></div>
+                    <button type="button" id="gastoSplitToggle" class="gasto-sub-addbtn" style="margin-top:8px;">✂️ Dividir entre varios métodos</button>
+                    <div id="gastoSplitBox" hidden style="margin-top:10px;"></div>
+                </div>
+                <div id="gastoFechaBox">
+                    <p class="gasto-paso">4. ¿Qué día fue?</p>
+                    <div class="gasto-fecha-grid" id="gastoFechaGrid"></div>
+                    <input type="date" id="gastoFechaInput" class="gasto-fecha-input" aria-label="Día del gasto" hidden>
+                    <p class="gasto-fecha-nota" id="gastoFechaNota"></p>
+                </div>
+                <div id="gastoHojaPreview" aria-live="polite"></div>
                 <div id="gastoOrigenInfo" class="gasto-origen" hidden aria-live="polite"></div>
+                <div id="gastoCargadosAbajo" class="gasto-cargados" hidden></div>
             </div>
-            <div class="dpm-footer">
+            <div class="dpm-footer gasto-footer">
+                <label class="gasto-ticket-chk"><input type="checkbox" id="gastoTicketChk"> Imprimir ticket</label>
                 <button type="button" class="dpm-btn-cancel" id="gastoCancelBtn">Cancelar</button>
+                <button type="button" class="gasto-btn-borrar" id="gastoBorrarBtn" hidden>Borrar</button>
                 <button type="button" class="dpm-btn-confirm" id="gastoNextBtn" hidden>Siguiente →</button>
-                <button type="button" class="dpm-btn-confirm" id="gastoRegistrarBtn" disabled hidden>Registrar gasto</button>
+                <button type="button" class="gasto-btn-otro" id="gastoGuardarOtroBtn" disabled hidden>Guardar y otro</button>
+                <button type="button" class="dpm-btn-confirm" id="gastoRegistrarBtn" disabled hidden>Guardar gasto</button>
             </div>
         </article>
+        <aside id="gastoCargadosLado" class="gasto-cargados gasto-cargados--lado" hidden aria-label="Gastos cargados ahora"></aside>
     </div>
 
     <!-- ══ Mobile: barra de acciones rápidas (visible solo en móvil) ══ -->

@@ -34265,6 +34265,14 @@ async function loadGastosCaja({ desdeMs = null, hastaMs = null } = {}) {
     }
 }
 
+// Día al que pertenece un gasto: el que se eligió al registrarlo (26 dic 2026, Johan: «¿Qué día fue?»), o el día en que se registró.
+// Lo del cajón (tipo 'caja') siempre es del día de su caja; el día elegido solo aplica a lo que sale de una cuenta o del guardado.
+function _gastoDiaKey(g) {
+    const f = String(g?.fechaDia || '');
+    if (g?.tipo !== 'caja' && /^\d{4}-\d{2}-\d{2}$/.test(f)) return f;
+    return _diaBogota(_tsMs(g?.registradoAt));
+}
+
 async function saveGasto(gasto) {
     const docRef = firebaseDb.collection(GASTOS_CAJA_COLLECTION).doc(gasto.id);
     await docRef.set({ ...gasto, registradoAt: firestoreNow() });
@@ -34299,6 +34307,12 @@ function gastoTipoPorMetodo(metodo) { return gastoEsEfectivo(metodo) ? 'caja' : 
 // De dónde sale el efectivo: 'hoy' (lo que entró en la jornada abierta) o 'guardado' (efectivo de días anteriores, ya en el cajón).
 // 'guardado' se registra como gasto externo: resta del saldo guardado y NO toca las entradas ni el cierre de hoy.
 let _gastoFuenteEfectivo = null; // sin default: el cajero SIEMPRE elige de dónde sale
+// 26 dic 2026, Johan: en Caja el cajero solo ve el cajón de hoy; las cuentas y el guardado se abren con el PIN ANTES de llenar
+// (en Finanzas ya está abierto). _gastoEdit = gasto que se está corrigiendo (null = gasto nuevo). _gastoFecha = día elegido ('' = hoy).
+let _gastoCuentasAbiertas = false;
+let _gastoEdit = null;
+let _gastoFecha = '';
+let _gastoFechaOtroAbierto = false;
 function _gastoEsDelGuardado(metodo) { return _gastoFuenteEfectivo === 'guardado'; }
 function _gastoRenderFuenteEfectivo() {
     const el = document.getElementById('gastoFuenteEfectivo');
@@ -34341,18 +34355,22 @@ function _gastoActualizarOrigen() {
     const monto = _gastoMontoTotal();
     const partes = (_gastoSplitOn ? _gastoSplitPartes().map((p) => ({ metodo: p.method, monto: p.amount })) : (_gastoSelectedMethod ? [{ metodo: _gastoSelectedMethod, monto }] : [])).filter((p) => p.monto > 0);
     if (prev) {
-        if (!partes.length) prev.innerHTML = '<div class="hg-estado">Escribe el monto y escoge de dónde salió la plata.</div>';
+        // 26 dic 2026, Johan: abajo, en rojo, cómo sale el gasto (cuánto, de dónde, qué día y cómo queda la cuenta).
+        if (!partes.length) prev.innerHTML = '<div class="hg-estado" style="margin-top:12px;">Escribe el monto y escoge de dónde salió la plata.</div>';
         else {
-            const sale = {};
-            partes.forEach((p) => { sale[p.metodo] = (sale[p.metodo] || 0) + p.monto; });
-            const quedan = partes.map((p) => {
+            const diaTxt = typeof _gastoDiaElegido === 'function' ? _gastoDiaLabel(_gastoDiaElegido()) : '';
+            prev.innerHTML = partes.map((p) => {
                 const o = _gastoOrigenDe(p.metodo, p.monto);
                 const m = findPaymentMethodOrOtro(p.metodo);
-                const nombre = gastoEsEfectivo(p.metodo) && !_gastoSplitOn ? (_gastoFuenteEfectivo === 'guardado' ? 'El efectivo guardado' : 'El cajón de hoy') : (m ? m.label : p.metodo);
+                const nombre = gastoEsEfectivo(p.metodo) && !_gastoSplitOn
+                    ? (_gastoEdit && _gastoEdit._cierreId ? 'el efectivo del cajón' : (_gastoFuenteEfectivo === 'guardado' ? 'el efectivo guardado' : 'el cajón de hoy'))
+                    : (m ? m.label : p.metodo);
                 const queda = (gastoEsEfectivo(p.metodo) && _gastoFuenteEfectivo === 'hoy' && !_gastoSplitOn ? o.hoyReal : o.disponible) - p.monto;
-                return `<div class="hg-estado ${queda < 0 ? 'bad' : 'ok'}" style="margin-top:8px;">${escapeHtml(nombre)} queda con ${queda < 0 ? '−' : ''}${formatMoney(Math.abs(queda))}.</div>`;
+                const sub = _gastoEdit
+                    ? `Queda en el día ${escapeHtml(diaTxt)} · antes era ${formatMoney(Number(_gastoEdit.monto) || 0)}`
+                    : `Queda en el día ${escapeHtml(diaTxt)} · ${escapeHtml(nombre.charAt(0).toUpperCase() + nombre.slice(1))} queda con ${queda < 0 ? '−' : ''}${formatMoney(Math.abs(queda))}`;
+                return `<div class="gasto-resumen${!_gastoEdit && queda < 0 ? ' gasto-resumen--bad' : ''}"><strong class="gr-sale">Sale −${formatMoney(p.monto)}</strong> de ${escapeHtml(nombre)}<span class="gr-sub">${sub}</span></div>`;
             }).join('');
-            prev.innerHTML = _gastoHojaSaleHtml(sale) + quedan;
         }
     }
     if (!el) return;
@@ -34387,7 +34405,7 @@ function renderGastoMethodButtons() {
     // «Otro» (métodos de pago que ya no existen) solo aparece si todavía tiene saldo.
     const hist = _historicoSumMethod || {}, hoy = _cajaDiariaSumMethod || {};
     const cajaAbierta = cajaAperturaAt > 0;
-    if (_gastoSelectedMethod && gastoEsEfectivo(_gastoSelectedMethod) && _gastoFuenteEfectivo === 'hoy' && !cajaAbierta) { _gastoSelectedMethod = null; _gastoFuenteEfectivo = null; }
+    if (_gastoSelectedMethod && gastoEsEfectivo(_gastoSelectedMethod) && _gastoFuenteEfectivo === 'hoy' && !cajaAbierta && !(typeof _gastoEdit !== 'undefined' && _gastoEdit && _gastoEdit._cierreId)) { _gastoSelectedMethod = null; _gastoFuenteEfectivo = null; }
     const opciones = [];
     getEnabledPaymentMethods().forEach((m) => {
         if (gastoEsEfectivo(m.id)) {
@@ -34399,14 +34417,29 @@ function renderGastoMethodButtons() {
     });
     const otro = Number(hist[OTRO_PAYMENT_METHOD.id] || 0) + Number(hoy[OTRO_PAYMENT_METHOD.id] || 0);
     if (Math.round(otro)) opciones.push({ metodo: OTRO_PAYMENT_METHOD.id, fuente: 'hoy', icono: OTRO_PAYMENT_METHOD.icon, nombre: OTRO_PAYMENT_METHOD.label, hay: otro });
-    grid.innerHTML = opciones.map((o) => {
+    let visibles = opciones;
+    const _ed = typeof _gastoEdit !== 'undefined' ? _gastoEdit : null;
+    if (_ed && _ed._cierreId) {
+        // Gasto del cajón de un cierre ya hecho: sigue en ese cierre (puede pasar a otra cuenta, como antes, pero no al guardado).
+        visibles = opciones.filter((o) => o.fuente !== 'guardado').map((o) => (gastoEsEfectivo(o.metodo) ? { ...o, nombre: 'Efectivo del cajón', bloqueado: false, nota: 'del cierre' } : o));
+    } else if (_ed && _ed.tipo !== 'caja') {
+        // Un gasto de una cuenta o del guardado no puede volverse del cajón de hoy.
+        visibles = opciones.filter((o) => !(gastoEsEfectivo(o.metodo) && o.fuente === 'hoy'));
+    }
+    const _abiertas = typeof _gastoCuentasAbiertas === 'undefined' || _gastoCuentasAbiertas;
+    if (!_abiertas) visibles = visibles.filter((o) => gastoEsEfectivo(o.metodo) && o.fuente === 'hoy');
+    const _splitBtn = document.getElementById('gastoSplitToggle');
+    if (_splitBtn) _splitBtn.hidden = !_abiertas || !!_ed;
+    grid.innerHTML = visibles.map((o) => {
         const activo = _gastoSelectedMethod === o.metodo && _gastoFuenteEfectivo === o.fuente;
         return `<button type="button" class="dpm-method-btn${activo ? ' dpm-method-btn--active' : ''}" data-gasto-cuenta="${escapeHtml(o.metodo)}" data-gasto-cuenta-fuente="${o.fuente}"${o.bloqueado ? ' disabled title="La caja está cerrada: el efectivo del cajón solo se paga con la caja abierta"' : ''}>
             <span class="dpm-method-icon">${o.icono}</span>
             <span>${escapeHtml(o.nombre)}</span>
             <small class="dpm-method-saldo">${o.nota || `hay ${o.hay < 0 ? '−' : ''}${formatMoney(Math.abs(o.hay))}`}</small>
         </button>`;
-    }).join('');
+    }).join('') + (_abiertas ? '' : `<button type="button" class="dpm-method-btn gasto-abrir-cuentas" data-gasto-abrir-cuentas>
+            <span class="dpm-method-icon">🔒</span><span>Otra cuenta</span><small class="dpm-method-saldo" style="color:var(--admin-muted);">pide el PIN primero</small>
+        </button>`);
     const nota = document.getElementById('gastoFuenteNota');
     if (nota) {
         nota.hidden = cajaAbierta;
@@ -34476,12 +34509,18 @@ function _updateGastoConfirmState() {
     if (_gastoSplitOn) {
         const { falta } = _gastoSplitResumen();
         btn.disabled = !(monto > 0 && falta === 0 && _gastoSplitPartes().length > 0 && _gastoFuenteEfectivo && _gastoCategoriaId);
+        const otroBtnS = document.getElementById('gastoGuardarOtroBtn');
+        if (otroBtnS) otroBtnS.disabled = btn.disabled;
+        _gastoRenderFecha();
         _updateGastoSplitStatus();
         _gastoActualizarOrigen();
         return;
     }
     btn.disabled = !(monto > 0 && _gastoSelectedMethod && _gastoFuenteEfectivo && _gastoCategoriaId);
-    if (!btn.textContent.startsWith('Guardando')) btn.textContent = monto > 0 ? `Guardar gasto de ${formatMoney(monto)}` : 'Guardar gasto';
+    if (!btn.textContent.startsWith('Guardando')) btn.textContent = _gastoEdit ? 'Guardar cambios' : (monto > 0 ? `Guardar gasto de ${formatMoney(monto)}` : 'Guardar gasto');
+    const otroBtn = document.getElementById('gastoGuardarOtroBtn');
+    if (otroBtn) otroBtn.disabled = btn.disabled;
+    _gastoRenderFecha();
     _gastoActualizarOrigen();
 }
 
@@ -34641,6 +34680,12 @@ function _gastoShowUnico(catId) {
     document.getElementById('gastoStep2')?.removeAttribute('hidden');
     document.getElementById('gastoNextBtn')?.setAttribute('hidden', '');
     document.getElementById('gastoRegistrarBtn')?.removeAttribute('hidden');
+    document.getElementById('gastoGuardarOtroBtn')?.toggleAttribute('hidden', !!_gastoEdit);
+    document.getElementById('gastoBorrarBtn')?.toggleAttribute('hidden', !_gastoEdit);
+    const editInfo = document.getElementById('gastoEditInfo');
+    if (editInfo) editInfo.hidden = true;
+    if (title) title.textContent = _gastoEdit ? 'Editar gasto' : 'Registrar gasto';
+    _gastoFecha = ''; _gastoFechaOtroAbierto = false;
     _gastoStages = []; _gastoStage = '';
     ['gastoFldMonto', 'gastoPagoBox', 'gastoFldDesc'].forEach((id) => document.getElementById(id)?.removeAttribute('hidden'));
     document.getElementById('gastoSubSection')?.setAttribute('hidden', '');
@@ -34661,7 +34706,7 @@ function _gastoRenderCatChips() {
     const box = document.getElementById('gastoCatChips');
     if (!box) return;
     box.innerHTML = getCategoriasGastos().map((c) =>
-        `<button type="button" class="gasto-sub-chip${c.id === _gastoCategoriaId ? ' active' : ''}" data-gasto-catchip="${escapeHtml(c.id)}">${c.icon} ${escapeHtml(c.nombre)}</button>`).join('');
+        `<button type="button" class="gasto-cat-btn${c.id === _gastoCategoriaId ? ' active' : ''}" data-gasto-catchip="${escapeHtml(c.id)}" aria-pressed="${c.id === _gastoCategoriaId}"><span class="gasto-cat-icon" aria-hidden="true">${c.icon}</span><span>${escapeHtml(c.nombre)}</span></button>`).join('');
 }
 function _gastoElegirCat(catId) {
     const cat = getCategoriasGastos().find((c) => c.id === catId);
@@ -34861,15 +34906,235 @@ function openGastoModal(prefill) {
     _gastoSelectedMethod = null; _gastoFuenteEfectivo = null;
     _gastoCategoriaId = null;
     _gastoSubcategoria = null;
+    _gastoEdit = null;
+    _gastoCargados = [];
+    _gastoCuentasAbiertas = finanzasAbierto(); // en Finanzas ya se puso el PIN; en Caja el cajero ve solo el cajón
     const modal = document.getElementById('gastoModal');
     if (!modal) return;
+    modal.style.zIndex = '';
     _gastoShowUnico();
+    _gastoRenderCargados();
+    const chk = document.getElementById('gastoTicketChk');
+    if (chk) { try { chk.checked = localStorage.getItem(GASTO_TICKET_KEY) === '1'; } catch (_) { chk.checked = false; } }
     modal.removeAttribute('hidden');
     setTimeout(() => document.getElementById('gastoMonto')?.focus(), 50);
 }
 
+// ── 26 dic 2026, Johan: «¿Qué día fue?», «Guardar y otro» y editar un gasto completo ──────────────────────────────
+const GASTO_TICKET_KEY = 'roalGastoTicket';
+let _gastoCargados = []; // gastos guardados en esta ventana con «Guardar y otro»
+function _gastoDiaLabel(dk) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dk || ''))) return '';
+    return new Date(`${dk}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/[.,]/g, '');
+}
+// Lo del cajón de hoy siempre cuenta en el día de hoy (y un gasto del cajón de un cierre, en el día de ese cierre).
+function _gastoFechaFija() {
+    if (_gastoEdit && _gastoEdit._cierreId) return true;
+    if (_gastoSplitOn) return _gastoFuenteEfectivo === 'hoy' && Object.keys(_gastoSplitAmounts).some((k) => gastoEsEfectivo(k) && Number(_gastoSplitAmounts[k]) > 0);
+    return !!_gastoSelectedMethod && gastoEsEfectivo(_gastoSelectedMethod) && _gastoFuenteEfectivo === 'hoy';
+}
+function _gastoDiaElegido() {
+    if (_gastoEdit && _gastoEdit._cierreId) return _gastoEdit._dia || _diaBogota();
+    if (_gastoFechaFija()) return _diaBogota();
+    return _gastoFecha || _diaBogota();
+}
+function _gastoRenderFecha() {
+    const grid = document.getElementById('gastoFechaGrid');
+    const nota = document.getElementById('gastoFechaNota');
+    const input = document.getElementById('gastoFechaInput');
+    if (!grid || !nota) return;
+    const hoy = _diaBogota();
+    if (_gastoFechaFija()) {
+        grid.hidden = true;
+        if (input) input.hidden = true;
+        nota.textContent = _gastoEdit && _gastoEdit._cierreId
+            ? `Es del cierre del ${_gastoDiaLabel(_gastoDiaElegido())}: el día no cambia.`
+            : `Lo del cajón cuenta en el día de hoy (${_gastoDiaLabel(_gastoDiaElegido())}).`;
+        return;
+    }
+    grid.hidden = false;
+    const ayer = _sumarDiasKey(hoy, -1);
+    const elegido = _gastoFecha || hoy;
+    const otro = elegido !== hoy && elegido !== ayer;
+    const b = (k, t, sub, activo) => `<button type="button" class="gasto-fecha-btn${activo ? ' gasto-fecha-btn--active' : ''}" data-gasto-fecha="${k}" aria-pressed="${activo}"><span>${t}</span><small>${escapeHtml(sub)}</small></button>`;
+    grid.innerHTML = b('hoy', 'Hoy', _gastoDiaLabel(hoy), elegido === hoy) + b('ayer', 'Ayer', _gastoDiaLabel(ayer), elegido === ayer)
+        + b('otro', 'Otro día', otro ? _gastoDiaLabel(elegido) : 'elegir', otro);
+    if (input) {
+        input.max = hoy;
+        input.hidden = !(otro || _gastoFechaOtroAbierto);
+        if (otro) input.value = elegido;
+    }
+    nota.textContent = elegido === hoy ? '' : `Queda en Por día y en Roal Caja del ${_gastoDiaLabel(elegido)}.`;
+}
+function _gastoMetodoTexto(g) {
+    if (g.paymentMethod === 'split') return 'Dividido';
+    if (gastoEsEfectivo(g.paymentMethod)) return g.tipo === 'caja' ? 'Cajón de hoy' : 'Efectivo guardado';
+    const m = findPaymentMethodOrOtro(g.paymentMethod);
+    return m ? m.label : String(g.paymentMethod || '');
+}
+function _gastoRenderCargados() {
+    const lista = _gastoCargados;
+    let html = '';
+    if (lista.length) {
+        const total = lista.reduce((t, g) => t + (Number(g.monto) || 0), 0);
+        html = `<div class="gasto-cargados-cab"><strong>Cargados ahora</strong><span>${lista.length} gasto${lista.length === 1 ? '' : 's'}</span></div>`
+            + lista.map((g, i) => {
+                const cat = getCategoriasGastos().find((c) => c.id === g.categoria);
+                const tit = [cat ? cat.nombre : 'Gasto', g.subcategoria || '', g.descripcion || ''].map((x) => String(x).trim()).filter(Boolean).map(escapeHtml).join(' · ');
+                const dia = _gastoDiaLabel(g.tipo === 'caja' ? _diaBogota() : (g.fechaDia || _diaBogota()));
+                return `<div class="gasto-cargado"><div class="gasto-cargado-txt"><div class="gasto-cargado-tit">${tit}</div><div class="gasto-cargado-meta">${escapeHtml(dia)} · ${escapeHtml(_gastoMetodoTexto(g))}</div></div>
+                    <div class="gasto-cargado-monto">−${formatMoney(Number(g.monto) || 0)}</div>
+                    ${g.paymentMethod === 'split' ? '' : `<button type="button" class="informes-action-btn" data-gasto-editar-cargado="${i}">Editar</button>`}</div>`;
+            }).join('')
+            + `<div class="gasto-cargados-total"><span>Total cargado</span><strong>−${formatMoney(total)}</strong></div>`;
+    }
+    const mostrar = !!html && !_gastoEdit;
+    ['gastoCargadosLado', 'gastoCargadosAbajo'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = html;
+        el.hidden = !mostrar;
+    });
+    document.getElementById('gastoModal')?.classList.toggle('gasto-con-lista', mostrar);
+}
+// Deja la ventana lista para el siguiente gasto: guarda la cuenta y el día (se cargan seguidos), limpia lo demás.
+function _gastoPrepararOtro() {
+    const metodo = _gastoSelectedMethod, fuente = _gastoFuenteEfectivo, fecha = _gastoFecha, split = _gastoSplitOn;
+    _gastoPrefill = null; _gastoPendienteEnCurso = null; _gastoEdit = null;
+    _gastoShowUnico();
+    if (!split) { _gastoSelectedMethod = metodo; _gastoFuenteEfectivo = fuente; }
+    _gastoFecha = fecha;
+    renderGastoMethodButtons();
+    _gastoRenderCargados();
+    _updateGastoConfirmState();
+    try { document.getElementById('gastoStep2')?.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { /* navegador viejo */ }
+    setTimeout(() => document.getElementById('gastoMonto')?.focus(), 50);
+}
+// Corregir un gasto completo (monto, en qué, cuenta y día) sin borrarlo. `g` viene de Finanzas (gasto del cierre o de una cuenta)
+// o de «Cargados ahora».
+function openGastoEditar(g, { cargadoIdx = null } = {}) {
+    if (!g) return;
+    if (g.paymentMethod === 'split') { showNotice('Ese gasto se dividió entre varias cuentas: bórralo y regístralo de nuevo.', 'info'); return; }
+    const modal = document.getElementById('gastoModal');
+    if (!modal) return;
+    const yaAbierta = !modal.hasAttribute('hidden');
+    if (!yaAbierta) _gastoCargados = [];
+    _gastoPrefill = null; _gastoPendienteEnCurso = null;
+    _gastoEdit = { ...g, _cargadoIdx: cargadoIdx };
+    _gastoCuentasAbiertas = finanzasAbierto() || !!g._cierreId || g.tipo !== 'caja';
+    _gastoShowUnico();
+    const montoEl = document.getElementById('gastoMonto');
+    const descEl = document.getElementById('gastoDescripcion');
+    if (montoEl) montoEl.value = String(Math.round(Number(g.monto) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (descEl) descEl.value = g.descripcion || '';
+    const metodo = _normalizePaymentMethodId(g.paymentMethod) || g.paymentMethod || null;
+    _gastoSelectedMethod = metodo;
+    _gastoFuenteEfectivo = gastoEsEfectivo(metodo) && !g._cierreId && g.tipo !== 'caja' ? 'guardado' : 'hoy';
+    _gastoFecha = g._cierreId || g.tipo === 'caja' ? '' : (g._dia || _gastoDiaKey(g));
+    if (_gastoFecha === _diaBogota()) _gastoFecha = '';
+    const cat = getCategoriasGastos().find((c) => c.id === g.categoria);
+    if (cat) {
+        _gastoElegirCat(cat.id);
+        _gastoSubcategoria = g.subcategoria || null;
+        _renderGastoSubChips(cat);
+    } else {
+        _gastoCategoriaId = g.categoria || 'otros';
+        _gastoRenderCatChips();
+    }
+    renderGastoMethodButtons();
+    _renderGastoSplitBox();
+    _gastoRenderCargados();
+    const info = document.getElementById('gastoEditInfo');
+    if (info) {
+        info.hidden = false;
+        info.textContent = g._cierreId ? 'Este gasto salió del cajón y está en el cierre de ese día: al guardar se corrige también el cierre.' : 'Corrige lo que necesites y toca «Guardar cambios».';
+    }
+    modal.style.zIndex = '16000'; // encima de la lista de gastos de Finanzas
+    modal.removeAttribute('hidden');
+    _updateGastoConfirmState();
+    setTimeout(() => montoEl?.focus(), 50);
+}
+function _gastoSalirEdicion() {
+    const idx = _gastoEdit ? _gastoEdit._cargadoIdx : null;
+    _gastoEdit = null;
+    if (idx !== null && idx !== undefined) {
+        // Volvía de «Cargados ahora»: sigue la ventana para el siguiente gasto.
+        _gastoCuentasAbiertas = finanzasAbierto() || _gastoCuentasAbiertas;
+        document.getElementById('gastoModal').style.zIndex = '';
+        _gastoPrepararOtro();
+        _gastoSelectedMethod = null; _gastoFuenteEfectivo = null; _gastoFecha = '';
+        renderGastoMethodButtons();
+        _updateGastoConfirmState();
+        return;
+    }
+    closeGastoModal();
+}
+async function _gastoGuardarEdicion() {
+    const g = _gastoEdit;
+    if (!g) return;
+    const monto = _gastoMontoTotal();
+    if (!(monto > 0) || !_gastoSelectedMethod || !_gastoCategoriaId) return;
+    const hoy = _diaBogota();
+    const desdeCajon = gastoEsEfectivo(_gastoSelectedMethod) && _gastoFuenteEfectivo === 'hoy';
+    const nuevo = { monto, paymentMethod: _gastoSelectedMethod, categoria: _gastoCategoriaId, subcategoria: _gastoSubcategoria || '', descripcion: document.getElementById('gastoDescripcion')?.value?.trim() || '', editadoAt: Date.now() };
+    let dato = nuevo;
+    if (!g._cierreId) {
+        if (g.tipo === 'caja' && !(cajaAperturaAt > 0 && Number(g.cajaAperturaAt) === Number(cajaAperturaAt))) {
+            showNotice('Esa caja ya se cerró: corrige el gasto en Finanzas › Balance (toca «Sale»).', 'error'); return;
+        }
+        if (desdeCajon && g.tipo !== 'caja') { showNotice('Un gasto de una cuenta no puede pasar al cajón de hoy.', 'error'); return; }
+        const dia = desdeCajon ? null : (_gastoFecha || hoy);
+        if (dia && dia > hoy) { showNotice('El día del gasto no puede ser después de hoy.', 'error'); return; }
+        dato = desdeCajon
+            ? { ...nuevo, tipo: 'caja', cajaAperturaAt, fechaDia: firebase.firestore.FieldValue.delete() }
+            : { ...nuevo, tipo: 'externo', cajaAperturaAt: null, fechaDia: dia };
+    }
+    // Sin PIN solo el cajero corrigiendo un gasto de su cajón de hoy que sigue en el cajón.
+    const sinPin = !g._cierreId && g.tipo === 'caja' && desdeCajon;
+    if (!sinPin && !(await finanzasDesbloquear('Corregir un gasto es de Finanzas'))) return;
+    const btn = document.getElementById('gastoRegistrarBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+    try {
+        await _gastoDetalleAplicar(g._cierreId ? g : { ...g, origen: g.tipo === 'caja' ? 'turno' : 'externo' }, 'editar', dato);
+        if (g._cargadoIdx !== null && g._cargadoIdx !== undefined && _gastoCargados[g._cargadoIdx]) {
+            const limpio = { ...dato };
+            if (limpio.fechaDia && typeof limpio.fechaDia !== 'string') delete limpio.fechaDia;
+            _gastoCargados[g._cargadoIdx] = { ..._gastoCargados[g._cargadoIdx], ...limpio };
+        }
+        showNotice('Gasto corregido.', 'ok');
+        if (document.getElementById('gastosDetalleModal')) _pintarGastosDetalle();
+        _gastoSalirEdicion();
+    } catch (err) {
+        showNotice('No se pudo corregir: ' + (err.message || 'error'), 'error');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
+        if (!document.getElementById('gastoModal')?.hasAttribute('hidden')) _updateGastoConfirmState();
+    }
+}
+async function _gastoBorrarEdicion() {
+    const g = _gastoEdit;
+    if (!g) return;
+    if (!(await showConfirmModal({ icon: '🗑️', title: `¿Borrar este gasto de ${formatMoney(Number(g.monto) || 0)}?`, message: g._cierreId ? 'Se quita también del cierre de ese día. No se puede deshacer.' : 'No se puede deshacer.', confirmText: 'Borrar' }))) return;
+    const sinPin = !g._cierreId && g.tipo === 'caja' && cajaAperturaAt > 0 && Number(g.cajaAperturaAt) === Number(cajaAperturaAt);
+    if (!sinPin && !(await finanzasDesbloquear('Borrar un gasto es de Finanzas'))) return;
+    if (!g._cierreId && g.tipo === 'caja' && !sinPin) { showNotice('Esa caja ya se cerró: bórralo en Finanzas › Balance (toca «Sale»).', 'error'); return; }
+    try {
+        await _gastoDetalleAplicar(g._cierreId ? g : { ...g, origen: g.tipo === 'caja' ? 'turno' : 'externo' }, 'borrar');
+        if (g._cargadoIdx !== null && g._cargadoIdx !== undefined) _gastoCargados.splice(g._cargadoIdx, 1);
+        showNotice('Gasto borrado.', 'ok');
+        if (document.getElementById('gastosDetalleModal')) _pintarGastosDetalle();
+        _gastoSalirEdicion();
+    } catch (err) {
+        showNotice('No se pudo borrar: ' + (err.message || 'error'), 'error');
+    }
+}
+
 function closeGastoModal() {
-    document.getElementById('gastoModal')?.setAttribute('hidden', '');
+    const _m = document.getElementById('gastoModal');
+    _m?.setAttribute('hidden', '');
+    if (_m) { _m.style.zIndex = ''; _m.classList.remove('gasto-con-lista'); }
+    _gastoEdit = null;
+    _gastoCargados = [];
     _gastoSelectedMethod = null; _gastoFuenteEfectivo = null;
     _gastoCategoriaId = null;
     _gastoSubcategoria = null;
@@ -35113,6 +35378,37 @@ document.getElementById('gastoModal')?.addEventListener('click', (e) => {
         _gastoFuenteEfectivo = cuentaBtn.dataset.gastoCuentaFuente === 'guardado' ? 'guardado' : 'hoy';
         renderGastoMethodButtons();
         _updateGastoConfirmState();
+        return;
+    }
+    if (e.target.closest('[data-gasto-abrir-cuentas]')) {
+        finanzasDesbloquear('Pagar desde una cuenta es de Finanzas').then((ok) => {
+            if (!ok) return;
+            _gastoCuentasAbiertas = true;
+            renderGastoMethodButtons();
+            _updateGastoConfirmState();
+        });
+        return;
+    }
+    const fechaBtn = e.target.closest('[data-gasto-fecha]');
+    if (fechaBtn) {
+        const hoy = _diaBogota();
+        const k = fechaBtn.dataset.gastoFecha;
+        if (k === 'hoy') { _gastoFecha = ''; _gastoFechaOtroAbierto = false; }
+        else if (k === 'ayer') { _gastoFecha = _sumarDiasKey(hoy, -1); _gastoFechaOtroAbierto = false; }
+        else {
+            _gastoFechaOtroAbierto = true;
+            _gastoRenderFecha();
+            const inp = document.getElementById('gastoFechaInput');
+            if (inp) { inp.value = _gastoFecha || hoy; inp.focus(); try { inp.showPicker?.(); } catch (_) { /* algunos navegadores no lo dejan */ } }
+            return;
+        }
+        _updateGastoConfirmState();
+        return;
+    }
+    const editCargado = e.target.closest('[data-gasto-editar-cargado]');
+    if (editCargado) {
+        const i = Number(editCargado.dataset.gastoEditarCargado);
+        if (_gastoCargados[i]) openGastoEditar(_gastoCargados[i], { cargadoIdx: i });
         return;
     }
     const catChip = e.target.closest('[data-gasto-catchip]');
@@ -35427,17 +35723,35 @@ document.getElementById('gastoTicketPreviewPrintBtn')?.addEventListener('click',
     printGastoTicket(data);
 });
 
-document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async () => {
+document.getElementById('gastoRegistrarBtn')?.addEventListener('click', () => (_gastoEdit ? _gastoGuardarEdicion() : _gastoGuardar(false)));
+document.getElementById('gastoGuardarOtroBtn')?.addEventListener('click', () => { if (!_gastoEdit) _gastoGuardar(true); });
+document.getElementById('gastoBorrarBtn')?.addEventListener('click', () => _gastoBorrarEdicion());
+document.getElementById('gastoTicketChk')?.addEventListener('change', (e) => { try { localStorage.setItem(GASTO_TICKET_KEY, e.target.checked ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } });
+document.getElementById('gastoFechaInput')?.addEventListener('change', (e) => {
+    const v = String(e.target.value || '');
+    const hoy = _diaBogota();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    if (v > hoy) { showNotice('El día del gasto no puede ser después de hoy.', 'error'); e.target.value = _gastoFecha || hoy; return; }
+    _gastoFecha = v === hoy ? '' : v;
+    _updateGastoConfirmState();
+});
+async function _gastoGuardar(otro = false) {
     const descripcion = document.getElementById('gastoDescripcion')?.value?.trim() || '';
     const monto = _gastoMontoTotal();
     const partes = _gastoSplitOn ? _gastoSplitPartes() : [];
     if (!monto || monto <= 0) return;
     if (_gastoSplitOn ? (!partes.length || partes.reduce((s, p) => s + p.amount, 0) !== monto) : !_gastoSelectedMethod) return;
     if (!_gastoFuenteEfectivo) { showNotice('Elige de cuál sale el gasto: de lo de hoy o del guardado.', 'error'); return; }
-    if (!_gastoCategoriaId) { showNotice('Escoge en qué fue el gasto (3. ¿En qué?).', 'error'); return; }
+    if (!_gastoCategoriaId) { showNotice('Escoge en qué fue el gasto (1. ¿En qué fue?).', 'error'); return; }
+    // 26 dic 2026, Johan: lo que sale de una cuenta o del guardado queda en el día que se eligió («¿Qué día fue?»).
+    const _hoyGasto = _diaBogota();
+    const _diaGasto = _gastoFechaFija() ? _hoyGasto : (_gastoFecha || _hoyGasto);
+    if (_diaGasto > _hoyGasto) { showNotice('El día del gasto no puede ser después de hoy.', 'error'); return; }
 
     const registrarBtn = document.getElementById('gastoRegistrarBtn');
-    if (registrarBtn) { registrarBtn.disabled = true; registrarBtn.textContent = 'Guardando...'; }
+    const otroBtn = document.getElementById('gastoGuardarOtroBtn');
+    if (registrarBtn) { registrarBtn.disabled = true; if (!otro) registrarBtn.textContent = 'Guardando...'; }
+    if (otroBtn) { otroBtn.disabled = true; if (otro) otroBtn.textContent = 'Guardando...'; }
 
     try {
         const gastoId = `gasto_${Date.now()}`;
@@ -35483,6 +35797,7 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
             : [{ ...base, ..._segunMetodo(partes.length === 1 ? partes[0].method : _gastoSelectedMethod), id: gastoId, monto, paymentMethod: partes.length === 1 ? partes[0].method : _gastoSelectedMethod }];
         // De dónde salió la plata (solo informativo: no cambia ningún saldo ni total). Se guarda ANTES de que el saldo de hoy cambie.
         docs.forEach((d) => {
+            if (d.tipo === 'externo') d.fechaDia = _diaGasto;
             const o = _gastoOrigenDe(d.paymentMethod, d.monto);
             d.origen = o.origen;
             if (o.desdeSaldoAnterior > 0) d.desdeSaldoAnterior = o.desdeSaldoAnterior;
@@ -35492,7 +35807,7 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
         // El empleado solo paga con el efectivo del día.
         if (docs.some((d) => d.tipo === 'externo') && !(await finanzasDesbloquear('Pagar desde una cuenta es de Finanzas'))) return;
         const gasto = partes.length > 1
-            ? { ...base, tipo: docs.some((d) => d.tipo === 'caja') ? 'caja' : 'externo', id: gastoId, monto, paymentMethod: 'split', partes }
+            ? { ...base, tipo: docs.some((d) => d.tipo === 'caja') ? 'caja' : 'externo', id: gastoId, monto, paymentMethod: 'split', partes, ...(docs.every((d) => d.tipo === 'externo') ? { fechaDia: _diaGasto } : {}) }
             : docs[0];
         for (const d of docs) await saveGasto(d);
         _gastoUltGuardar(_gastoCategoriaId || 'otros', _gastoSubcategoria, descripcion, partes.length > 1 ? '' : _gastoSelectedMethod);
@@ -35505,10 +35820,16 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
         if (docs.some((d) => d.tipo === 'externo')) {
             _gastosExternosState = [...docs.filter((d) => d.tipo === 'externo'), ..._gastosExternosState];
             try { _historicoSumMethod = _computeHistoricoSumMethod(); } catch (_) { /* se recalcula al recargar */ }
-            _sincronizarRoalCajaDia(_diaBogota()).catch(() => {});
+            _sincronizarRoalCajaDia(_diaGasto).catch(() => {});
         }
         const pendienteId = _gastoPendienteEnCurso; // si venía de un recordatorio, se quita ahora que ya quedó registrado
-        closeGastoModal();
+        if (otro) {
+            // «Guardar y otro»: la ventana sigue abierta, el gasto se suma a «Cargados ahora».
+            _gastoCargados.push(...(partes.length > 1 ? [gasto] : docs));
+            _gastoPrepararOtro();
+        } else {
+            closeGastoModal();
+        }
         renderCajaDiaria();
         renderGastosInformes();
         // Si Finanzas → «Por día y balance» está abierto, que el gasto nuevo aparezca de una vez.
@@ -35516,20 +35837,20 @@ document.getElementById('gastoRegistrarBtn')?.addEventListener('click', async ()
         if (pendienteId) {
             try { await _gpQuitar(pendienteId); } catch (_) { showNotice('El gasto quedó registrado, pero no pude quitar el recordatorio; quítalo a mano.', 'info'); }
         }
-        showNotice('Gasto registrado.', 'ok');
-        // Un traslado entre metodos de pago no es un gasto real -- no genera ticket. Se muestra
-        // la vista previa primero (con sus propios botones Imprimir/Cerrar) en vez de imprimir
-        // directo, para que el cajero pueda revisar el detalle antes de mandarlo a la impresora.
-        if (gasto.tipo !== 'traslado') {
+        showNotice(_diaGasto !== _hoyGasto && gasto.tipo === 'externo' ? `Gasto registrado en el ${_gastoDiaLabel(_diaGasto)}.` : 'Gasto registrado.', 'ok');
+        // Un traslado entre metodos de pago no es un gasto real -- no genera ticket. El ticket sale solo si
+        // «Imprimir ticket» está marcado (26 dic 2026, Johan); se muestra la vista previa primero.
+        if (gasto.tipo !== 'traslado' && document.getElementById('gastoTicketChk')?.checked) {
             openGastoTicketPreview(gasto);
         }
     } catch (err) {
         showNotice('Error al registrar gasto: ' + (err.message || 'error'), 'error');
     } finally {
         if (registrarBtn) { registrarBtn.disabled = false; registrarBtn.textContent = 'Guardar gasto'; }
+        if (otroBtn) { otroBtn.textContent = 'Guardar y otro'; }
         if (!document.getElementById('gastoModal')?.hasAttribute('hidden')) _updateGastoConfirmState();
     }
-});
+}
 
 // ── Caja Diaria ───────────────────────────────────────────────────────────────
 function _cajaDiariaTypeHtml(type) {
@@ -38189,7 +38510,7 @@ document.getElementById('lcModoRow')?.addEventListener('click', (e) => {
 function _renderLcMeses(lcHead, lcBody, lcFoot) {
     const meses = resumenPorMes({
         cierres: _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) })),
-        externos: _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) })),
+        externos: _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) })),
         ajustes: _ajustesSaldoState.map((a) => ({ ...a, _dia: _diaBogota(_tsMs(a.registradoAt)) })),
         normalizar: _normalizePaymentMethodId,
     });
@@ -38202,7 +38523,7 @@ function _renderLcMeses(lcHead, lcBody, lcFoot) {
     if (!lista) return;
     lista.style.display = '';
     const _cM = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
-    const _eM = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const _eM = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
     lista.innerHTML = meses.length ? _listaGridHtml({
         primera: 'Mes',
         filas: meses.map((m) => {
@@ -38495,7 +38816,7 @@ function _renderLcHoja() {
     const wrap = document.getElementById('lcHojaWrap');
     if (!wrap) return;
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
-    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
     // Sin fechas elegidas: el último día con cierre (normalmente ayer), si no hoy.
     if (!_lcHojaDia) _lcHojaDia = cierres.map((c) => c._dia).sort().pop() || _diaBogota();
     if (!_lcHojaHasta || _lcHojaHasta < _lcHojaDia) _lcHojaHasta = _lcHojaDia;
@@ -38635,14 +38956,15 @@ let _gdRango = null; // { desde, hasta, soloVer } de la ventana abierta (Por dí
 
 function _gastosDelRango(desde, hasta) {
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
-    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
     const h = hojaDelDia({ dia: desde, hasta, cierres, externos, normalizar: _normalizePaymentMethodId });
     return h.gastos.slice().sort((a, b) => (a._dia || '').localeCompare(b._dia || '') || (_tsMs(a.registradoAt) - _tsMs(b.registradoAt)));
 }
 
 // SYNC:gasto-cierre-editar:inicio
-// Lo que cambia en un cierre ya guardado cuando uno de sus gastos del cajón se borra o pasa a otra cuenta.
-// `accion` = 'borrar' | 'cuenta'. Devuelve solo los campos que cambian (para .update()).
+// Lo que cambia en un cierre ya guardado cuando uno de sus gastos del cajón se borra, pasa a otra cuenta o se corrige.
+// `accion` = 'borrar' | 'cuenta' | 'editar'. Con 'editar', `nuevaCuenta` es { monto, paymentMethod, categoria, subcategoria, descripcion }.
+// Devuelve solo los campos que cambian (para .update()).
 function cierreConGastoCambiado(cierre, idx, accion, nuevaCuenta) {
     const det = (cierre.gastosDetalle || []).map((g) => ({ ...g }));
     const g = det[idx];
@@ -38662,6 +38984,22 @@ function cierreConGastoCambiado(cierre, idx, accion, nuevaCuenta) {
         const ing = Math.round(Number(cierre.ingresosTotal ?? 0));
         upd.gastosTotal = gT - m;
         upd.grandTotal = Math.round(Number(cierre.grandTotal ?? (ing - gT))) + m;
+    } else if (accion === 'editar') {
+        // 26 dic 2026, Johan: editar el gasto completo (monto, en qué, cuenta) sin borrarlo y registrarlo de nuevo.
+        const n = nuevaCuenta || {};
+        const nm = Math.round(Number(n.monto) || 0);
+        if (!(nm > 0)) throw new Error('El monto no es válido.');
+        const nuevoMetodo = n.paymentMethod || viejo;
+        sumar(gm, nuevoMetodo, nm);
+        sumar(mt, nuevoMetodo, -nm);
+        det[idx] = { ...g, monto: nm, paymentMethod: nuevoMetodo,
+            categoria: n.categoria ?? g.categoria ?? '', subcategoria: n.subcategoria ?? g.subcategoria ?? '', descripcion: n.descripcion ?? g.descripcion ?? '' };
+        if (nm !== m) {
+            const gT = Math.round(Number(cierre.gastosTotal || 0));
+            const ing = Math.round(Number(cierre.ingresosTotal ?? 0));
+            upd.gastosTotal = gT + (nm - m);
+            upd.grandTotal = Math.round(Number(cierre.grandTotal ?? (ing - gT))) - (nm - m);
+        }
     } else {
         if (!nuevaCuenta || nuevaCuenta === viejo) throw new Error('Elige otra cuenta.');
         sumar(gm, nuevaCuenta, m);
@@ -38693,7 +39031,7 @@ async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
         if (!actual || Math.round(Number(actual.monto) || 0) !== Math.round(Number(g.monto) || 0) || (actual.paymentMethod || '') !== (g.paymentMethod || '')) {
             throw new Error('Ese cierre cambió. Cierra la ventana y vuelve a abrirla.');
         }
-        await ref.update({ ...cierreConGastoCambiado(c, g._idx, accion, nuevaCuenta), gastosEditadoAt: Date.now() });
+        await ref.update({ ...cierreConGastoCambiado(c, g._idx, accion, accion === 'editar' ? { ...nuevaCuenta, paymentMethod: nuevaCuenta.paymentMethod } : nuevaCuenta), gastosEditadoAt: Date.now() });
         // El documento original del gasto (si sigue guardado) se corrige igual, para que la lista de gastos coincida.
         try {
             if (c.aperturaAt) {
@@ -38705,6 +39043,7 @@ async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
                 });
                 if (par) {
                     if (accion === 'borrar') await par.ref.delete();
+                    else if (accion === 'editar') await par.ref.update({ monto: nuevaCuenta.monto, paymentMethod: nuevaCuenta.paymentMethod, categoria: nuevaCuenta.categoria, subcategoria: nuevaCuenta.subcategoria, descripcion: nuevaCuenta.descripcion, editadoAt: Date.now() });
                     else await par.ref.update({ paymentMethod: nuevaCuenta });
                 }
             }
@@ -38712,11 +39051,14 @@ async function _gastoDetalleAplicar(g, accion, nuevaCuenta) {
     } else {
         const ref = firebaseDb.collection(GASTOS_CAJA_COLLECTION).doc(g.id);
         if (accion === 'borrar') await ref.delete();
+        else if (accion === 'editar') await ref.update(nuevaCuenta);
         else await ref.update({ paymentMethod: nuevaCuenta });
     }
     await loadCierresCaja();
     try { await loadGastosCaja(); } catch (_) { /* no bloquea */ }
-    _sincronizarRoalCajaDia(g._dia || _diaBogota()).catch(() => {});
+    const _diaViejo = g._dia || (g.tipo === 'caja' ? _diaBogota() : _gastoDiaKey(g));
+    _sincronizarRoalCajaDia(_diaViejo).catch(() => {});
+    if (accion === 'editar' && typeof nuevaCuenta?.fechaDia === 'string' && nuevaCuenta.fechaDia !== _diaViejo) _sincronizarRoalCajaDia(nuevaCuenta.fechaDia).catch(() => {});
     _renderLcTable();
     if (document.getElementById('diaDetalleModal')) _pintarDiaDetalle();
     try { renderCajaDiaria(); renderGastosInformes(); } catch (_) { /* pantallas que quizá no están abiertas */ }
@@ -38746,6 +39088,7 @@ function _gastoDetalleItemHtml(g, i, soloVer = false) {
         ${soloVer ? `<div class="gd-meta" style="text-transform:none;">Cuenta: ${escapeHtml((cuentas.find((m) => m.id === actual) || {}).label || actual || '—')}</div>` : `<div class="gd-acciones">
             <select class="vd-input gd-cuenta" data-gd-cuenta="${i}" data-gd-actual="${escapeHtml(actual)}" aria-label="Cuenta de la que salió">${opciones}</select>
             <button type="button" class="informes-action-btn informes-action-btn--primary" data-gd-guardar="${i}" disabled>Guardar</button>
+            ${g.paymentMethod === 'split' ? '' : `<button type="button" class="informes-action-btn" data-gd-editar="${i}" aria-label="Editar gasto completo">✏️ Editar</button>`}
             <button type="button" class="informes-action-btn informes-action-btn--danger" data-gd-borrar="${i}" aria-label="Borrar gasto">🗑️ Borrar</button>
         </div>`}
     </div>`;
@@ -38767,7 +39110,7 @@ let _rcAutoSyncReady = false;
 async function _sincronizarRoalCajaDia(diaKey) {
     if (!diaKey || !firebaseFunctions?.httpsCallable) return { ok: false, error: 'sin-firebase' };
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
-    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
     const h = hojaDelDia({ dia: diaKey, cierres, externos, normalizar: _normalizePaymentMethodId });
     const r = (await firebaseFunctions.httpsCallable('llenarRoalCaja')({ fila: filaRoalCaja(h) })).data || {};
     return r;
@@ -38795,7 +39138,7 @@ function _openResumenCierreModal(closureId, closureDoc) {
         let h;
         try {
             const c = { ...closureDoc, id: closureId, _dia: _diaBogota(_cierreDiaMs(closureDoc) || Date.now()) };
-            const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+            const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
             h = hojaDelDia({ dia: c._dia, cierres: [c], externos, normalizar: _normalizePaymentMethodId });
         } catch (err) { console.warn('Resumen del cierre:', err); resolve(); return; }
         const fila = filaRoalCaja(h);
@@ -38898,7 +39241,7 @@ function _pintarGastosDetalle() {
             <div>
                 <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Gastos</div>
                 <div style="font-size:1rem;font-weight:700;color:#fff;text-transform:capitalize;">${escapeHtml(rango)}</div>
-                <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">${gastos.length} gasto${gastos.length === 1 ? '' : 's'} · ${soloVer ? 'para corregir uno, ve a Balance' : 'cambia la cuenta o bórralo si te equivocaste'}</div>
+                <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">${gastos.length} gasto${gastos.length === 1 ? '' : 's'} · ${soloVer ? 'para corregir uno, ve a Balance' : 'edítalo, cámbiale la cuenta o bórralo si te equivocaste'}</div>
             </div>
             <button type="button" data-gd-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
         </div>
@@ -38924,6 +39267,13 @@ document.addEventListener('click', async (e) => {
         return;
     }
     if (e.target.closest('[data-gd-cerrar]')) { overlay.remove(); return; }
+    const bEditar = e.target.closest('[data-gd-editar]');
+    if (bEditar) {
+        if (_gdRango?.soloVer) return;
+        const gE = (overlay._gastos || [])[Number(bEditar.dataset.gdEditar)];
+        if (gE) openGastoEditar(gE);
+        return;
+    }
     const bGuardar = e.target.closest('[data-gd-guardar]');
     const bBorrar = e.target.closest('[data-gd-borrar]');
     if (!bGuardar && !bBorrar) return;
@@ -38965,7 +39315,7 @@ function _renderLcBalHoja() {
     if (!_lcBalDesde) { const r = _datePresetRange('mes'); _lcBalDesde = r.from; _lcBalHasta = r.to; }
     if (!_lcBalHasta || _lcBalHasta < _lcBalDesde) _lcBalHasta = _lcBalDesde;
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
-    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
     const h = hojaDelDia({ dia: _lcBalDesde, hasta: _lcBalHasta, cierres, externos, normalizar: _normalizePaymentMethodId });
     // Había y Ajuste: para que el Total de la hoja sea lo que hay en cada cuenta al terminar el periodo (= «Hay» si termina hoy).
     let saldosBal = null;
@@ -39120,7 +39470,7 @@ function _pintarDiaDetalle() {
     const dk = _diaDetalleDk;
     if (!overlay || !dk) return;
     const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
-    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
     const h = hojaDelDia({ dia: dk, cierres, externos, normalizar: _normalizePaymentMethodId });
     const delDia = (lista) => lista.filter((x) => _diaBogota(_tsMs(x.registradoAt)) === dk);
     const etiq = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon ? m.icon + ' ' : ''}${escapeHtml(m.label)}` : escapeHtml(k || ''); };
@@ -39320,7 +39670,7 @@ function _renderLcTable() {
     if (_listaEl) {
         const DIAS_L = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
         const _cierresDia = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
-        const _externosDia = _gastosExternosState.map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+        const _externosDia = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
         _listaEl.style.display = _lcBalDias ? '' : 'none';
         _listaEl.innerHTML = _listaGridHtml({
             primera: 'Día',
