@@ -12633,7 +12633,14 @@ function _fichaIcono(nombre) {
 
 function _fichaAdicionales() {
     const vivos = (_latestAcompanantes || []).filter((a) => a.estado === 'active' && a.activo_menu && a.precio > 0);
-    return vivos.length ? vivos : FICHA_ADICIONALES_RESPALDO;
+    const vistos = new Set();
+    // Sin repetidos: "huevos de codorniz" dos veces o "Huevo de gallina (frito)" cuentan como uno.
+    const unicos = vivos.filter((a) => {
+        const k = normalizeCategoryKey(String(a.nombre || '').replace(/\(.*?\)/g, ''));
+        if (!k || vistos.has(k)) return false;
+        vistos.add(k); return true;
+    });
+    return unicos.length ? unicos : FICHA_ADICIONALES_RESPALDO;
 }
 
 // 4 sugerencias: carne, queso, tocineta y un huevo/pollo/chorizo; si falta alguno, se completa con el resto.
@@ -12653,7 +12660,7 @@ function _fichaBebida400() {
     for (const b of (_latestBebidas || [])) {
         if (b.estado !== 'active') continue;
         const p = (b.presentaciones || []).find((pr) => /400/.test(pr.nombre));
-        if (p) return { nombre: `${b.marca} ${p.nombre}`.trim(), sabores: (p.sabores || []).filter(Boolean) };
+        if (p) return { nombre: `${b.marca} ${p.nombre}`.trim(), sabores: [...new Set((p.sabores || []).filter(Boolean))] };
     }
     return { nombre: 'Bebida 400 ml', sabores: [] };
 }
@@ -12663,7 +12670,7 @@ function _fichaBebidasLista() {
     (_latestBebidas || []).filter((b) => b.estado === 'active' && b.mostrar_acompanante !== false).forEach((b) => {
         (b.presentaciones || []).forEach((p) => {
             if (!(Number(p.precio) > 0)) return;
-            filas.push({ id: `beb-${b.id}-${p.id}`, nombre: `${b.marca} ${p.nombre}`.trim(), precio: Number(p.precio), sabores: (p.sabores || []).filter(Boolean) });
+            filas.push({ id: `beb-${b.id}-${p.id}`, nombre: `${b.marca} ${p.nombre}`.trim(), precio: Number(p.precio), sabores: [...new Set((p.sabores || []).filter(Boolean))] });
         });
     });
     return filas;

@@ -115,6 +115,7 @@ html.wm-sin180 .roal-hero{display:none!important}
 .wm-ficha .wf-sug-pb{border-color:#fe6b00;background:#fff4ea}
 .wm-ficha .wf-sug.on{border-color:#fe6b00;outline:2px solid #fe6b00;transform:scale(1.03)}
 .wm-ficha .wf-sug.on .wf-sug-pre::before{content:'✓ '}
+.wm-ficha .wf-sabores[hidden]{display:none!important}
 .wm-ficha .wf-sabores{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
 .wm-ficha .wf-sabores-tit{font-size:13px;font-weight:600;margin-right:4px}
 .wm-ficha .wf-sabor{padding:6px 12px;border-radius:999px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;font-size:13px}
