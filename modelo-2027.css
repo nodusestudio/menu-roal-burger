@@ -1,0 +1,73 @@
+/* 26 dic 2026, Johan: el menú de Roal toma el modelo de "Menú Emprendedor".
+   Fondo marrón de marca, tarjetas en lista (foto pequeña a la izquierda), sugerido compacto,
+   barra de categorías en texto pegada arriba y ventanas que suben desde abajo.
+   Todo va bajo html.wm-modelo para poder apagarlo con MODELO_EMPRENDEDOR_ACTIVO = false. */
+html.wm-modelo{--mo-bg:#1B120B;--mo-card:#2a1d13;--mo-card2:#33261c;--mo-line:rgba(249,243,233,.12);--mo-text:#f9f3e9;--mo-muted:rgba(249,243,233,.68);--mo-na:#fe6b00;--mo-spring:cubic-bezier(.2,1.4,.4,1)}
+
+/* Fondo y títulos */
+html.wm-modelo body[data-theme] #menuCarouselScreen,
+html.wm-modelo body[data-theme] #combosScreen,
+html.wm-modelo body[data-theme] #promoCarouselScreen{background:var(--mo-bg)!important;background-image:none!important;color:var(--mo-text)}
+html.wm-modelo #menuCarouselScreen .combos-section-title,
+html.wm-modelo #combosScreen .combos-section-title,
+html.wm-modelo #promoCarouselScreen .combos-section-title{font-family:'Anton','Oswald',sans-serif!important;font-weight:400!important;font-size:26px!important;letter-spacing:.5px!important;color:var(--mo-text)!important;margin:18px 0 12px!important;padding:0!important;border:0!important;background:none!important;text-shadow:none!important}
+html.wm-modelo #menuCarouselScreen .combos-section-title::before,html.wm-modelo #menuCarouselScreen .combos-section-title::after{display:none!important}
+html.wm-modelo #menuCarouselScreen .combos-carousel-section{scroll-margin-top:64px;padding:0 16px!important;background:none!important}
+
+/* Barra de categorías: texto, pegada arriba, la activa en naranja */
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chips-bar{position:sticky!important;top:0;z-index:9;background:var(--mo-bg)!important;border-bottom:1px solid var(--mo-line)!important;box-shadow:none!important;padding:10px 16px!important;gap:8px!important;align-items:center!important;-webkit-mask-image:none!important;mask-image:none!important}
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip{flex:none;display:inline-flex;align-items:center;width:auto!important;padding:8px 16px!important;border:1px solid var(--mo-line)!important;border-radius:14px!important;background:transparent!important;color:var(--mo-text)!important;font:600 14px/1.2 'Poppins',sans-serif!important;white-space:nowrap!important;text-transform:none!important;box-shadow:none!important;transition:background .25s,border-color .25s,transform .35s var(--mo-spring)}
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip span{display:inline!important;-webkit-line-clamp:unset!important;text-transform:none!important}
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip.is-active{background:var(--mo-na)!important;border-color:var(--mo-na)!important;color:#fff!important;transform:scale(1.04)}
+
+/* Tarjetas de producto en lista */
+html.wm-modelo #menuCarouselScreen .catalog-section-grid,
+html.wm-modelo #combosScreen .catalog-section-grid,
+html.wm-modelo #promoCarouselScreen .catalog-section-grid{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;padding:0!important}
+@media (min-width:640px){html.wm-modelo #menuCarouselScreen .catalog-section-grid,html.wm-modelo #combosScreen .catalog-section-grid,html.wm-modelo #promoCarouselScreen .catalog-section-grid{grid-template-columns:1fr 1fr!important}}
+html.wm-modelo #menuCarouselScreen .catalog-section-grid .product-card-mobile,
+html.wm-modelo #combosScreen .catalog-section-grid .product-card-mobile,
+html.wm-modelo #promoCarouselScreen .catalog-section-grid .product-card-mobile{display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:12px!important;width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;height:auto!important;min-height:0!important;padding:10px!important;background:var(--mo-card)!important;background-image:none!important;border:1px solid var(--mo-line)!important;border-radius:14px!important;box-shadow:none!important;overflow:visible!important;color:var(--mo-text)!important}
+html.wm-modelo .catalog-section-grid .product-card-mobile .card-image-wrapper{flex:none!important;width:96px!important;height:96px!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;background:var(--mo-card2)!important;aspect-ratio:auto!important}
+html.wm-modelo .catalog-section-grid .product-card-mobile .product-image-mobile{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:12px!important;margin:0!important;transform:none!important}
+html.wm-modelo .catalog-section-grid .product-card-mobile .pcm-info-row{flex:1!important;min-width:0!important;display:flex!important;flex-direction:row!important;align-items:flex-end!important;gap:8px!important;padding:0!important;margin:0!important;background:none!important}
+html.wm-modelo .catalog-section-grid .product-card-mobile .pcm-info-text{flex:1;min-width:0;display:flex;flex-direction:column;align-self:stretch}
+html.wm-modelo .catalog-section-grid .product-card-mobile .combo-card-name{margin:2px 0 4px!important;font:600 16px/1.2 'Poppins',sans-serif!important;color:var(--mo-text)!important;text-transform:none!important;letter-spacing:0!important;text-align:left!important}
+html.wm-modelo .catalog-section-grid .product-card-mobile .pcm-description{margin:0!important;color:var(--mo-muted)!important;font:400 13px/1.35 'Poppins',sans-serif!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;text-align:left!important}
+html.wm-modelo .catalog-section-grid .product-card-mobile .menu-carousel-card-price{margin:auto 0 0!important;padding-top:8px!important;font:700 16px/1 'Poppins',sans-serif!important;color:var(--mo-na)!important;text-align:left!important}
+html.wm-modelo .catalog-section-grid .product-card-mobile .pcm-add-btn{flex:none!important;width:38px!important;height:38px!important;border:0!important;border-radius:12px!important;background:var(--mo-na)!important;color:#fff!important;font:700 22px/1 'Poppins',sans-serif!important;box-shadow:0 6px 14px rgba(254,107,0,.35)!important;transition:transform .3s var(--mo-spring)}
+html.wm-modelo .catalog-section-grid .product-card-mobile .pcm-add-btn:active{transform:scale(.9)}
+html.wm-modelo .catalog-section-grid .product-card-mobile .wm-qty,html.wm-modelo .catalog-section-grid .product-card-mobile .pcm-qty{flex:none}
+
+/* Sugerido del día compacto (tarjeta naranja horizontal) */
+html.wm-modelo #temporadaPromoHome{padding:0 16px!important;margin:6px 0 4px!important;background:none!important}
+html.wm-modelo .wm-cab{background:none!important;padding:0!important;box-shadow:none!important}
+html.wm-modelo .wm-cab-hola{color:var(--mo-text)!important;-webkit-text-fill-color:var(--mo-text)!important;font:600 17px/1.2 'Poppins',sans-serif!important;margin:10px 0 8px!important}
+html.wm-modelo .wm-cab-rep{background:var(--mo-card)!important;border:1px solid var(--mo-line)!important;color:var(--mo-text)!important;border-radius:14px!important}
+html.wm-modelo .wm-sug.wm-sug-cab{position:relative!important;display:grid!important;grid-template-columns:78px 1fr!important;grid-template-areas:"row row" "btn btn";gap:10px!important;padding:12px!important;background:var(--mo-na)!important;color:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 10px 26px rgba(0,0,0,.25)!important;overflow:visible!important}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-tag{position:static!important;grid-column:1/-1;order:-1;display:block;background:none!important;padding:0!important;box-shadow:none!important;color:#fff!important;opacity:.9;font:700 11px/1 'Poppins',sans-serif!important;letter-spacing:1px;text-transform:uppercase}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-row{grid-area:row;display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;padding:0!important;background:none!important}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-img{flex:none!important;width:78px!important;height:78px!important;object-fit:cover!important;border-radius:12px!important;margin:0!important}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-txt{padding:0!important;background:none!important;min-width:0}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-name{font:400 21px/1.15 'Anton','Oswald',sans-serif!important;color:#fff!important;margin:0 0 3px!important;text-transform:uppercase}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-desc{color:#fff!important;opacity:.92;font:400 12.5px/1.3 'Poppins',sans-serif!important;margin:0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-price{color:#fff!important;font:700 15px/1 'Poppins',sans-serif!important;margin:5px 0 0!important}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-btn{grid-area:btn;width:100%!important;margin:0!important;padding:11px!important;border:0!important;border-radius:12px!important;background:var(--mo-bg)!important;color:#fff!important;font:700 15px/1 'Poppins',sans-serif!important;box-shadow:none!important}
+@media (min-width:900px){html.wm-modelo .wm-sug.wm-sug-cab{grid-template-columns:1fr auto;grid-template-areas:"row btn"}html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-btn{width:auto!important;padding:12px 26px!important}}
+
+/* Ventanas del pedido: suben desde abajo en el celular */
+@media (max-width:699px){
+  html.wm-modelo .support-modal.is-open,
+  html.wm-modelo .bebidas-modal-overlay{align-items:flex-end!important;justify-content:stretch!important;padding:0!important}
+  html.wm-modelo .support-modal.is-open > .support-modal-card,
+  html.wm-modelo .bebidas-modal-overlay > .bebidas-modal-card{width:100%!important;max-width:none!important;margin:0!important;max-height:92vh!important;overflow-y:auto!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;animation:moSube .34s var(--mo-spring) both!important}
+}
+@keyframes moSube{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
+
+/* Entrada escalonada con rebote (reglas de animación de Johan) */
+html.wm-modelo #menuCarouselScreen .catalog-section-grid .product-card-mobile{animation:moEntra .45s var(--mo-spring) both!important}
+html.wm-modelo #menuCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(2){animation-delay:.09s!important}
+html.wm-modelo #menuCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(3){animation-delay:.18s!important}
+html.wm-modelo #menuCarouselScreen .catalog-section-grid .product-card-mobile:nth-child(4){animation-delay:.27s!important}
+@keyframes moEntra{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){html.wm-modelo *{animation:none!important}}

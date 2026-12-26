@@ -12576,6 +12576,11 @@ function openMenuCarouselScreen() {
     observeCatalogSections();
 }
 
+// 26 dic 2026, Johan: el menú toma el modelo de "Menú Emprendedor" (lista con foto pequeña,
+// sugerido compacto, barra de categorías en texto, ventanas desde abajo). Estilos en modelo-2027.css.
+const MODELO_EMPRENDEDOR_ACTIVO = true;
+if (MODELO_EMPRENDEDOR_ACTIVO) document.documentElement.classList.add('wm-modelo');
+
 function _makeMenuCarouselCard(product) {
     const card = document.createElement('div');
     card.className = 'product-card-mobile';
@@ -12787,7 +12792,7 @@ function renderCatalogChips() {
         chip.className = 'catalog-chip';
         // Web moderna: cada chip lleva la foto del primer producto de su categoría (como El Corral).
         const _chipProd = allProds.find(p => normalizeCategoryKey(String(p.categoria || '')) === cat.key && String(p.imagen_url || p.image_url || '').trim());
-        if (_chipProd) {
+        if (_chipProd && !MODELO_EMPRENDEDOR_ACTIVO) {
             chip.classList.add('wm-chip-foto');
             const _ci = document.createElement('img');
             _ci.src = String(_chipProd.imagen_url || _chipProd.image_url).trim();
