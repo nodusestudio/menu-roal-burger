@@ -55,6 +55,9 @@ const regaloConCosto = (tipo, cfg) => { const r = REGALOS[tipo]; const c = Numbe
 // Combos simples (Burger Normal/Papuda/Super, Perro… por 1, 2, 3 o 4 personas): el dueño pidió NO usarlos nunca como favorito ni para el regalo.
 // También son "mejoras" y no platos: «Combo mediano/pequeño/grande (manzana)» = papas + bebida que se le suma a una burger (el sabor es de la bebida).
 const esComboSimple = (nom, cat) => /papas\s*y\s*bebida/i.test(String(cat || '')) || /combo\s*(de\s*)?(burger|burguer|hamburguesa|perro|hot\s*dog)/i.test(String(nom || '')) || /^\s*combo\s+(peque\w*|mediano|grande|xl|manzana|colombiana|uva|naranja|cola)\b/i.test(String(nom || ''));
+// Cuponera física (POS, productId "cuponera-…" u orderOptions.cuponeraBono): regla del dueño (2026-12-26) — todo cliente que la
+// haya usado queda FUERA de este plan de reactivación. La cuponera termina el 15 mar 2027 y para ellos habrá otra reactivación aparte.
+const itemEsCuponera = (it) => String((it && it.productId) || '').startsWith('cuponera-') || Boolean(it && it.orderOptions && it.orderOptions.cuponeraBono);
 const esAnulado = (o) => !o || o.anulado === true || o.voided === true || /cancel/i.test(String(o.status || o.estado || ''));
 
 // Agrupa los pedidos por cliente (llave = últimos 10 dígitos del teléfono). Sirve el favorito con la misma regla del panel:
@@ -68,7 +71,8 @@ function agruparClientes(pedidos) {
         const t = ms(o.paidAt) || ms(o.createdAt);
         if (k.length < 10 || !t) return;
         let c = por.get(k);
-        if (!c) { c = { k, telefono: '', nombre: '', n: 0, ultimo: 0, fechas: [], tickets: [], horas: [], prod: new Map() }; por.set(k, c); }
+        if (!c) { c = { k, telefono: '', nombre: '', n: 0, ultimo: 0, fechas: [], tickets: [], horas: [], prod: new Map(), cuponera: false }; por.set(k, c); }
+        if ((o.items || []).some(itemEsCuponera)) c.cuponera = true;
         c.n += 1; c.fechas.push(t); c.horas.push(horaBogota(t));
         const tk = Number(o.subtotal != null ? o.subtotal : o.total) || 0;
         if (tk > 0) c.tickets.push(tk);
@@ -212,8 +216,10 @@ function construirCola({ pedidos, envios = [], cupones = [], cfg: cfgRaw = {}, a
     const horaPico = moda([].concat(...[...clientes.values()].map((c) => c.horas)).filter((h) => h >= cfg.horaMin && h <= cfg.horaMax)) || cfg.horaDefecto;
 
     const elegibles = [];
+    let cuponera = 0;
     clientes.forEach((c, k) => {
         if (fuera.has(k) || conCuponActivo.has(k) || descartados[k]) return; // descartados a mano por el cajero: nunca vuelven a la cola
+        if (c.cuponera) { cuponera += 1; return; } // usó la cuponera: no entra en esta reactivación
         const dias = Math.floor((ahora - c.ultimo) / DIA_MS);
         const fechas = [...c.fechas].sort((a, b) => a - b);
         const gaps = fechas.slice(1).map((t, i) => (t - fechas[i]) / DIA_MS).filter((g) => g > 0.5);
@@ -258,7 +264,7 @@ function construirCola({ pedidos, envios = [], cupones = [], cfg: cfgRaw = {}, a
     return {
         dia, entradas,
         control: control.map((x) => ({ k: x.k, telefono: x.c.telefono, nombre: x.c.nombre || 'Cliente', dias: x.dias, ticket: x.ticket })),
-        resumen: { elegibles: elegibles.length, horaPico, topeRegaloPct: cfg.topeRegaloPct, costoTotal: entradas.reduce((s, e) => s + e.costoRegalo, 0) }
+        resumen: { elegibles: elegibles.length, fueraCuponera: cuponera, horaPico, topeRegaloPct: cfg.topeRegaloPct, costoTotal: entradas.reduce((s, e) => s + e.costoRegalo, 0) }
     };
 }
 
@@ -385,4 +391,4 @@ async function reactivarCola(db, args = {}, ahora = Date.now()) {
     return args.parte === 'resultados' ? resultadosCola(db, args.dias, ahora) : colaDeHoy(db, ahora);
 }
 
-module.exports = { esComboSimple, proteinaGratis, elegirVigencia, estadisticasVigencia, adaptarRegalo, construirCola, agruparClientes, elegirRegalo, excluidosPorEnvios, estadisticasRegalos, generarCola, avisarCola, resultadosCola, reactivarCola, TOOL, REGALOS, ESCALERA, cfgDe };
+module.exports = { itemEsCuponera, esComboSimple, proteinaGratis, elegirVigencia, estadisticasVigencia, adaptarRegalo, construirCola, agruparClientes, elegirRegalo, excluidosPorEnvios, estadisticasRegalos, generarCola, avisarCola, resultadosCola, reactivarCola, TOOL, REGALOS, ESCALERA, cfgDe };

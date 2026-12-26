@@ -6379,7 +6379,8 @@ async function _posPendRefrescar() {
             firebaseDb.collection('fidelizacion_envios').where('motivo', 'in', ['disculpa', 'respuesta']).limit(500).get()
         ]);
         _posPend.colaDoc = cola.exists ? (cola.data() || null) : null;
-        _posPend.cola = cola.exists ? ((cola.data() || {}).entradas || []).filter((e) => e.estado === 'pendiente') : [];
+        await _avisosCupCargarArchivo(); // para saber quién usó la cuponera (no entra en Reactivar)
+        _posPend.cola = cola.exists ? _reactSinCuponera(((cola.data() || {}).entradas || []).filter((e) => e.estado === 'pendiente')) : [];
         try { // Reactivar en pausa (dic 2026): en Recepción no salen clientes por reactivar
             const cfg = await firebaseDb.collection(CONFIG_COLLECTION).doc('fidelizacion').get();
             const x = cfg.exists ? (cfg.data() || {}) : {};
@@ -14945,6 +14946,27 @@ function _avisosLlenar(txt, nombre) {
 }
 // Clientes de la cuponera con teléfono (uno por número), del que lleva más tiempo sin pedir al más reciente. El nombre es el de su último pedido
 // (o el de su ficha de cliente si el pedido no lo trae).
+// SYNC:reactivar-sin-cuponera — Johan (26 dic 2026): todo cliente que haya usado la cuponera queda FUERA del plan de
+// reactivación (la cuponera termina el 15 mar 2027; para ellos habrá otra reactivación aparte). Misma regla que el servidor
+// (functions/reactivarCola.js, itemEsCuponera). Devuelve las llaves de teléfono (últimos 10 dígitos) de quienes la usaron.
+function _reactClientesCuponera() {
+    const byId = new Map();
+    [...(_metricsOrdersState || []), ..._avisosCupArch, ..._fbArchOrders, ...ordersState].forEach((o) => { if (o && o.id) byId.set(o.id, o); });
+    const ks = new Set();
+    byId.forEach((o) => {
+        if (o.voided || o.anulado || /cancel/i.test(String(o.status || ''))) return;
+        if (!orderHasCuponeraForFeedback(o)) return;
+        const k = _sqPhoneKey(o.customerPhoneDigits || o.customerPhone);
+        if (k) ks.add(k);
+    });
+    return ks;
+}
+function _reactSinCuponera(lista, llaveDe = (x) => x.k) {
+    const cup = _reactClientesCuponera();
+    return cup.size ? (lista || []).filter((x) => !cup.has(_sqPhoneKey(llaveDe(x)))) : (lista || []);
+}
+// /SYNC:reactivar-sin-cuponera
+
 function _avisosCupClientes() {
     const byId = new Map();
     [...(_metricsOrdersState || []), ..._avisosCupArch, ..._fbArchOrders, ...ordersState].forEach((o) => { if (o && o.id) byId.set(o.id, o); });
@@ -17306,7 +17328,8 @@ function _fidColaHtml() {
     const nf = (n) => Number(n || 0).toLocaleString('es-CO');
     const c = _fidCola;
     if (!c) return `<article class="admin-card"><div class="met-section-title">🎯 Cola del día</div><p class="met-empty-note">La cola de hoy se arma sola a las 6 a. m. Si ya pasó esa hora y no aparece, hoy no había clientes por reactivar.</p></article>`;
-    const ent = c.entradas || [];
+    if (!_avisosCupArchCargado) _avisosCupCargarArchivo().then(() => { if (_avisosCupArchCargado) renderMetricasFeedback(); });
+    const ent = _reactSinCuponera(c.entradas || []);
     const n = (s) => ent.filter((e) => e.estado === s).length;
     const ahoraH = Number(new Date().toLocaleString('en-GB', { timeZone: 'America/Bogota', hour: '2-digit', hourCycle: 'h23' }));
     const ICONO = { pendiente: '🔁', copiado: '⏳', enviado: '✅', omitido: '⏭️' };
@@ -17450,7 +17473,8 @@ function _fbRenderFid(body) {
     } else if (_fbTipo === 'reactivar') {
         const minDias = _fidReactMin || Number(_fidCfg.reactivarDias) || 21;
         const contactos = _fidContactos();
-        const todos = (clientsState || []).filter((c) => c.totalOrders > 0 && _tsMs(c.lastOrderAt) > 0);
+        if (!_avisosCupArchCargado) _avisosCupCargarArchivo().then(() => { if (_avisosCupArchCargado) renderMetricasFeedback(); });
+        const todos = _reactSinCuponera((clientsState || []).filter((c) => c.totalOrders > 0 && _tsMs(c.lastOrderAt) > 0), (c) => c.customerPhoneDigits || c.customerPhone);
         const base = todos.map((c) => {
             const dias = Math.floor((hoyMs - _tsMs(c.lastOrderAt)) / 86400000);
             const k = _sqPhoneKey(c.customerPhoneDigits || c.customerPhone);
