@@ -75,3 +75,54 @@ html.wm-modelo #menuCarouselScreen .catalog-section-grid .product-card-mobile:nt
 @media (prefers-reduced-motion:reduce){html.wm-modelo *{animation:none!important}}
 
 html.wm-modelo body[data-theme] .catalog-section-grid .pcm-add-btn *{color:#fff!important;fill:#fff!important}
+
+/* 26 dic 2026: portada de enero oculta mientras el cambio a 180 g esté apagado */
+html.wm-sin180 .roal-hero{display:none!important}
+
+/* Ventana del producto (modelo Menú Emprendedor): sube desde abajo, crema con letra marrón */
+.wm-ficha{position:fixed;inset:0;z-index:100050;display:flex;align-items:flex-end;justify-content:center}
+.wm-ficha .wf-fondo{position:absolute;inset:0;background:rgba(10,6,3,.6);animation:wfFade .2s ease both}
+.wm-ficha .wf-panel{position:relative;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f9f3e9;color:#1B120B;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font-family:'Poppins',sans-serif;animation:wfSube .34s cubic-bezier(.2,1.25,.4,1) both;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+@media (min-width:700px){.wm-ficha{align-items:center}.wm-ficha .wf-panel{border-radius:24px;animation:wfPop .28s cubic-bezier(.2,1.3,.4,1) both}}
+.wm-ficha.sale .wf-panel{animation:wfBaja .22s ease-in both}.wm-ficha.sale .wf-fondo{opacity:0;transition:opacity .2s}
+@keyframes wfSube{from{transform:translateY(60px);opacity:0}}
+@keyframes wfPop{from{transform:scale(.95);opacity:0}}
+@keyframes wfBaja{to{transform:translateY(60px);opacity:0}}
+@keyframes wfFade{from{opacity:0}}
+.wm-ficha .wf-x{position:sticky;top:0;float:right;z-index:3;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#1B120B;font-size:26px;line-height:1;box-shadow:0 4px 12px rgba(27,18,11,.15)}
+.wm-ficha .wf-img{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:16px;margin:0 0 12px;background:#e8dcc8}
+.wm-ficha .wf-tit{margin:0 0 4px;font:400 28px/1.1 'Anton','Oswald',sans-serif;text-transform:uppercase;letter-spacing:.3px}
+.wm-ficha .wf-desc{margin:0 0 8px;color:#5a4a3c;font-size:14px;line-height:1.4}
+.wm-ficha .wf-precio{margin:0 0 6px;font-weight:700;font-size:20px;color:#c95300}
+.wm-ficha .wf-bloque{margin:20px 0 10px;font-weight:700;font-size:17px}
+.wm-ficha .wf-bloque small{font-weight:500;font-size:12.5px;color:#7a6a5c;margin-left:6px}
+.wm-ficha .wf-sub{margin:14px 0 8px;font-weight:600;font-size:14px;color:#5a4a3c}
+.wm-ficha .wf-opt{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 8px;background:#fff;border:1.5px solid #e8dcc8;border-radius:16px;cursor:pointer;transition:border-color .2s,background .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.wm-ficha .wf-opt input{width:22px;height:22px;flex:none;margin:0;accent-color:#fe6b00}
+.wm-ficha .wf-opt-nom{flex:1;font-size:15px}
+.wm-ficha .wf-opt-pre{font-weight:700;font-size:15px;white-space:nowrap}
+.wm-ficha .wf-opt.on{border-color:#fe6b00;background:#fff4ea;transform:scale(1.01)}
+.wm-ficha .wf-opt.off{opacity:.45}
+.wm-ficha .wf-salsas{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.wm-ficha .wf-salsa .wf-opt-pre{font-weight:500;font-size:12px;color:#17804a}
+.wm-ficha .wf-sugs{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.wm-ficha .wf-sugs::-webkit-scrollbar{display:none}
+.wm-ficha .wf-sug{flex:none;width:142px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:8px;background:#fff;border:1.5px solid #e8dcc8;border-radius:16px;color:#1B120B;transition:border-color .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.wm-ficha .wf-sug img,.wm-ficha .wf-sug-ico{width:100%;height:84px;border-radius:12px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:40px;background:linear-gradient(135deg,#ffd9b8,#fe6b00)}
+.wm-ficha .wf-sug b{font-size:13.5px;line-height:1.2;margin-top:4px}
+.wm-ficha .wf-sug small{font-size:11.5px;color:#7a6a5c;line-height:1.2}
+.wm-ficha .wf-sug-pre{font-size:13px;color:#5a4a3c;margin-top:auto}
+.wm-ficha .wf-sug-pb{border-color:#fe6b00;background:#fff4ea}
+.wm-ficha .wf-sug.on{border-color:#fe6b00;outline:2px solid #fe6b00;transform:scale(1.03)}
+.wm-ficha .wf-sug.on .wf-sug-pre::before{content:'✓ '}
+.wm-ficha .wf-sabores{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
+.wm-ficha .wf-sabores-tit{font-size:13px;font-weight:600;margin-right:4px}
+.wm-ficha .wf-sabor{padding:6px 12px;border-radius:999px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;font-size:13px}
+.wm-ficha .wf-sabor.on{background:#fe6b00;border-color:#fe6b00;color:#fff}
+.wm-ficha .wf-nota{width:100%;min-height:76px;padding:12px 14px;border-radius:16px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;font:400 15px 'Poppins',sans-serif;resize:vertical;box-sizing:border-box}
+.wm-ficha .wf-pie{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;margin:16px -18px calc(-18px - env(safe-area-inset-bottom));padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#f9f3e9;border-top:1px solid #e8dcc8}
+.wm-ficha .wf-qty{display:flex;align-items:center;border:1.5px solid #e8dcc8;border-radius:16px;background:#fff}
+.wm-ficha .wf-qty button{width:44px;height:48px;border:0;background:none;color:#1B120B;font-size:24px}
+.wm-ficha .wf-qty b{min-width:26px;text-align:center;font-size:18px}
+.wm-ficha .wf-agregar{flex:1;height:52px;border:0;border-radius:16px;background:#fe6b00;color:#fff;font:700 17px 'Poppins',sans-serif;box-shadow:0 8px 20px rgba(254,107,0,.35);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.wm-ficha .wf-agregar:active{transform:scale(.97)}

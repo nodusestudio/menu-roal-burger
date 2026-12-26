@@ -7309,6 +7309,10 @@ function addItemToCart(productName, categoryName, orderOptions = { type: 'solo' 
     const upgradeExtra = Number(orderOptions?.upgradeExtra || 0);
     const upgradeHandled = !!(orderOptions?.upgradeHandled);
     if (!upgradeHandled) {
+        if (!parentKey && _fichaAplica(categoryName, orderOptions)) {
+            _abrirFichaProducto(productName, categoryName, buttonId, { ...(orderOptions || {}) });
+            return;
+        }
         if (_shouldShowPublicUpgrade(categoryName)) {
             _publicUpgradePending = { productName, categoryName, orderOptions, buttonId, extras: [] };
             openPublicUpgradeSheet();
@@ -12580,6 +12584,256 @@ function openMenuCarouselScreen() {
 // sugerido compacto, barra de categorías en texto, ventanas desde abajo). Estilos en modelo-2027.css.
 const MODELO_EMPRENDEDOR_ACTIVO = true;
 if (MODELO_EMPRENDEDOR_ACTIVO) document.documentElement.classList.add('wm-modelo');
+// 26 dic 2026, Johan: el cambio a 180 g todavía no va. Mientras esté apagado, la portada de enero
+// ("Más carne, mismo precio") no se muestra. Para encenderlo, poner GRAMOS_ENERO_ACTIVO = true.
+const GRAMOS_ENERO_ACTIVO = false;
+if (!GRAMOS_ENERO_ACTIVO && !/[?&]prueba-2ene\b/.test(location.search)) document.documentElement.classList.add('wm-sin180');
+
+// 26 dic 2026, Johan: la ventana del producto como el modelo de Menú Emprendedor.
+// Al elegir una hamburguesa, pepito, perro o salchipapa sale una ventana con: salsas para llevar
+// (hasta 2 por producto), "Agrégale papas y bebida" por $9.000 (papas 150 g + bebida 400 ml) y
+// 4 sugerencias de adicionales, la lista de adiciones (bebidas, papas solas y adicionales),
+// nota, cantidad y "Agregar $total". Reemplaza la ventana "¿Quieres acompañarlo?" solo en esas
+// categorías; combos, cupones, 2×1 y almuerzos siguen con su flujo de siempre.
+const FICHA_SALSAS = ['Ahumada', 'Barbecue', 'Rosada', 'Ajo', 'Tártara'];
+const FICHA_SALSAS_MAX = 2;
+const FICHA_PAPAS_BEBIDA_PRECIO = 9000;
+// Por si Fodexa no ha cargado los adicionales/bebidas: precios del catálogo de WhatsApp (sep 2026).
+const FICHA_ADICIONALES_RESPALDO = [
+    { id: 'r-carne-med', nombre: 'Carne de burger mediana', precio: 7000 },
+    { id: 'r-queso', nombre: 'Queso tipo mozzarella', precio: 3000 },
+    { id: 'r-tocineta', nombre: 'Tocineta ahumada', precio: 4000 },
+    { id: 'r-huevo', nombre: 'Huevo de gallina', precio: 2000 },
+    { id: 'r-pollo', nombre: 'Filete de pollo mediano', precio: 7000 },
+    { id: 'r-chorizo', nombre: 'Chorizo de cerdo (porción)', precio: 5000 },
+    { id: 'r-codorniz', nombre: 'Huevos de codorniz (5 und)', precio: 4000 },
+    { id: 'r-salchicha', nombre: 'Salchicha americana', precio: 4000 },
+    { id: 'r-chuleta', nombre: 'Chuleta ahumada', precio: 9000 }
+];
+
+function _fichaAplica(categoryName, opts) {
+    if (!MODELO_EMPRENDEDOR_ACTIVO) return false;
+    const k = normalizeCategoryKey(categoryName || '');
+    if (!/burger|pepito|perro|salchi/.test(k) || /combo|novena|cupon|adicional|bebida/.test(k)) return false;
+    const o = opts || {};
+    if (o.promo2x1 || o.promo2x1Incremento || o.couponId || o.codigoDia || o.recommendedDiscount || o.almuerzo || o.isComboChild || o.comboGroupId) return false;
+    return true;
+}
+
+function _fichaIcono(nombre) {
+    const n = normalizeCategoryKey(nombre || '');
+    if (/carne|res/.test(n)) return '🥩';
+    if (/queso/.test(n)) return '🧀';
+    if (/tocineta|chuleta/.test(n)) return '🥓';
+    if (/codorniz|huevo/.test(n)) return '🍳';
+    if (/pollo/.test(n)) return '🍗';
+    if (/chorizo|salchicha/.test(n)) return '🌭';
+    return '➕';
+}
+
+function _fichaAdicionales() {
+    const vivos = (_latestAcompanantes || []).filter((a) => a.estado === 'active' && a.activo_menu && a.precio > 0);
+    return vivos.length ? vivos : FICHA_ADICIONALES_RESPALDO;
+}
+
+// 4 sugerencias: carne, queso, tocineta y un huevo/pollo/chorizo; si falta alguno, se completa con el resto.
+function _fichaSugerencias(adicionales) {
+    const orden = [/carne/, /queso/, /tocineta/, /huevo|pollo|chorizo|codorniz/];
+    const elegidas = [];
+    orden.forEach((re) => {
+        const a = adicionales.find((x) => re.test(normalizeCategoryKey(x.nombre)) && !elegidas.includes(x));
+        if (a) elegidas.push(a);
+    });
+    adicionales.forEach((a) => { if (elegidas.length < 4 && !elegidas.includes(a)) elegidas.push(a); });
+    return elegidas.slice(0, 4);
+}
+
+// Bebida de 400 ml para el combo de $9.000 (la primera de Fodexa con 400 ml y sabores).
+function _fichaBebida400() {
+    for (const b of (_latestBebidas || [])) {
+        if (b.estado !== 'active') continue;
+        const p = (b.presentaciones || []).find((pr) => /400/.test(pr.nombre));
+        if (p) return { nombre: `${b.marca} ${p.nombre}`.trim(), sabores: (p.sabores || []).filter(Boolean) };
+    }
+    return { nombre: 'Bebida 400 ml', sabores: [] };
+}
+
+function _fichaBebidasLista() {
+    const filas = [];
+    (_latestBebidas || []).filter((b) => b.estado === 'active' && b.mostrar_acompanante !== false).forEach((b) => {
+        (b.presentaciones || []).forEach((p) => {
+            if (!(Number(p.precio) > 0)) return;
+            filas.push({ id: `beb-${b.id}-${p.id}`, nombre: `${b.marca} ${p.nombre}`.trim(), precio: Number(p.precio), sabores: (p.sabores || []).filter(Boolean) });
+        });
+    });
+    return filas;
+}
+
+function _fichaPapasLista() {
+    return (latestProducts || [])
+        .filter((p) => String(p.estado || '').trim() !== 'paused' && /papas/.test(normalizeCategoryKey(p.nombre || '')) && isEntradasCategory(p.categoria || ''))
+        .map((p) => ({ id: `papas-${p.id}`, nombre: String(p.nombre || '').trim(), precio: resolveProductDisplayPrice(p) }))
+        .filter((p) => p.precio > 0)
+        .sort((a, b) => a.precio - b.precio);
+}
+
+function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) {
+    document.getElementById('wmFicha')?.remove();
+    const opts = normalizeOrderOptions(orderOptions);
+    const base = resolveCartUnitPrice(productName, categoryName, opts);
+    if (!(base > 0)) { addItemToCart(productName, categoryName, { ...orderOptions, upgradeHandled: true }, buttonId); return; }
+    const nk = normalizeCategoryKey(productName);
+    const prod = (latestProducts || []).find((p) => normalizeCategoryKey(p.nombre || '') === nk && normalizeCategoryKey(p.categoria || '') === normalizeCategoryKey(categoryName))
+        || (latestProducts || []).find((p) => normalizeCategoryKey(p.nombre || '') === nk) || {};
+    const desc = String(prod.descripcion || prod.description || '').trim();
+    const img = String(prod.imagen_url || prod.image_url || '').trim();
+
+    const adicionales = _fichaAdicionales();
+    const sugerencias = _fichaSugerencias(adicionales);
+    const beb400 = _fichaBebida400();
+    const papas = _fichaPapasLista();
+    const papasImg = (() => { const p = (latestProducts || []).find((x) => /papas/.test(normalizeCategoryKey(x.nombre || '')) && String(x.imagen_url || x.image_url || '').trim()); return p ? String(p.imagen_url || p.image_url).trim() : ''; })();
+    const bebidas = _fichaBebidasLista();
+
+    // Estado: salsas elegidas, extras (id → {nombre, precio, sabor}) y cantidad.
+    const salsas = [];
+    const extras = new Map();
+    let cantidad = 1;
+    const precio = (n) => '$' + Number(n || 0).toLocaleString('es-CO');
+
+    const ov = document.createElement('div');
+    ov.id = 'wmFicha';
+    ov.className = 'wm-ficha';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', productName);
+
+    const filaCheck = (id, nombre, monto, sabores) => `
+        <label class="wf-opt" data-id="${escapeHtml(id)}">
+            <input type="checkbox" data-extra="${escapeHtml(id)}">
+            <span class="wf-opt-nom">${escapeHtml(nombre)}</span>
+            <span class="wf-opt-pre">+${precio(monto)}</span>
+        </label>
+        ${sabores && sabores.length ? `<div class="wf-sabores" data-sabores-de="${escapeHtml(id)}" hidden>${sabores.map((s, i) => `<button type="button" class="wf-sabor${i === 0 ? ' on' : ''}" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}`;
+
+    const catalogoExtras = new Map();
+    const registrar = (id, nombre, monto, sabores) => catalogoExtras.set(id, { nombre, precio: monto, sabores: sabores || [] });
+    registrar('pb9000', `Papas 150 g + ${beb400.nombre}`, FICHA_PAPAS_BEBIDA_PRECIO, beb400.sabores);
+    sugerencias.forEach((a) => registrar(`adi-${a.id}`, a.nombre, a.precio));
+    adicionales.forEach((a) => registrar(`adi-${a.id}`, a.nombre, a.precio));
+    bebidas.forEach((b) => registrar(b.id, b.nombre, b.precio, b.sabores));
+    papas.forEach((p) => registrar(p.id, p.nombre, p.precio));
+
+    ov.innerHTML = `
+        <div class="wf-fondo" data-cerrar></div>
+        <div class="wf-panel">
+            <button type="button" class="wf-x" data-cerrar aria-label="Cerrar">×</button>
+            ${img ? `<img class="wf-img" src="${escapeHtml(img)}" alt="${escapeHtml(productName)}">` : ''}
+            <h3 class="wf-tit">${escapeHtml(productName)}</h3>
+            ${desc ? `<p class="wf-desc">${escapeHtml(desc)}</p>` : ''}
+            <p class="wf-precio">${precio(base)}</p>
+
+            <p class="wf-bloque">Salsas para llevar <small>Elige hasta ${FICHA_SALSAS_MAX}</small></p>
+            <div class="wf-salsas">${FICHA_SALSAS.map((s) => `<label class="wf-opt wf-salsa"><input type="checkbox" data-salsa="${escapeHtml(s)}"><span class="wf-opt-nom">${escapeHtml(s)}</span><span class="wf-opt-pre">Gratis</span></label>`).join('')}</div>
+
+            <p class="wf-bloque">Te recomendamos con tu pedido</p>
+            <div class="wf-sugs">
+                <button type="button" class="wf-sug wf-sug-pb" data-sug="pb9000">
+                    ${papasImg ? `<img src="${escapeHtml(papasImg)}" alt="">` : '<span class="wf-sug-ico">🍟🥤</span>'}
+                    <b>Agrégale papas y bebida</b>
+                    <small>Papas 150 g + bebida 400 ml</small>
+                    <span class="wf-sug-pre">+ ${precio(FICHA_PAPAS_BEBIDA_PRECIO)}</span>
+                </button>
+                ${sugerencias.map((a) => `
+                <button type="button" class="wf-sug" data-sug="adi-${escapeHtml(a.id)}">
+                    <span class="wf-sug-ico">${_fichaIcono(a.nombre)}</span>
+                    <b>${escapeHtml(a.nombre)}</b>
+                    <span class="wf-sug-pre">+ ${precio(a.precio)}</span>
+                </button>`).join('')}
+            </div>
+            ${beb400.sabores.length ? `<div class="wf-sabores" data-sabores-de="pb9000" hidden><span class="wf-sabores-tit">Sabor de la bebida:</span>${beb400.sabores.map((s, i) => `<button type="button" class="wf-sabor${i === 0 ? ' on' : ''}" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}
+
+            <p class="wf-bloque">Adiciones</p>
+            ${bebidas.length ? `<p class="wf-sub">🥤 Bebidas</p>${bebidas.map((b) => filaCheck(b.id, b.nombre, b.precio, b.sabores)).join('')}` : ''}
+            ${papas.length ? `<p class="wf-sub">🍟 Papas</p>${papas.map((p) => filaCheck(p.id, p.nombre, p.precio)).join('')}` : ''}
+            <p class="wf-sub">➕ Adicionales</p>
+            ${adicionales.map((a) => filaCheck(`adi-${a.id}`, a.nombre, a.precio)).join('')}
+
+            <p class="wf-bloque">¿Algo especial?</p>
+            <textarea class="wf-nota" maxlength="200" placeholder="Ej: sin cebolla, sin ripio"></textarea>
+
+            <div class="wf-pie">
+                <div class="wf-qty"><button type="button" data-menos aria-label="Quitar uno">−</button><b>1</b><button type="button" data-mas aria-label="Agregar uno">+</button></div>
+                <button type="button" class="wf-agregar">Agregar ${precio(base)}</button>
+            </div>
+        </div>`;
+
+    const total = () => (base + [...extras.values()].reduce((s, e) => s + e.precio, 0)) * cantidad;
+    const pintar = () => {
+        ov.querySelector('.wf-agregar').textContent = `Agregar ${precio(total())}`;
+        ov.querySelector('.wf-qty b').textContent = String(cantidad);
+        ov.querySelectorAll('[data-extra]').forEach((c) => { c.checked = extras.has(c.dataset.extra); c.closest('.wf-opt').classList.toggle('on', c.checked); });
+        ov.querySelectorAll('[data-sug]').forEach((b) => b.classList.toggle('on', extras.has(b.dataset.sug)));
+        ov.querySelectorAll('[data-sabores-de]').forEach((d) => { d.hidden = !extras.has(d.dataset.saboresDe); });
+        const llenas = salsas.length >= FICHA_SALSAS_MAX;
+        ov.querySelectorAll('[data-salsa]').forEach((c) => { c.checked = salsas.includes(c.dataset.salsa); c.disabled = !c.checked && llenas; c.closest('.wf-opt').classList.toggle('on', c.checked); c.closest('.wf-opt').classList.toggle('off', c.disabled); });
+    };
+    const alternar = (id) => {
+        if (extras.has(id)) { extras.delete(id); pintar(); return; }
+        const e = catalogoExtras.get(id); if (!e) return;
+        extras.set(id, { nombre: e.nombre, precio: e.precio, sabor: e.sabores[0] || '' });
+        _hapticTap();
+        pintar();
+    };
+
+    ov.querySelectorAll('[data-salsa]').forEach((c) => c.addEventListener('change', () => {
+        const s = c.dataset.salsa;
+        const i = salsas.indexOf(s);
+        if (c.checked && i < 0 && salsas.length < FICHA_SALSAS_MAX) salsas.push(s);
+        if (!c.checked && i >= 0) salsas.splice(i, 1);
+        pintar();
+    }));
+    ov.querySelectorAll('[data-extra]').forEach((c) => c.addEventListener('change', () => alternar(c.dataset.extra)));
+    ov.querySelectorAll('[data-sug]').forEach((b) => b.addEventListener('click', () => alternar(b.dataset.sug)));
+    ov.querySelectorAll('[data-sabores-de]').forEach((d) => d.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-sabor]'); if (!btn) return;
+        const e = extras.get(d.dataset.saboresDe); if (!e) return;
+        e.sabor = btn.dataset.sabor;
+        d.querySelectorAll('[data-sabor]').forEach((x) => x.classList.toggle('on', x === btn));
+    }));
+    ov.querySelector('[data-menos]').addEventListener('click', () => { cantidad = Math.max(1, cantidad - 1); pintar(); });
+    ov.querySelector('[data-mas]').addEventListener('click', () => { cantidad = Math.min(20, cantidad + 1); pintar(); });
+
+    let cerrado = false;
+    const cerrar = () => {
+        if (cerrado) return; cerrado = true;
+        ov.classList.add('sale');
+        setTimeout(() => ov.remove(), 220);
+        _popGenericModal(cerrar);
+        syncBodyScrollLock();
+    };
+    ov.querySelectorAll('[data-cerrar]').forEach((el) => el.addEventListener('click', cerrar));
+    ov.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
+
+    ov.querySelector('.wf-agregar').addEventListener('click', () => {
+        const nota = String(ov.querySelector('.wf-nota').value || '').trim();
+        const comment = [salsas.length ? `Salsas: ${salsas.join(', ')}` : '', nota].filter(Boolean).join(' · ');
+        const mainOpts = { ...orderOptions, upgradeHandled: true, comment };
+        const mainKey = getCartItemKey(productName, categoryName, normalizeOrderOptions(mainOpts));
+        addItemToCart(productName, categoryName, mainOpts, buttonId, cantidad);
+        extras.forEach((e) => {
+            const nombre = e.sabor ? `${e.nombre} (${e.sabor})` : e.nombre;
+            addItemToCart(nombre, 'ADICIONALES', { type: 'solo', upgradeHandled: true, staticPrice: e.precio }, null, cantidad, mainKey);
+        });
+        cerrar();
+    });
+
+    document.body.appendChild(ov);
+    _pushGenericModal(cerrar);
+    syncBodyScrollLock();
+    pintar();
+    setTimeout(() => ov.querySelector('.wf-x')?.focus(), 50);
+}
 
 function _makeMenuCarouselCard(product) {
     const card = document.createElement('div');
@@ -15203,7 +15457,6 @@ function _gramosEnero(texto) {
     if (!texto) return texto;
     // 24 dic 2026, Johan: el cambio de carne todavía NO va. Queda apagado hasta que él diga;
     // para encenderlo, poner GRAMOS_ENERO_ACTIVO = true. ?prueba-2ene lo muestra solo para revisar.
-    const GRAMOS_ENERO_ACTIVO = false;
     const prueba = /[?&]prueba-2ene\b/.test(location.search);
     if (!GRAMOS_ENERO_ACTIVO && !prueba) return texto;
     return texto.replace(/(?:¼|1\/4)\s*(?:de\s*)?lb\.?/gi, '180 g');
