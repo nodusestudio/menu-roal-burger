@@ -163,3 +163,47 @@ html.wm-sin180 .roal-hero{display:none!important}
 .wm-ficha .wf-adi-panel>*{flex-shrink:0}
 .wm-ficha .wf-adi-panel{overscroll-behavior:contain;touch-action:pan-y}
 .wm-ficha .wf-grupo{scroll-margin-top:64px}
+
+/* ===== Carrito y pago legibles (27 dic): nada de letra del mismo tono del fondo ===== */
+html.wm-modelo .support-modal-card,html.wm-modelo .support-modal-card *{text-shadow:none!important}
+html.wm-modelo .support-modal-card .support-modal-text,
+html.wm-modelo .support-modal-card .support-field span,
+html.wm-modelo .support-modal-card .support-feedback,
+html.wm-modelo .support-modal-card input,html.wm-modelo .support-modal-card textarea,html.wm-modelo .support-modal-card select{font-family:'Poppins','Roboto',sans-serif!important}
+html.wm-modelo .support-modal-card .support-field span{font-weight:600!important;font-size:14px!important}
+html.wm-modelo .support-modal-card input::placeholder,html.wm-modelo .support-modal-card textarea::placeholder{color:#8a7b6c!important;opacity:1!important}
+html.wm-modelo .support-modal-card .checkout-zone-status{color:#5a4a3c!important;font-family:'Poppins',sans-serif!important;font-size:13px!important}
+html.wm-modelo .support-modal-card .checkout-zone-status.is-outside-zone{color:#b3261e!important}
+html.wm-modelo .support-modal-card .wm-pay{background:#fff!important;border-color:#e3d3bd!important;color:#1B120B!important}
+html.wm-modelo .support-modal-card .wm-pay b{color:#1B120B!important}
+html.wm-modelo .support-modal-card .wm-pay small{color:#5a4a3c!important;opacity:1!important}
+html.wm-modelo .support-modal-card .wm-pay.is-on{background:#fff3e8!important;border-color:#fe6b00!important}
+html.wm-modelo .support-modal-card #checkoutDeliveryFeeRow,html.wm-modelo .support-modal-card .checkout-total-row{color:#1B120B!important}
+
+/* Tarjeta del producto en el carrito: blanca, texto marrón, un solo precio en naranja */
+html.wm-modelo body[data-theme] .cart-drawer .cart-item{background:#fff!important;border:1px solid #ecdcc6!important;box-shadow:0 4px 14px rgba(27,18,11,.06)!important;color:#1B120B!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item *{color:#1B120B;-webkit-text-fill-color:currentColor}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-title-editable{font-family:'Poppins',sans-serif!important;font-weight:700!important;font-size:15px!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-option{color:#5a4a3c!important;font-family:'Poppins',sans-serif!important;font-size:12.5px!important;white-space:pre-line}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-price-row{display:flex!important;gap:8px;align-items:baseline;flex-wrap:wrap}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-final-price{color:#fe6b00!important;font-family:'Poppins',sans-serif!important;font-weight:800!important;font-size:16px!important;background:none!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-unit{color:#5a4a3c!important;font-family:'Poppins',sans-serif!important;font-size:12.5px}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-comment-badge{color:#5a4a3c!important;background:#faf4ec!important;border:1px dashed #d9c6ad!important;font-family:'Poppins',sans-serif!important;font-size:12px!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item button{color:#fff}
+/* Resumen: productos, domicilio y total, cada uno en su línea */
+html.wm-modelo .cart-sum-2027{display:grid!important;gap:4px;font-family:'Poppins',sans-serif!important;font-size:14px!important;color:#1B120B!important;margin:0 0 10px!important}
+html.wm-modelo .cart-sum-2027 .cs-row{display:flex;justify-content:space-between;gap:10px}
+html.wm-modelo .cart-sum-2027 .cs-row span{color:#5a4a3c}
+html.wm-modelo .cart-sum-2027 .cs-row b{color:#1B120B;font-weight:600}
+html.wm-modelo .cart-sum-2027 .cs-tot{font-weight:800!important;font-size:17px;color:#1B120B!important}
+html.wm-modelo .cart-sum-2027 b.cs-tot{color:#fe6b00!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-info strong,
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-combo-list,
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-price{color:#1B120B!important}
+/* Adiciones debajo del producto: antes letra blanca sobre naranja claro */
+html.wm-modelo body[data-theme] .cart-drawer .cart-item.cart-item-extra{background:#faf4ec!important;border:1px solid #ecdcc6!important;box-shadow:none!important;margin-left:18px}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-extra-name{color:#1B120B!important;font-family:'Poppins',sans-serif!important;font-size:13px!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-extra-price{color:#fe6b00!important;font-family:'Poppins',sans-serif!important;font-weight:700!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-extra-arrow{color:#b9a58c!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-qty-value{color:#fff!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-remove-btn{background:#1B120B!important;color:#fff!important}

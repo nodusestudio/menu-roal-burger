@@ -1222,9 +1222,12 @@ function findBarrioEspecial(addressText, barrios = []) {
 }
 
 function getCheckoutDeliveryFee(fulfillmentType) {
-    return getCheckoutFulfillmentType(fulfillmentType) === 'delivery'
-        ? Math.max(0, Number.isFinite(checkoutDeliveryFeeAmount) ? checkoutDeliveryFeeAmount : 0)
-        : 0;
+    if (getCheckoutFulfillmentType(fulfillmentType) !== 'delivery') return 0;
+    // Mismo piso que cobra el servidor (functions/pricing.js): a domicilio nunca queda en $0.
+    // Antes, sin zona (fuera de cobertura o pin sin confirmar) se mostraba $0 / "Gratis" y el
+    // total sin domicilio, pero el pedido se guardaba con $6.000: el cliente veía otro total.
+    const fee = Math.max(0, Number.isFinite(checkoutDeliveryFeeAmount) ? checkoutDeliveryFeeAmount : 0);
+    return fee > 0 ? fee : DELIVERY_FEE_AMOUNT;
 }
 
 // El incremento de empaque aplica cuando el pedido es para recoger o a domicilio, no
@@ -5716,11 +5719,11 @@ function buildCartCheckoutMessage(customerInfo = {}) {
     ].filter(Boolean);
 
     const domicilioLine = fulfillmentType === 'delivery'
-        ? (customerInfo.deliveryFeePending ? '\nDomicilio: Por confirmar (asesor contactará)' : `\nDomicilio: ${formatCurrency(deliveryFee)}`)
+        ? (customerInfo.deliveryFeePending ? `\nDomicilio: ${formatCurrency(deliveryFee > 0 ? deliveryFee : DELIVERY_FEE_AMOUNT)} (por confirmar, asesor contactará)` : `\nDomicilio: ${formatCurrency(deliveryFee)}`)
         : '';
     const incrementoLine = incrementoFee > 0 ? `\n📦 Empaque 2×1 (no es el domicilio): ${formatCurrency(incrementoFee)}` : '';
-    const totalDisplay = fulfillmentType === 'delivery' && customerInfo.deliveryFeePending
-        ? `${formatCurrency(getCartTotalAmount() + incrementoFee - pointsDiscountAmount)} + domicilio por confirmar`
+    const totalDisplay = fulfillmentType === 'delivery' && !(deliveryFee > 0)
+        ? formatCurrency(orderTotal + DELIVERY_FEE_AMOUNT)
         : formatCurrency(orderTotal);
     const pointsLine = pointsDiscountAmount > 0 ? `\nPuntos usados: ${pointsToRedeem.toLocaleString('es-CO')} (${formatCurrency(pointsDiscountAmount)})` : '';
     return `${header}\n${customerDetails.join('\n')}${customerDetails.length ? '\n' : ''}\n${lines.join('\n\n')}\n\nTotal items: ${getCartProductCount()}\nSubtotal: ${formatCurrency(getCartTotalAmount())}${discountAmount > 0 ? `\nDescuento: ${formatCurrency(discountAmount)}` : ''}${domicilioLine}${incrementoLine}${pointsLine}\nTotal: ${totalDisplay}`;
@@ -6134,7 +6137,7 @@ function setCheckoutDeliveryLocation(latitude, longitude) {
     }
 
     if (checkoutInfoUI.deliveryFeeValue) {
-        checkoutInfoUI.deliveryFeeValue.textContent = zone ? formatCurrency(checkoutDeliveryFeeAmount) : 'Por confirmar';
+        checkoutInfoUI.deliveryFeeValue.textContent = zone ? formatCurrency(checkoutDeliveryFeeAmount) : `${formatCurrency(DELIVERY_FEE_AMOUNT)} (por confirmar)`;
     }
 
     if (checkoutInfoUI.deliveryZoneStatus) {
@@ -6907,7 +6910,7 @@ function updateCheckoutInfoModalState() {
         if (checkoutDeliveryLocationConfirmed && !checkoutDeliveryFeePending) {
             checkoutInfoUI.deliveryFeeValue.textContent = formatCurrency(deliveryFee);
         } else if (checkoutDeliveryFeePending) {
-            checkoutInfoUI.deliveryFeeValue.textContent = 'Por confirmar';
+            checkoutInfoUI.deliveryFeeValue.textContent = `${formatCurrency(deliveryFee)} (por confirmar)`;
         } else {
             checkoutInfoUI.deliveryFeeValue.textContent = `${formatCurrency(DELIVERY_FEE_AMOUNT)} (est.)`;
         }
@@ -6966,7 +6969,7 @@ function updateCheckoutInfoModalState() {
         if (!requiresAddress) {
             displayTotal = getCartTotalAmount() + incrementoFeeForDisplay;
         } else if (checkoutDeliveryFeePending) {
-            displayTotal = getCartTotalAmount() + incrementoFeeForDisplay;
+            displayTotal = getCartTotalAmount() + deliveryFee + incrementoFeeForDisplay;
         } else {
             const feeForDisplay = checkoutDeliveryLocationConfirmed ? deliveryFee : DELIVERY_FEE_AMOUNT;
             displayTotal = getCartTotalAmount() + feeForDisplay + incrementoFeeForDisplay;
@@ -7656,7 +7659,10 @@ function renderCartUI() {
                 <span class="cart-item-final-price">${formatCurrency(subtotal)}</span>
                 <span class="cart-item-savings">Ahorras ${formatCurrency(discountAmount)}</span>`;
         } else {
-            price.innerHTML = `<span class="cart-item-final-price">${formatCurrency(unitPrice)} × ${item.quantity} = ${formatCurrency(subtotal)}</span>`;
+            // Un solo precio: con 1 unidad solo el valor; con más, "2 × $14.000" y el total aparte.
+            price.innerHTML = Number(item.quantity) > 1
+                ? `<span class="cart-item-unit">${item.quantity} × ${formatCurrency(unitPrice)}</span><span class="cart-item-final-price">${formatCurrency(subtotal)}</span>`
+                : `<span class="cart-item-final-price">${formatCurrency(subtotal)}</span>`;
         }
 
         const existingComment = String(item.orderOptions?.comment || '').trim();
@@ -7753,7 +7759,19 @@ function renderCartUI() {
 
     const cartDiscountTotal = getCartDiscountTotalAmount();
     const refCount = topItems.length;
-    cartUI.summary.textContent = `${refCount} referencia${refCount === 1 ? '' : 's'} | ${totalItems} producto${totalItems === 1 ? '' : 's'}${cartDiscountTotal > 0 ? ` | Descuento ${formatCurrency(cartDiscountTotal)}` : ''} | Total ${formatCurrency(getCartTotalAmount())}`;
+    // Resumen claro: productos, domicilio (si es a domicilio) y total que de verdad se cobra.
+    const _cartSub = getCartTotalAmount();
+    const _esDom = !(typeof _wm !== 'undefined' && _wm && _wm.mode === 'pickup');
+    const _feeConocida = _esDom && typeof _wm !== 'undefined' && _wm && _wm.loc && typeof _wmFee === 'function' ? _wmFee(_wm.loc) : null;
+    const _feeCart = _esDom ? (_feeConocida > 0 ? _feeConocida : DELIVERY_FEE_AMOUNT) : 0;
+    const _lineas = [
+        `<span>${totalItems} producto${totalItems === 1 ? '' : 's'}</span><b>${formatCurrency(_cartSub)}</b>`,
+        cartDiscountTotal > 0 ? `<span>Descuento</span><b>-${formatCurrency(cartDiscountTotal)}</b>` : '',
+        _esDom ? `<span>Domicilio${_feeConocida > 0 ? '' : ' (aprox.)'}</span><b>${formatCurrency(_feeCart)}</b>` : `<span>Recoges en el local</span><b>$ 0</b>`,
+        `<span class="cs-tot">Total</span><b class="cs-tot">${formatCurrency(_cartSub + _feeCart)}</b>`
+    ].filter(Boolean);
+    cartUI.summary.classList.add('cart-sum-2027');
+    cartUI.summary.innerHTML = _lineas.map((l) => `<span class="cs-row">${l}</span>`).join('');
     cartUI.checkout.disabled = !shoppingCart.length;
     cartUI.clear.disabled = false;
     syncOrderingAvailabilityUI();
@@ -15870,7 +15888,7 @@ function _wmSync() {
     const tot = document.getElementById('wmCbTot');
     if (!isDelivery) { tot.textContent = formatCurrency(products); sub.textContent = 'recoges en el local'; }
     else if (fee != null) { tot.textContent = formatCurrency(products + fee); sub.textContent = 'con domicilio incluido'; }
-    else { tot.textContent = formatCurrency(products); sub.textContent = '+ domicilio según tu zona'; }
+    else { tot.textContent = formatCurrency(products + DELIVERY_FEE_AMOUNT); sub.textContent = `con domicilio aprox. ${formatCurrency(DELIVERY_FEE_AMOUNT)}`; }
     if (count > prevN) { ui.cartBar.classList.remove('wm-pop'); void ui.cartBar.offsetWidth; ui.cartBar.classList.add('wm-pop'); }
 
     _wmSyncCards();
