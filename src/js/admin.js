@@ -43534,6 +43534,7 @@ const RD_GRUPOS = [
     { id: 'mensajes', subs: [['chats', '💬 Mensajes']] },
     { id: 'metricas', subs: [['metricas', '📊 Métricas']] },
     { id: 'ia', subs: [['ia', '🤖 IA']] },
+    { id: 'publicidad', subs: [['pub_dia', '⭐ Del día'], ['pub_crear', '🎨 Crear']] },
     { id: 'config', subs: [['cuentas_ig', '📸 Instagram'], ['cuentas_fb', '📘 Facebook'], ['cuentas_tg', '✈️ Telegram'], ['contenido', '✍️ Contenido de la IA']] }
 ];
 // Hojas que viven dentro de otra sub-pestaña: el editor (según el tipo) y las series (dentro de Reels).
@@ -43547,7 +43548,7 @@ function rdGrupoDe(leaf) {
     return RD_GRUPOS.find((g) => g.subs.some(([k]) => k === sub)) || RD_GRUPOS[0];
 }
 // Panel de HTML donde se pinta cada hoja.
-const rdPanelDe = (leaf) => (leaf.startsWith('cuentas_') ? 'cuentas' : leaf);
+const rdPanelDe = (leaf) => (leaf.startsWith('cuentas_') ? 'cuentas' : leaf.startsWith('pub_') ? 'publicidad' : leaf);
 
 const rdState = {
     tab: 'calendario',
@@ -43680,6 +43681,399 @@ function rdRender() {
     else if (rdState.tab === 'series') rdRenderSeries(body);
     else if (rdState.tab === 'historias') rdRenderListaTipo(body, 'historia');
     else if (rdState.tab === 'posts') rdRenderListaTipo(body, 'post');
+    else if (rdState.tab === 'pub_dia') pubRenderDia(body);
+    else if (rdState.tab === 'pub_crear') pubRenderCrear(body);
+}
+
+// ── Redes → Publicidad (27 dic 2026, Johan) ──
+// Plantilla única: fondo naranja, letra Anton/Poppins, caja marrón con sombra, "POR SOLO" amarillo,
+// logo R arriba a la derecha y www.roalburger.com abajo. Nunca el número de WhatsApp.
+// "Del día" arma sola la pieza del sugerido del día (el mismo de la cabecera del menú).
+// "Crear" arma la pieza del producto que se elija. Solo genera la imagen: no publica nada.
+const PUB_COLORES = { naranja: '#FE6B00', marron: '#1B120B', amarillo: '#F2C500', crema: '#F9F3E9', blanco: '#FFFFFF' };
+const PUB_FORMATOS = {
+    historia: { w: 1080, h: 1920, nombre: 'Historia' },
+    post: { w: 1080, h: 1350, nombre: 'Post' },
+    portada: { w: 1080, h: 1920, nombre: 'Portada de reel' }
+};
+// Fotos sin fondo listas en /productos-img/sinfondo/<id>.webp (las demás usan la foto del menú en un recuadro).
+const PUB_SIN_FONDO = new Set(['burger-clasicas-normal', 'burger-clasicas-super', 'burger-premium-caracas', 'burger-premium-cordillera', 'burger-premium-papuda', 'burger-premium-plus', 'burger-premium-ranchera', 'burger-premium-triplete', 'pepiperro-1790108582540', 'pepitos-mix', 'pepitos-plus', 'pepitos-ranchero', 'pepitos-urbano', 'perros-especial', 'perros-normal', 'salchi-normal-pequeo-1781312168729', 'salchi-super-grande-1781315761768', 'salchipapa-normal-grande-1781315662115', 'salchipapas-super']);
+const PUB_GANCHOS = ['El sugerido *de hoy*', 'Hoy se *antoja* esta', 'Con acento *venezolano*', '¿Hambre *de verdad*?', 'Hoy *no cocinas*'];
+const _SUG_GRUPOS_ADMIN = [/burger/, /pepito/, /perro/, /salchi/];
+const pubState = { formato: 'historia', crear: { productoId: '', gancho: '', detalle: '', precio: '', fotoPropia: null }, fuentes: null, imgs: {} };
+
+// Mismo cálculo que el menú público (_sugeridoDelDia en script-v2.js): uno fijo por día, hora de Colombia.
+function pubSugeridoDelDia(fechaKey = _codigoDiaHoyKeyAdmin()) {
+    const [year, month, day] = fechaKey.split('-').map(Number);
+    const dia = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+    const prods = (productsState || []).filter((p) => String(p.estado || 'active') === 'active');
+    for (let g = 0; g < _SUG_GRUPOS_ADMIN.length; g++) {
+        const grupo = _SUG_GRUPOS_ADMIN[(dia + g) % _SUG_GRUPOS_ADMIN.length];
+        const cand = prods.filter((p) => {
+            const k = normalizeCategoryKey(String(p.categoria || ''));
+            const n = String(p.nombre || '');
+            return grupo.test(k) && !/combo|novena/.test(k) && !/\+58|trif[aá]sica/i.test(n) && Number(p.precio) > 0;
+        }).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        if (cand.length) return cand[(dia * 7 + 3) % cand.length];
+    }
+    return null;
+}
+function pubGanchoDelDia(fechaKey = _codigoDiaHoyKeyAdmin()) {
+    const [y, m, d] = fechaKey.split('-').map(Number);
+    return PUB_GANCHOS[Math.floor(Date.UTC(y, m - 1, d) / 86400000) % PUB_GANCHOS.length];
+}
+// Detalle corto desde la descripción: los 3 primeros ingredientes, 2 palabras cada uno.
+function pubDetalleDe(p) {
+    const partes = String(p?.descripcion || '').split(/,| y |\./).map((s) => s.trim()).filter(Boolean)
+        .filter((s) => !/\d|¼|½|\blb\b|gramos?\b/i.test(s))
+        .map((s) => s.split(/\s+/).slice(0, 2).join(' ').toLowerCase());
+    let lista = partes.slice(0, 3);
+    while (lista.length > 1 && lista.join(' + ').length > 40) lista = lista.slice(0, -1);
+    const t = lista.join(' + ');
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+}
+const pubPrecioTxt = (n) => (Number(n) > 0 ? `$${Number(n).toLocaleString('es-CO')}` : '');
+function pubNombreLimpio(n) { return String(n || '').replace(/\s+/g, ' ').trim(); }
+
+async function pubCargarFuentes() {
+    if (pubState.fuentes) return pubState.fuentes;
+    pubState.fuentes = (async () => {
+        try {
+            const a = new FontFace('PubAnton', 'url(/fonts/anton-400.woff2)');
+            const b = new FontFace('PubPoppins', 'url(/fonts/poppins-700.woff2)', { weight: '700' });
+            await Promise.all([a.load(), b.load()]);
+            document.fonts.add(a); document.fonts.add(b);
+        } catch (err) { console.warn('Publicidad: fuentes', err?.message); }
+    })();
+    return pubState.fuentes;
+}
+function pubCargarImg(src) {
+    if (!src) return Promise.resolve(null);
+    if (pubState.imgs[src]) return pubState.imgs[src];
+    pubState.imgs[src] = new Promise((resolve) => {
+        const img = new Image();
+        if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => { delete pubState.imgs[src]; resolve(null); };
+        img.src = src;
+    });
+    return pubState.imgs[src];
+}
+// La foto del menú: las de roalburger.com se piden en este mismo sitio (así el lienzo se puede descargar).
+function pubFotoMenu(p) {
+    const u = String(p?.image_url || '').trim();
+    if (!u || u === 'logo.png' || u.startsWith('data:')) return '';
+    return u.replace(/^https?:\/\/(www\.)?roalburger\.com/i, '');
+}
+async function pubImagenesDe(p, fotoPropia) {
+    const [logo, sinFondo, foto] = await Promise.all([
+        pubCargarImg('/isotipo.png'),
+        fotoPropia ? pubCargarImg(fotoPropia) : (p && PUB_SIN_FONDO.has(p.id) ? pubCargarImg(`/productos-img/sinfondo/${p.id}.webp`) : Promise.resolve(null)),
+        pubCargarImg(pubFotoMenu(p))
+    ]);
+    return { logo, sinFondo, foto };
+}
+
+// ── Dibujo ──
+function pubCaja(ctx, x, y, w, h, r, color, sombra) {
+    const rr = (dx, dy) => { ctx.beginPath(); ctx.roundRect(x + dx, y + dy, w, h, r); ctx.fill(); };
+    if (sombra) { ctx.fillStyle = sombra; rr(0, Math.round(h * 0.08) + 4); }
+    ctx.fillStyle = color; rr(0, 0);
+}
+// Parte el gancho en líneas; lo que va *entre asteriscos* se pinta en el color de resalte.
+function pubPartirGancho(ctx, texto, maxW) {
+    const palabras = [];
+    String(texto || '').toUpperCase().split(/(\*[^*]+\*)/).forEach((trozo) => {
+        const resalte = /^\*.*\*$/.test(trozo);
+        trozo.replace(/\*/g, '').split(/\s+/).filter(Boolean).forEach((w) => palabras.push({ w, resalte }));
+    });
+    const lineas = [[]];
+    for (const p of palabras) {
+        const linea = lineas[lineas.length - 1];
+        const prueba = [...linea, p].map((x) => x.w).join(' ');
+        if (linea.length && ctx.measureText(prueba).width > maxW) lineas.push([p]); else linea.push(p);
+    }
+    return lineas.filter((l) => l.length);
+}
+function pubGancho(ctx, texto, x, y, maxW, tam, minTam, maxLineas, color, resalte) {
+    let t = tam, lineas;
+    do {
+        ctx.font = `${t}px PubAnton, Anton, Impact, sans-serif`;
+        lineas = pubPartirGancho(ctx, texto, maxW);
+        if (lineas.length <= maxLineas) break;
+        t -= 6;
+    } while (t > minTam);
+    const alto = Math.round(t * 1.04);
+    ctx.textBaseline = 'top';
+    lineas.forEach((linea, i) => {
+        let cx = x;
+        linea.forEach((p, k) => {
+            const w = (k ? ' ' : '') + p.w;
+            ctx.fillStyle = p.resalte ? resalte : color;
+            ctx.fillText(w, cx, y + i * alto);
+            cx += ctx.measureText(w).width;
+        });
+    });
+    return y + lineas.length * alto;
+}
+function pubAjustar(ctx, texto, familia, tam, minTam, maxW, peso = '') {
+    let t = tam;
+    ctx.font = `${peso}${t}px ${familia}`;
+    while (t > minTam && ctx.measureText(texto).width > maxW) { t -= 4; ctx.font = `${peso}${t}px ${familia}`; }
+    return t;
+}
+const PUB_ANTON = 'PubAnton, Anton, Impact, sans-serif';
+const PUB_POPPINS = 'PubPoppins, Poppins, sans-serif';
+function pubCajaTexto(ctx, texto, x, y, tam, minTam, maxW, opts) {
+    const padX = Math.round(tam * 0.44);
+    const t = pubAjustar(ctx, texto, PUB_ANTON, tam, minTam, maxW - padX * 2);
+    const w = ctx.measureText(texto).width + padX * 2;
+    const h = Math.round(t * 1.3);
+    pubCaja(ctx, x, y, w, h, Math.round(t * 0.2), opts.fondo, opts.sombra);
+    ctx.fillStyle = opts.color;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto, x + padX, y + h / 2 + Math.round(t * 0.02));
+    return { w, h };
+}
+function pubDetalle(ctx, texto, x, y, tam, maxW, color) {
+    if (!texto) return y;
+    const t = pubAjustar(ctx, `[ ${texto} ]`, PUB_POPPINS, tam, 22, maxW, '700 ');
+    ctx.font = `700 ${t}px ${PUB_POPPINS}`;
+    ctx.textBaseline = 'top';
+    let cx = x;
+    [['[ ', PUB_COLORES.amarillo], [texto, color], [' ]', PUB_COLORES.amarillo]].forEach(([s, c]) => {
+        ctx.fillStyle = c; ctx.fillText(s, cx, y); cx += ctx.measureText(s).width;
+    });
+    return y + Math.round(t * 1.25);
+}
+function pubProducto(ctx, imgs, zona, sombraFuerte) {
+    const { x, y, w, h } = zona;
+    ctx.save();
+    if (imgs.sinFondo) {
+        const im = imgs.sinFondo;
+        const k = Math.min(w / im.width, h / im.height);
+        const dw = im.width * k, dh = im.height * k;
+        ctx.shadowColor = 'rgba(27,18,11,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = sombraFuerte ? 40 : 28;
+        ctx.drawImage(im, x + w - dw, y + (h - dh) / 2, dw, dh);
+    } else if (imgs.foto) {
+        // Sin foto recortada: la del menú en un recuadro redondeado con borde blanco y sombra.
+        const lado = Math.min(w, h);
+        const der = Math.min(x + w, ctx.canvas.width - 60);
+        const bx = der - lado, by = y + (h - lado) / 2;
+        ctx.shadowColor = 'rgba(27,18,11,.45)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 26;
+        ctx.fillStyle = PUB_COLORES.blanco;
+        ctx.beginPath(); ctx.roundRect(bx, by, lado, lado, 44); ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.beginPath(); ctx.roundRect(bx + 12, by + 12, lado - 24, lado - 24, 34); ctx.clip();
+        const im = imgs.foto, k = Math.max((lado - 24) / im.width, (lado - 24) / im.height);
+        ctx.drawImage(im, bx + 12 + (lado - 24 - im.width * k) / 2, by + 12 + (lado - 24 - im.height * k) / 2, im.width * k, im.height * k);
+    }
+    ctx.restore();
+}
+function pubPrecio(ctx, precio, x, yTag, tamTag, tamPrecio) {
+    if (!precio) return;
+    ctx.save();
+    ctx.translate(x, yTag); ctx.rotate(-4 * Math.PI / 180);
+    pubCajaTexto(ctx, 'POR SOLO', 0, 0, tamTag, tamTag, 600, { fondo: PUB_COLORES.amarillo, color: PUB_COLORES.marron, sombra: 'rgba(0,0,0,.22)' });
+    ctx.restore();
+    pubCajaTexto(ctx, precio, x, yTag + Math.round(tamTag * 1.3) + 4, tamPrecio, tamPrecio * 0.7, 900, { fondo: PUB_COLORES.marron, color: PUB_COLORES.blanco, sombra: 'rgba(0,0,0,.28)' });
+}
+function pubWeb(ctx, W, yBase, tam, color) {
+    ctx.font = `700 ${tam}px ${PUB_POPPINS}`;
+    ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('www.roalburger.com', W / 2, yBase);
+    ctx.textAlign = 'left';
+}
+function pubLogo(ctx, logo, x, y, lado) {
+    if (!logo) return;
+    ctx.save(); ctx.shadowColor = 'rgba(27,18,11,.35)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 10;
+    ctx.drawImage(logo, x, y, lado, lado); ctx.restore();
+}
+
+function pubDibujar(canvas, formato, d, imgs) {
+    const f = PUB_FORMATOS[formato] || PUB_FORMATOS.historia;
+    canvas.width = f.w; canvas.height = f.h;
+    const ctx = canvas.getContext('2d');
+    const W = f.w, H = f.h, M = 70;
+    const nombre = pubNombreLimpio(d.nombre).toUpperCase();
+    if (formato === 'portada') {
+        // Portada de reel: foto real sobre marrón, gancho blanco arriba y nombre en caja naranja.
+        ctx.fillStyle = PUB_COLORES.marron; ctx.fillRect(0, 0, W, H);
+        const foto = imgs.foto || imgs.sinFondo;
+        if (foto) {
+            const k = Math.max(W / foto.width, 1080 / foto.height);
+            ctx.save(); ctx.beginPath(); ctx.rect(0, 520, W, 1080); ctx.clip();
+            ctx.drawImage(foto, (W - foto.width * k) / 2, 520 + (1080 - foto.height * k) / 2, foto.width * k, foto.height * k);
+            ctx.restore();
+            const g = ctx.createLinearGradient(0, 520, 0, 1600);
+            g.addColorStop(0, PUB_COLORES.marron); g.addColorStop(0.22, 'rgba(27,18,11,0)'); g.addColorStop(0.7, 'rgba(27,18,11,0)'); g.addColorStop(1, PUB_COLORES.marron);
+            ctx.fillStyle = g; ctx.fillRect(0, 519, W, 1082);
+        }
+        pubLogo(ctx, imgs.logo, W - M - 150, 96, 150);
+        pubGancho(ctx, d.gancho, M, 290, W - M * 2, 170, 100, 2, PUB_COLORES.blanco, PUB_COLORES.naranja);
+        pubCajaTexto(ctx, nombre, M, 1390, 130, 70, W - M * 2, { fondo: PUB_COLORES.naranja, color: PUB_COLORES.blanco, sombra: 'rgba(0,0,0,.45)' });
+        pubWeb(ctx, W, H - 290, 44, PUB_COLORES.crema);
+        return;
+    }
+    const post = formato === 'post';
+    ctx.fillStyle = PUB_COLORES.naranja; ctx.fillRect(0, 0, W, H);
+    const m = post ? 64 : M;
+    pubLogo(ctx, imgs.logo, W - (post ? 60 : 70) - (post ? 130 : 150), post ? 60 : 96, post ? 130 : 150);
+    let y = pubGancho(ctx, d.gancho, m, post ? 70 : 270, post ? 780 : W - m * 2, post ? 108 : 132, 72, 2, PUB_COLORES.marron, PUB_COLORES.blanco);
+    y += post ? 26 : 30;
+    const caja = pubCajaTexto(ctx, nombre, m, y, post ? 84 : 100, 56, W - m * 2, { fondo: PUB_COLORES.marron, color: PUB_COLORES.blanco, sombra: 'rgba(0,0,0,.28)' });
+    y += caja.h + (post ? 24 : 30);
+    y = pubDetalle(ctx, d.detalle, m + 4, y, post ? 36 : 40, W - m * 2, PUB_COLORES.marron);
+    // El producto va a la derecha y la etiqueta del precio encima, abajo a la izquierda.
+    const yTag = post ? 920 : 1250;
+    const zona = post ? { x: 400, y: Math.max(y, 330), w: 700, h: 1220 - Math.max(y, 330) } : { x: 40, y: y + 20, w: 1060, h: 1300 - (y + 20) };
+    pubProducto(ctx, imgs, zona, !post);
+    pubPrecio(ctx, d.precio, m, yTag, post ? 56 : 66, post ? 140 : 170);
+    pubWeb(ctx, W, post ? H - 58 : H - 290, post ? 40 : 44, PUB_COLORES.marron);
+}
+
+// ── Pantalla ──
+function pubBarraFormatos() {
+    return `<div class="cpana-tabs pub-formatos" role="tablist">${Object.entries(PUB_FORMATOS).map(([k, f]) => `<button type="button" class="cpana-tab${pubState.formato === k ? ' active' : ''}" role="tab" aria-selected="${pubState.formato === k}" data-pub-formato="${k}">${f.nombre}</button>`).join('')}</div>`;
+}
+function pubBotones() {
+    const compartir = typeof navigator !== 'undefined' && navigator.canShare ? '<button type="button" class="informes-action-btn" data-pub-accion="compartir">📲 Guardar en el celular</button>' : '';
+    return `<div class="pub-acciones"><button type="button" class="section-action-btn primary" data-pub-accion="descargar">⬇️ Descargar imagen</button>${compartir}</div>`;
+}
+function pubNombreArchivo(nombre) {
+    const limpio = pubNombreLimpio(nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim() || 'pieza';
+    return `Roal - ${limpio} - ${PUB_FORMATOS[pubState.formato].nombre} - ${_codigoDiaHoyKeyAdmin()}.png`;
+}
+async function pubAccion(body, accion, nombre) {
+    const canvas = body.querySelector('canvas.pub-canvas');
+    if (!canvas) return;
+    let blob;
+    try { blob = await new Promise((r) => canvas.toBlob(r, 'image/png')); } catch (err) { blob = null; }
+    if (!blob) { showNotice('No se pudo sacar la imagen. Prueba con otra foto.', 'error'); return; }
+    const archivo = pubNombreArchivo(nombre);
+    if (accion === 'compartir') {
+        const file = new File([blob], archivo, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file] }); } catch (err) { /* cancelado */ }
+            return;
+        }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = archivo;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function pubPintarLienzo(body, p, datos, fotoPropia) {
+    const canvas = body.querySelector('canvas.pub-canvas');
+    if (!canvas) return;
+    await pubCargarFuentes();
+    const imgs = await pubImagenesDe(p, fotoPropia);
+    pubDibujar(canvas, pubState.formato, datos, imgs);
+    const aviso = body.querySelector('[data-pub-aviso]');
+    if (aviso) aviso.textContent = imgs.sinFondo ? '' : 'Este producto aún no tiene foto sin fondo: va la foto del menú en un recuadro. En Crear puedes subir una sin fondo.';
+}
+function pubEnlazar(body, nombreDe, repintar) {
+    body._pub = { nombreDe, repintar };
+    if (body.dataset.pubBound) return;
+    body.dataset.pubBound = '1';
+    body.addEventListener('click', (e) => {
+        const h = body._pub;
+        if (!h) return;
+        const f = e.target.closest('[data-pub-formato]');
+        if (f) {
+            pubState.formato = f.dataset.pubFormato;
+            body.querySelectorAll('[data-pub-formato]').forEach((b) => { const on = b === f; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+            h.repintar();
+            return;
+        }
+        const a = e.target.closest('[data-pub-accion]');
+        if (a) pubAccion(body, a.dataset.pubAccion, h.nombreDe());
+    });
+}
+
+function pubRenderDia(body) {
+    const hoy = _codigoDiaHoyKeyAdmin();
+    const p = pubSugeridoDelDia(hoy);
+    if (!p) { body.innerHTML = '<p class="admin-hint">Todavía no cargan los productos. Abre Catálogo una vez y vuelve aquí.</p>'; return; }
+    const datos = { nombre: p.nombre, gancho: pubGanchoDelDia(hoy), detalle: pubDetalleDe(p), precio: pubPrecioTxt(p.precio) };
+    body.innerHTML = `
+        <div class="pub-wrap">
+            <div class="pub-lado">
+                <p class="admin-hint">Cada día se arma sola con el <strong>sugerido del día</strong>, el mismo que sale arriba del menú. Hoy toca: <strong>${escapeHtml(pubNombreLimpio(p.nombre))}</strong> (${escapeHtml(datos.precio)}).</p>
+                ${pubBarraFormatos()}
+                ${pubBotones()}
+                <p class="admin-hint" data-pub-aviso></p>
+                <p class="admin-hint">Para cambiar el texto o el producto usa <strong>Crear</strong>.</p>
+            </div>
+            <div class="pub-vista"><canvas class="pub-canvas" role="img" aria-label="Pieza del sugerido del día"></canvas></div>
+        </div>`;
+    const repintar = () => pubPintarLienzo(body, p, datos, null);
+    pubEnlazar(body, () => p.nombre, repintar);
+    repintar();
+}
+
+function pubProductosElegibles() {
+    return (productsState || []).filter((p) => String(p.estado || 'active') === 'active' && Number(p.precio) > 0 && !/bebida|novena|almuerzo/.test(normalizeCategoryKey(p.categoria)))
+        .sort((a, b) => String(a.categoria).localeCompare(String(b.categoria)) || String(a.nombre).localeCompare(String(b.nombre)));
+}
+function pubRenderCrear(body) {
+    const lista = pubProductosElegibles();
+    if (!lista.length) { body.innerHTML = '<p class="admin-hint">Todavía no cargan los productos. Abre Catálogo una vez y vuelve aquí.</p>'; return; }
+    const c = pubState.crear;
+    const elegir = (id) => {
+        const p = lista.find((x) => x.id === id) || lista[0];
+        c.productoId = p.id; c.gancho = pubGanchoDelDia(); c.detalle = pubDetalleDe(p); c.precio = pubPrecioTxt(p.precio);
+        if (c.fotoPropia) { URL.revokeObjectURL(c.fotoPropia); c.fotoPropia = null; }
+        return p;
+    };
+    let p = lista.find((x) => x.id === c.productoId) || elegir(lista[0].id);
+    const opciones = lista.map((x) => `<option value="${escapeHtml(x.id)}"${x.id === p.id ? ' selected' : ''}>${escapeHtml(pubNombreLimpio(x.nombre))} · ${escapeHtml(pubPrecioTxt(x.precio))}</option>`).join('');
+    body.innerHTML = `
+        <div class="pub-wrap">
+            <div class="pub-lado admin-form">
+                <div class="admin-field full"><label for="pubProducto">Producto</label><select id="pubProducto">${opciones}</select></div>
+                <div class="admin-field full"><label for="pubGancho">Gancho (lo que va *entre asteriscos* sale de otro color)</label><input type="text" id="pubGancho" maxlength="40" value="${escapeHtml(c.gancho)}"></div>
+                <div class="admin-field full"><label for="pubDetalle">Detalle entre corchetes</label><input type="text" id="pubDetalle" maxlength="40" value="${escapeHtml(c.detalle)}"></div>
+                <div class="admin-field full"><label for="pubPrecio">Precio (vacío = sin precio)</label><input type="text" id="pubPrecio" maxlength="12" inputmode="numeric" value="${escapeHtml(c.precio)}"></div>
+                <div class="admin-field full"><label for="pubFoto">Foto sin fondo (opcional, PNG)</label><input type="file" id="pubFoto" accept="image/png,image/webp,image/*"></div>
+                ${pubBarraFormatos()}
+                ${pubBotones()}
+                <p class="admin-hint" data-pub-aviso></p>
+            </div>
+            <div class="pub-vista"><canvas class="pub-canvas" role="img" aria-label="Vista previa de la pieza"></canvas></div>
+        </div>`;
+    let espera = 0;
+    const repintar = () => {
+        clearTimeout(espera);
+        espera = setTimeout(() => pubPintarLienzo(body, p, { nombre: p.nombre, gancho: c.gancho, detalle: c.detalle, precio: c.precio }, c.fotoPropia), 120);
+    };
+    pubEnlazar(body, () => p.nombre, repintar);
+    body.querySelector('#pubProducto').addEventListener('change', (e) => {
+        p = elegir(e.target.value);
+        body.querySelector('#pubGancho').value = c.gancho;
+        body.querySelector('#pubDetalle').value = c.detalle;
+        body.querySelector('#pubPrecio').value = c.precio;
+        body.querySelector('#pubFoto').value = '';
+        repintar();
+    });
+    body.querySelector('#pubGancho').addEventListener('input', (e) => { c.gancho = e.target.value; repintar(); });
+    body.querySelector('#pubDetalle').addEventListener('input', (e) => { c.detalle = e.target.value; repintar(); });
+    body.querySelector('#pubPrecio').addEventListener('input', (e) => {
+        const n = Number(String(e.target.value).replace(/\D/g, ''));
+        c.precio = n > 0 ? pubPrecioTxt(n) : '';
+        repintar();
+    });
+    body.querySelector('#pubFoto').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (c.fotoPropia) URL.revokeObjectURL(c.fotoPropia);
+        c.fotoPropia = file ? URL.createObjectURL(file) : null;
+        repintar();
+    });
+    repintar();
+}
+// Lienzos sin roundRect (navegadores viejos): esquinas rectas.
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 }
 
 // Historias y Posts: lista de lo programado/guardado de ese tipo + botón para crear uno nuevo (abre el mismo editor).

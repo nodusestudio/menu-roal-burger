@@ -5577,6 +5577,15 @@
         .rd-panel { display: grid; gap: 14px; min-width: 0; padding-top: 8px; }
         .rd-panel[hidden] { display: none !important; }
         .rd-panel > * { min-width: 0; max-width: 100%; }
+        /* Redes → Publicidad: controles a la izquierda y la pieza a la derecha (en celular, una debajo de otra) */
+        .pub-wrap { display: grid; gap: 18px; align-items: start; }
+        .pub-lado { display: grid; gap: 12px; min-width: 0; }
+        .pub-lado .admin-hint { margin: 0; line-height: 1.5; }
+        .pub-formatos { flex-wrap: wrap; }
+        .pub-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+        .pub-vista { display: flex; justify-content: center; min-width: 0; }
+        .pub-canvas { display: block; width: auto; max-width: 100%; height: auto; max-height: 72vh; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); background: #1B120B; }
+        @media (min-width: 1024px) { .pub-wrap { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.1fr); } }
         .rd-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .rd-nav, .rd-vista { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .rd-titulo { font-family: 'Oswald', sans-serif; font-size: 1.15rem; color: #fff; min-width: 150px; text-align: center; letter-spacing: 0.02em; }
@@ -16470,6 +16479,7 @@
                             <button type="button" class="cpana-tab" role="tab" aria-selected="false" data-rd-grupo="mensajes">💬 Mensajes</button>
                             <button type="button" class="cpana-tab" role="tab" aria-selected="false" data-rd-grupo="metricas">📊 Métricas</button>
                             <button type="button" class="cpana-tab" role="tab" aria-selected="false" data-rd-grupo="ia">🤖 IA</button>
+                            <button type="button" class="cpana-tab" role="tab" aria-selected="false" data-rd-grupo="publicidad">🎨 Publicidad</button>
                             <button type="button" class="cpana-tab" role="tab" aria-selected="false" data-rd-grupo="config">⚙️ Configuración</button>
                         </div>
                     </div>
@@ -16486,6 +16496,7 @@
                     <div class="card-body rd-panel" data-rd-panel="cuentas" hidden><!-- render JS --></div>
                     <div class="card-body rd-panel" data-rd-panel="historias" hidden><!-- render JS --></div>
                     <div class="card-body rd-panel" data-rd-panel="posts" hidden><!-- render JS --></div>
+                    <div class="card-body rd-panel" data-rd-panel="publicidad" hidden><!-- render JS --></div>
                 </article>
             </div>
 
