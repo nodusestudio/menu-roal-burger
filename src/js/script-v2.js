@@ -12758,7 +12758,9 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
     if (!(base > 0)) { addItemToCart(productName, categoryName, { ...orderOptions, upgradeHandled: true }, buttonId); return; }
     const nk = normalizeCategoryKey(productName);
     const prod = (latestProducts || []).find((p) => normalizeCategoryKey(p.nombre || '') === nk && normalizeCategoryKey(p.categoria || '') === normalizeCategoryKey(categoryName))
-        || (latestProducts || []).find((p) => normalizeCategoryKey(p.nombre || '') === nk) || {};
+        || (latestProducts || []).find((p) => normalizeCategoryKey(p.nombre || '') === nk)
+        // Con tamaño elegido ("Burger Normal - Mediana | 1 carne") se busca el producto base para la foto.
+        || (latestProducts || []).find((p) => normalizeCategoryKey(p.nombre || '') === normalizeCategoryKey(String(productName).split(' - ')[0])) || {};
     const desc = String(prod.descripcion || prod.description || '').trim();
     const img = String(prod.imagen_url || prod.image_url || '').trim();
 
