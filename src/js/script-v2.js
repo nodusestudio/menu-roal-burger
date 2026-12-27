@@ -14634,28 +14634,28 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
 
     const overlay = document.createElement('div');
     overlay.id = 'pubVarModal';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:9200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,6,3,0.6);';
 
     const card = document.createElement('div');
-    card.style.cssText = 'background:rgba(30,20,10,0.96);border:1.5px solid rgba(255,255,255,0.12);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,0.55);';
+    card.style.cssText = 'background:#f9f3e9;border:0;border-radius:24px;font-family:Poppins,sans-serif;padding:22px 20px 18px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,0.35);';
 
     // Header
     card.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
             <div>
-                <div style="font-family:'Oswald',sans-serif;font-size:1.05rem;font-weight:700;color:#fff7ef;letter-spacing:.3px;">${escapeHtml(productName)}</div>
-                <div style="font-size:0.72rem;color:rgba(255,200,130,0.6);margin-top:2px;">${escapeHtml(categoryName)}</div>
+                <div style="font-family:'Anton','Oswald',sans-serif;font-size:1.6rem;font-weight:400;line-height:1.1;text-transform:uppercase;color:#1B120B;letter-spacing:.3px;">${escapeHtml(productName)}</div>
+                <div style="font-size:0.72rem;color:#7a6a5c;margin-top:2px;">${escapeHtml(categoryName)}</div>
             </div>
-            <button id="pubVarClose" style="background:rgba(255,255,255,0.1);border:none;border-radius:50%;width:28px;height:28px;color:#fff;cursor:pointer;font-size:1rem;flex-shrink:0;">×</button>
+            <button id="pubVarClose" style="background:#fff;border:none;border-radius:50%;width:40px;height:40px;color:#1B120B;font-size:1.4rem!important;box-shadow:0 4px 12px rgba(27,18,11,.15);cursor:pointer;font-size:1rem;flex-shrink:0;">×</button>
         </div>
-        <div style="font-size:0.65rem;color:rgba(255,200,130,0.5);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;">Selecciona una opción</div>
+        <div style="font-size:0.95rem;font-weight:700;color:#1B120B;margin-bottom:8px;">Selecciona una opción</div>
         <div id="pubVarGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px;"></div>
         <div id="pubVarSaborSection" hidden>
-            <div style="font-size:0.65rem;color:rgba(255,200,130,0.5);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;">Sabor de la bebida</div>
+            <div style="font-size:0.95rem;font-weight:700;color:#1B120B;margin-bottom:8px;">Sabor de la bebida</div>
             <div id="pubVarSaborGrid" style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px;"></div>
         </div>
-        <textarea id="pubVarComment" rows="2" placeholder="Nota (opcional): sin cebolla, extra salsa..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#fff7ef;font-size:0.83rem;resize:none;margin-bottom:12px;"></textarea>
-        <button id="pubVarConfirm" disabled style="width:100%;padding:14px;border-radius:14px;border:none;background:rgba(200,100,20,0.35);color:rgba(255,255,255,0.4);font-family:'Oswald',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.5px;cursor:not-allowed;transition:all .2s;">SELECCIONA UNA OPCIÓN</button>`;
+        <textarea id="pubVarComment" rows="2" placeholder="Nota (opcional): sin cebolla, extra salsa..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;font-family:'Poppins',sans-serif;font-size:0.83rem;resize:none;margin-bottom:12px;"></textarea>
+        <button id="pubVarConfirm" disabled style="width:100%;padding:14px;border-radius:14px;border:none;background:#d9cbb8;color:#fff;font-family:'Poppins',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.5px;cursor:not-allowed;transition:all .2s;">SELECCIONA UNA OPCIÓN</button>`;
 
     overlay.appendChild(card);
     document.body.appendChild(overlay);
@@ -14674,8 +14674,8 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
         const total = selectedSabores.length;
         const ready = !sabores.length || filled === total;
         confirmBtn.disabled = !ready;
-        confirmBtn.style.background = ready ? 'linear-gradient(135deg,#FE6B00,#e05000)' : 'rgba(200,100,20,0.35)';
-        confirmBtn.style.color = ready ? '#fff7ef' : 'rgba(255,255,255,0.4)';
+        confirmBtn.style.background = ready ? '#1B120B' : '#d9cbb8';
+        confirmBtn.style.color = ready ? '#fff' : '#fff';
         confirmBtn.style.cursor = ready ? 'pointer' : 'not-allowed';
         confirmBtn.textContent = ready
             ? `AGREGAR — $${Number(selectedVariante.precio || 0).toLocaleString('es-CO')}`
@@ -14694,7 +14694,7 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
             row.style.cssText = 'display:flex;align-items:center;gap:7px;';
             if (cant > 1) {
                 const lbl = document.createElement('span');
-                lbl.style.cssText = 'font-size:0.68rem;color:rgba(255,200,130,0.4);min-width:20px;text-align:right;flex-shrink:0;';
+                lbl.style.cssText = 'font-size:0.68rem;color:#7a6a5c;min-width:20px;text-align:right;flex-shrink:0;';
                 lbl.textContent = `${i + 1}.`;
                 row.appendChild(lbl);
             }
@@ -14705,14 +14705,14 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
             sabores.forEach((s) => {
                 const sb = document.createElement('button');
                 sb.type = 'button';
-                sb.style.cssText = 'padding:7px 12px;border-radius:20px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:#fff7ef;cursor:pointer;font-size:0.8rem;transition:all .15s;white-space:nowrap;';
+                sb.style.cssText = 'padding:7px 12px;border-radius:20px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;cursor:pointer;font-size:0.8rem;transition:all .15s;white-space:nowrap;';
                 sb.textContent = s;
                 sb.addEventListener('click', () => {
                     selectedSabores[slotIdx] = s;
-                    slotBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.07)'; b.style.borderColor = 'rgba(255,255,255,0.15)'; b.style.color = '#fff7ef'; });
-                    sb.style.background = 'rgba(254,107,0,0.3)';
+                    slotBtns.forEach((b) => { b.style.background = '#fff'; b.style.borderColor = '#e8dcc8'; b.style.color = '#1B120B'; });
+                    sb.style.background = '#fff4ea';
                     sb.style.borderColor = '#FE6B00';
-                    sb.style.color = '#ffcc88';
+                    sb.style.color = '#1B120B';
                     refreshConfirm();
                 });
                 slotBtns.push(sb);
@@ -14728,16 +14728,16 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
     variantes.forEach((v) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.style.cssText = 'padding:13px 10px;border-radius:14px;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#fff7ef;cursor:pointer;text-align:center;line-height:1.4;transition:all .15s;';
+        btn.style.cssText = 'padding:13px 10px;border-radius:14px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;cursor:pointer;text-align:center;line-height:1.4;transition:all .15s;';
         const bebLine = v.con_bebida && v.bebida_nombre
-            ? `<span style="display:block;font-size:0.7rem;color:rgba(255,200,130,0.55);margin-top:3px;">🥤 ${escapeHtml(v.bebida_nombre)}${v.cantidad_bebidas > 1 ? ` ×${v.cantidad_bebidas}` : ''}</span>`
+            ? `<span style="display:block;font-size:0.7rem;color:#7a6a5c;margin-top:3px;">🥤 ${escapeHtml(v.bebida_nombre)}${v.cantidad_bebidas > 1 ? ` ×${v.cantidad_bebidas}` : ''}</span>`
             : '';
-        btn.innerHTML = `<strong style="display:block;font-family:'Oswald',sans-serif;font-size:0.9rem;">${escapeHtml(v.nombre || 'Opción')}</strong><span style="color:#ff9944;font-weight:700;font-size:0.88rem;">$${Number(v.precio || 0).toLocaleString('es-CO')}</span>${bebLine}`;
+        btn.innerHTML = `<strong style="display:block;font-family:'Poppins',sans-serif;font-weight:600;font-size:0.95rem;color:#1B120B;">${escapeHtml(v.nombre || 'Opción')}</strong><span style="color:#c95300;font-weight:700;font-size:0.95rem;">$${Number(v.precio || 0).toLocaleString('es-CO')}</span>${bebLine}`;
         btn.addEventListener('click', () => {
             selectedVariante = v;
             selectedSabores = [];
-            varBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.06)'; b.style.borderColor = 'rgba(255,255,255,0.12)'; });
-            btn.style.background = 'rgba(254,107,0,0.22)';
+            varBtns.forEach((b) => { b.style.background = '#fff'; b.style.borderColor = '#e8dcc8'; });
+            btn.style.background = '#fff4ea';
             btn.style.borderColor = '#FE6B00';
             renderSabores(v);
             refreshConfirm();
@@ -14788,19 +14788,19 @@ function openPublicBebidaModal(productName, categoryName, buttonId, bebidaConfig
 
     const overlay = document.createElement('div');
     overlay.id = 'pubBebModal';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;background:rgba(30,20,10,0.96);padding:16px;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;background:rgba(10,6,3,0.6);padding:16px;';
 
     const card = document.createElement('div');
-    card.style.cssText = 'background:rgba(28,18,10,0.98);border:1.5px solid rgba(255,255,255,0.13);border-radius:20px;padding:20px 16px 16px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;';
+    card.style.cssText = 'background:#f9f3e9;border:0;border-radius:24px;font-family:Poppins,sans-serif;padding:20px 16px 16px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;';
 
     const header = document.createElement('div');
     header.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;';
-    header.innerHTML = `<div><div style="font-weight:700;font-size:1rem;color:#fff;">${escapeHtml(productName)}</div>
-        <div style="font-size:0.78rem;color:rgba(200,180,150,0.7);margin-top:2px;">🥤 ${escapeHtml(bebidaConfig.bebida_nombre || 'Bebida incluida')}</div></div>
-        <button id="pubBebClose" style="background:none;border:none;color:rgba(255,255,255,0.5);font-size:1.5rem;cursor:pointer;line-height:1;padding:0 4px;">×</button>`;
+    header.innerHTML = `<div><div style="font-family:'Anton','Oswald',sans-serif;font-size:1.6rem;line-height:1.1;text-transform:uppercase;color:#1B120B;">${escapeHtml(productName)}</div>
+        <div style="font-size:0.78rem;color:#7a6a5c;margin-top:2px;">🥤 ${escapeHtml(bebidaConfig.bebida_nombre || 'Bebida incluida')}</div></div>
+        <button id="pubBebClose" style="background:#fff;border:none;border-radius:50%;width:40px;height:40px;color:#1B120B;font-size:1.4rem;cursor:pointer;line-height:1;padding:0;flex-shrink:0;box-shadow:0 4px 12px rgba(27,18,11,.15);">×</button>`;
 
     const saborLabel = document.createElement('div');
-    saborLabel.style.cssText = 'font-size:0.72rem;color:rgba(200,180,150,0.55);text-transform:uppercase;letter-spacing:.5px;';
+    saborLabel.style.cssText = 'font-size:0.95rem;font-weight:700;color:#1B120B;';
     saborLabel.textContent = cant > 1 ? `Elige ${cant} sabores` : 'Sabor de la bebida';
 
     const saborGrid = document.createElement('div');
@@ -14808,7 +14808,7 @@ function openPublicBebidaModal(productName, categoryName, buttonId, bebidaConfig
 
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
-    confirmBtn.style.cssText = 'width:100%;padding:13px;border-radius:12px;border:none;background:var(--accent,#FE6B00);color:#fff;font-weight:700;font-size:0.95rem;cursor:pointer;transition:opacity .15s;';
+    confirmBtn.style.cssText = 'width:100%;padding:13px;border-radius:12px;border:none;background:#1B120B;color:#fff;font-family:Poppins,sans-serif;font-weight:700;font-size:0.95rem;cursor:pointer;transition:opacity .15s;';
     confirmBtn.disabled = true;
     confirmBtn.style.opacity = '0.45';
     confirmBtn.textContent = cant > 1 ? `Selecciona sabores (0/${cant})` : 'Selecciona el sabor';
@@ -14826,7 +14826,7 @@ function openPublicBebidaModal(productName, categoryName, buttonId, bebidaConfig
         row.style.cssText = 'display:flex;align-items:center;gap:7px;';
         if (cant > 1) {
             const lbl = document.createElement('span');
-            lbl.style.cssText = 'font-size:0.68rem;color:rgba(200,200,220,0.4);min-width:18px;text-align:right;flex-shrink:0;';
+            lbl.style.cssText = 'font-size:0.68rem;color:#7a6a5c;min-width:18px;text-align:right;flex-shrink:0;';
             lbl.textContent = `${i + 1}.`;
             row.appendChild(lbl);
         }
@@ -14837,13 +14837,13 @@ function openPublicBebidaModal(productName, categoryName, buttonId, bebidaConfig
         saboresDisp.forEach((s) => {
             const sb = document.createElement('button');
             sb.type = 'button';
-            sb.style.cssText = 'padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);color:#eef4ff;cursor:pointer;font-size:0.8rem;transition:background .15s;white-space:nowrap;';
+            sb.style.cssText = 'padding:6px 10px;border-radius:8px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;cursor:pointer;font-size:0.8rem;transition:background .15s;white-space:nowrap;';
             sb.textContent = s;
             sb.addEventListener('click', () => {
                 selectedSabores[slotIdx] = s;
-                slotBtns.forEach((b) => { b.style.background = 'rgba(255,255,255,0.07)'; b.style.borderColor = 'rgba(255,255,255,0.14)'; });
-                sb.style.background = 'rgba(231,111,0,0.28)';
-                sb.style.borderColor = 'var(--accent,#FE6B00)';
+                slotBtns.forEach((b) => { b.style.background = '#fff'; b.style.borderColor = '#e8dcc8'; });
+                sb.style.background = '#fff4ea';
+                sb.style.borderColor = '#FE6B00';
                 refreshConfirm();
             });
             slotBtns.push(sb);

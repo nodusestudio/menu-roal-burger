@@ -406,3 +406,26 @@ html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra-n
 html.wm-modelo .cart-drawer .ci27-llevar{cursor:pointer;text-decoration:underline dotted rgba(27,18,11,.35);text-underline-offset:3px}
 html.wm-modelo .cart-drawer .ci27-llevar-vacio{color:#8a7766!important;-webkit-text-fill-color:#8a7766!important;font-weight:500}
 html.wm-modelo #wmSalsasLlevar{z-index:100060}
+/* 27 dic 2026, Johan: "mantener coherencia": todas las ventanas en la versión clara, como la del producto y la de salsas.
+   La de Nota del carrito pasa de oscura a crema con letra marrón y botón marrón. En el celular todas suben desde abajo. */
+html.wm-modelo .cie-overlay.is-open{background:rgba(10,6,3,.6)}
+html.wm-modelo .cie-sheet{background:#f9f3e9;border:0;box-shadow:0 -10px 40px rgba(0,0,0,.35);font-family:'Poppins',sans-serif}
+html.wm-modelo .cie-header{border-bottom:0;padding:18px 18px 6px}
+html.wm-modelo .cie-product-name{font:400 26px/1.1 'Anton','Oswald',sans-serif;color:#1B120B;letter-spacing:.3px}
+html.wm-modelo .cie-close-btn{width:40px;height:40px;background:#fff;color:#1B120B;font-size:18px;box-shadow:0 4px 12px rgba(27,18,11,.15)}
+html.wm-modelo .cie-body{padding:8px 18px 14px}
+html.wm-modelo .cie-section-label{font:700 15px 'Poppins',sans-serif;text-transform:none;letter-spacing:0;color:#1B120B}
+html.wm-modelo .cie-section-label *{color:#7a6a5c!important;font-weight:500}
+html.wm-modelo .cie-comment-ta{background:#fff;border:1.5px solid #e8dcc8;color:#1B120B;font-family:'Poppins',sans-serif;font-size:15px}
+html.wm-modelo .cie-comment-ta::placeholder{color:#8a7b6c;opacity:1}
+html.wm-modelo .cie-comment-ta:focus{border-color:#fe6b00}
+html.wm-modelo .cie-char-count{color:#7a6a5c}
+html.wm-modelo .cie-acomp-item{background:#fff;border-color:#e8dcc8}
+html.wm-modelo .cie-acomp-item.is-selected{background:#fff4ea;border-color:#fe6b00}
+html.wm-modelo .cie-acomp-name{color:#1B120B;font-family:'Poppins',sans-serif}
+html.wm-modelo .cie-acomp-price{color:#c95300}
+html.wm-modelo .cie-footer{border-top:1px solid #e8dcc8;background:#f9f3e9}
+html.wm-modelo .cie-save-btn{background:#1B120B;box-shadow:none;border-radius:16px;font:700 16px 'Poppins',sans-serif;text-transform:none;letter-spacing:0}
+@media (min-width:700px){html.wm-modelo .cie-overlay{align-items:center}html.wm-modelo .cie-sheet{border-radius:24px}}
+/* Inicio de sesión: "¿Prefieres tu número de WhatsApp?" casi no se veía sobre la tarjeta crema */
+html.wm-modelo #customerShowPhoneLoginButton{color:#1B120B!important;-webkit-text-fill-color:#1B120B!important;opacity:1!important;text-decoration:underline;font-family:'Poppins',sans-serif!important}
