@@ -1995,7 +1995,8 @@ exports.submitPublicOrder = onCall(
         const paymentMethod = String(customerInfo.paymentMethod || '').trim().toLowerCase();
         const cashChangeRequired = customerInfo.cashChangeRequired === true;
         const cashTenderAmount = cashChangeRequired ? Number(customerInfo.cashTenderAmount || 0) : null;
-        const totalItems = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+        // 27 dic 2026, Johan: solo productos; las adiciones ligadas a un producto (parentItemKey) no suman.
+        const totalItems = items.reduce((sum, item) => sum + (item && item.parentItemKey ? 0 : Number(item.quantity || 0)), 0);
 
         // Consumo REAL del cupo del código del día, en una transacción (solo uno gana el último
         // cupo; un celular, un uso por día). Si falla, el pedido no se crea y el cliente decide.

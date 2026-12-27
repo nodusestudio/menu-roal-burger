@@ -965,7 +965,7 @@ function renderCustomerOrdersPanel() {
                 <div class="customer-live-order-meta">
                     <span>${escapeHtml(currentOrder.fulfillmentType === 'pickup' ? 'Recoger en local' : currentOrder.fulfillmentType === 'mesa' ? 'Comer en el local' : 'Domicilio')}</span>
                     <span>${escapeHtml(formatCurrency(Number(currentOrder.total || 0)))}</span>
-                    <span>${escapeHtml(`${Number(currentOrder.totalItems || currentOrder.itemCount || 0)} productos`)}</span>
+                    <span>${escapeHtml(`${Array.isArray(currentOrder.items) && currentOrder.items.length ? currentOrder.items.reduce((s, i) => s + (i.parentItemKey ? 0 : Number(i.quantity || 0)), 0) : Number(currentOrder.totalItems || currentOrder.itemCount || 0)} productos`)}</span>
                 </div>
             </div>
         `;
@@ -986,7 +986,7 @@ function renderCustomerOrdersPanel() {
     customerAuthUI.ordersHistory.innerHTML = historyOrders
         .map((order) => {
             const statusMeta = getPublicOrderStatusMeta(order.status, order.fulfillmentType);
-            const totalItems = Number(order.totalItems || order.itemCount || (Array.isArray(order.items) ? order.items.reduce((sum, i) => sum + Number(i.quantity || 0), 0) : 0));
+            const totalItems = Array.isArray(order.items) && order.items.length ? order.items.reduce((sum, i) => sum + (i.parentItemKey ? 0 : Number(i.quantity || 0)), 0) : Number(order.totalItems || order.itemCount || 0);
             return `
                 <article class="customer-order-history-card" data-order-id="${escapeHtml(order.id || '')}" role="button" tabindex="0">
                     <div class="customer-order-history-head">
@@ -5361,8 +5361,11 @@ function playCartAddSound() {
     }
 }
 
+// 27 dic 2026, Johan: el contador cuenta solo productos. Las adiciones y complementos que van
+// dentro de un producto (papas y bebida, carne extra…) no suman: Burger Caracas + papas y bebida
+// + carne = 1 producto.
 function getCartProductCount() {
-    return shoppingCart.reduce((total, item) => total + Number(item.quantity || 0), 0);
+    return shoppingCart.reduce((total, item) => total + (item.parentKey ? 0 : Number(item.quantity || 0)), 0);
 }
 
 function parseLocalizedPrice(value) {
@@ -12958,7 +12961,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             <span class="wf-opt-nom">${escapeHtml(nombre)}</span>
             <span class="wf-opt-pre">+${precio(monto)}</span>
         </label>
-        ${sabores && sabores.length ? `<div class="wf-sabores" data-sabores-de="${escapeHtml(id)}" hidden>${sabores.map((s, i) => `<button type="button" class="wf-sabor${i === 0 ? ' on' : ''}" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}`;
+        ${sabores && sabores.length ? `<div class="wf-sabores" data-sabores-de="${escapeHtml(id)}" hidden><span class="wf-sabores-tit">Elige el sabor:</span>${sabores.map((s) => `<button type="button" class="wf-sabor" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}`;
 
     const catalogoExtras = new Map();
     const registrar = (id, nombre, monto, sabores) => catalogoExtras.set(id, { nombre, precio: monto, sabores: sabores || [] });
@@ -13005,7 +13008,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
                     <span class="wf-sug-pre">+ ${precio(a.precio)}</span>
                 </button>`).join('')}
             </div>
-            ${beb400.sabores.length ? `<div class="wf-sabores" data-sabores-de="pb9000" hidden><span class="wf-sabores-tit">Sabor de la bebida:</span>${beb400.sabores.map((s, i) => `<button type="button" class="wf-sabor${i === 0 ? ' on' : ''}" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}
+            ${beb400.sabores.length ? `<div class="wf-sabores" data-sabores-de="pb9000" hidden><span class="wf-sabores-tit">Elige el sabor de la bebida:</span>${beb400.sabores.map((s) => `<button type="button" class="wf-sabor" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}
 
             <p class="wf-bloque">Adiciones</p>
             <button type="button" class="wf-adi-btn" data-abrir-adi><span>➕ Buscar adiciones</span><b class="wf-adi-n" hidden></b><span class="wf-adi-fle">›</span></button>
@@ -13014,6 +13017,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             <p class="wf-bloque">¿Algo especial?</p>
             <textarea class="wf-nota" maxlength="200" placeholder="Ej: sin cebolla, sin ripio"></textarea>
 
+            <p class="wf-falta" role="alert" hidden></p>
             <div class="wf-pie">
                 <div class="wf-qty"><button type="button" data-menos aria-label="Quitar uno">−</button><b>1</b><button type="button" data-mas aria-label="Agregar uno">+</button></div>
                 <button type="button" class="wf-agregar">Agregar ${precio(base)}</button>
@@ -13053,7 +13057,8 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
     const alternar = (id) => {
         if (extras.has(id)) { extras.delete(id); pintar(); return; }
         const e = catalogoExtras.get(id); if (!e) return;
-        extras.set(id, { nombre: e.nombre, precio: e.precio, sabor: e.sabores[0] || '' });
+        // 27 dic 2026, Johan: nunca queda un sabor elegido de una vez; el cliente lo escoge.
+        extras.set(id, { nombre: e.nombre, precio: e.precio, sabor: '', sabores: e.sabores });
         _hapticTap();
         pintar();
     };
@@ -13072,6 +13077,9 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
         const e = extras.get(d.dataset.saboresDe); if (!e) return;
         e.sabor = btn.dataset.sabor;
         d.querySelectorAll('[data-sabor]').forEach((x) => x.classList.toggle('on', x === btn));
+        d.classList.remove('wf-pide');
+        if (!_faltaSabor()) { const f = ov.querySelector('.wf-falta'); f.hidden = true; }
+        pintar();
     }));
     ov.querySelector('[data-menos]').addEventListener('click', () => { cantidad = Math.max(1, cantidad - 1); pintar(); });
     ov.querySelector('[data-mas]').addEventListener('click', () => { cantidad = Math.min(20, cantidad + 1); pintar(); });
@@ -13100,7 +13108,27 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
     ov.querySelectorAll('[data-cerrar]').forEach((el) => el.addEventListener('click', cerrar));
     ov.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
 
+    // Lo que falta por elegir (hoy: el sabor de cada bebida marcada). Devuelve [id, extra] o null.
+    function _faltaSabor() { return [...extras.entries()].find(([, e]) => e.sabores && e.sabores.length && !e.sabor) || null; }
     ov.querySelector('.wf-agregar').addEventListener('click', () => {
+        const falta = _faltaSabor();
+        if (falta) {
+            const [fid, fe] = falta;
+            const nom = fid === 'pb9000' ? `de la bebida de papas y bebida (${beb400.nombre})` : `de ${fe.nombre}`;
+            const aviso = ov.querySelector('.wf-falta');
+            aviso.textContent = `Te falta elegir el sabor ${nom}.`;
+            aviso.hidden = false;
+            const caja = ov.querySelector(`[data-sabores-de="${CSS.escape(fid)}"]`);
+            if (caja) {
+                // Si la bebida está en "Buscar adiciones", se abre esa ventana en su grupo.
+                const grupo = caja.closest('.wf-grupo');
+                if (grupo) { if (adi.hidden) { adi.hidden = false; _pushGenericModal(cerrarAdi); } grupo.open = true; }
+                caja.classList.remove('wf-pide'); void caja.offsetWidth; caja.classList.add('wf-pide');
+                setTimeout(() => caja.scrollIntoView({ block: 'center', behavior: 'smooth' }), 40);
+            }
+            if (navigator.vibrate) { try { navigator.vibrate(60); } catch (_) {} }
+            return;
+        }
         const nota = String(ov.querySelector('.wf-nota').value || '').trim();
         const comment = [salsas.length ? `Salsas artesanales para llevar: ${salsas.join(', ')}` : '', nota].filter(Boolean).join(' · ');
         const mainOpts = { ...orderOptions, upgradeHandled: true, comment };
