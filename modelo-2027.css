@@ -399,3 +399,6 @@ html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-remove-btn{o
 html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra-name{grid-column:2;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px!important}
 html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra-price{grid-column:3;grid-row:1;text-align:right;min-width:72px;font-variant-numeric:tabular-nums;font-size:12.5px!important}
 html.wm-modelo body[data-theme] .cart-drawer .ci27-price,html.wm-modelo body[data-theme] .cart-drawer .ci27 .cart-item-final-price{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
+/* 27 dic 2026: la adición usa todo el ancho de la tarjeta para que "Papas (150 g) + Bebida (400 ml) Sabor" quepa en una línea; si no cabe, baja a una segunda línea en vez de cortarse */
+html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs{margin-left:0!important}
+html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:12px!important;line-height:1.3}
