@@ -12798,6 +12798,16 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
     bebidas.forEach((b) => registrar(b.id, b.nombre, b.precio, b.sabores));
     papas.forEach((p) => registrar(p.id, p.nombre, p.precio));
 
+    // 26 dic 2026, Johan: las adiciones van en una ventana aparte ("Buscar adiciones"),
+    // por categoría y cada una cerrada hasta que el cliente la toque.
+    const esProteina = (n) => /carne|pollo|pechuga|chorizo|chuleta|salchicha|tocineta|cerdo|res\b/.test(normalizeCategoryKey(n));
+    const grupos = [
+        { clave: 'prot', titulo: '🥩 Proteínas', filas: adicionales.filter((a) => esProteina(a.nombre)).map((a) => ({ id: `adi-${a.id}`, nombre: a.nombre, precio: a.precio })) },
+        { clave: 'beb', titulo: '🥤 Bebidas', filas: bebidas.map((b) => ({ id: b.id, nombre: b.nombre, precio: b.precio, sabores: b.sabores })) },
+        { clave: 'papas', titulo: '🍟 Papas', filas: papas.map((p) => ({ id: p.id, nombre: p.nombre, precio: p.precio })) },
+        { clave: 'otros', titulo: '➕ Otros', filas: adicionales.filter((a) => !esProteina(a.nombre)).map((a) => ({ id: `adi-${a.id}`, nombre: a.nombre, precio: a.precio })) }
+    ].filter((g) => g.filas.length);
+
     ov.innerHTML = `
         <div class="wf-fondo" data-cerrar></div>
         <div class="wf-panel">
@@ -12828,10 +12838,8 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             ${beb400.sabores.length ? `<div class="wf-sabores" data-sabores-de="pb9000" hidden><span class="wf-sabores-tit">Sabor de la bebida:</span>${beb400.sabores.map((s, i) => `<button type="button" class="wf-sabor${i === 0 ? ' on' : ''}" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : ''}
 
             <p class="wf-bloque">Adiciones</p>
-            ${bebidas.length ? `<p class="wf-sub">🥤 Bebidas</p>${bebidas.map((b) => filaCheck(b.id, b.nombre, b.precio, b.sabores)).join('')}` : ''}
-            ${papas.length ? `<p class="wf-sub">🍟 Papas</p>${papas.map((p) => filaCheck(p.id, p.nombre, p.precio)).join('')}` : ''}
-            <p class="wf-sub">➕ Adicionales</p>
-            ${adicionales.map((a) => filaCheck(`adi-${a.id}`, a.nombre, a.precio)).join('')}
+            <button type="button" class="wf-adi-btn" data-abrir-adi><span>➕ Buscar adiciones</span><b class="wf-adi-n" hidden></b><span class="wf-adi-fle">›</span></button>
+            <p class="wf-adi-res" hidden></p>
 
             <p class="wf-bloque">¿Algo especial?</p>
             <textarea class="wf-nota" maxlength="200" placeholder="Ej: sin cebolla, sin ripio"></textarea>
@@ -12839,6 +12847,17 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             <div class="wf-pie">
                 <div class="wf-qty"><button type="button" data-menos aria-label="Quitar uno">−</button><b>1</b><button type="button" data-mas aria-label="Agregar uno">+</button></div>
                 <button type="button" class="wf-agregar">Agregar ${precio(base)}</button>
+            </div>
+        </div>
+        <div class="wf-adi" hidden>
+            <div class="wf-adi-panel" role="dialog" aria-label="Adiciones">
+                <div class="wf-adi-cab"><button type="button" class="wf-adi-volver" data-cerrar-adi aria-label="Volver">‹</button><h4>Adiciones</h4></div>
+                ${grupos.map((g) => `
+                <details class="wf-grupo" data-grupo="${g.clave}">
+                    <summary><span>${g.titulo}</span><b class="wf-grupo-n" hidden></b><i>⌄</i></summary>
+                    <div class="wf-grupo-lista">${g.filas.map((f) => filaCheck(f.id, f.nombre, f.precio, f.sabores)).join('')}</div>
+                </details>`).join('')}
+                <div class="wf-adi-pie"><button type="button" class="wf-agregar" data-cerrar-adi>Listo</button></div>
             </div>
         </div>`;
 
@@ -12849,6 +12868,15 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
         ov.querySelectorAll('[data-extra]').forEach((c) => { c.checked = extras.has(c.dataset.extra); c.closest('.wf-opt').classList.toggle('on', c.checked); });
         ov.querySelectorAll('[data-sug]').forEach((b) => b.classList.toggle('on', extras.has(b.dataset.sug)));
         ov.querySelectorAll('[data-sabores-de]').forEach((d) => { d.hidden = !extras.has(d.dataset.saboresDe); });
+        let nAdi = 0;
+        ov.querySelectorAll('.wf-grupo').forEach((g) => {
+            const n = g.querySelectorAll('[data-extra]:checked').length; nAdi += n;
+            const b = g.querySelector('.wf-grupo-n'); b.hidden = !n; b.textContent = String(n);
+        });
+        const nb = ov.querySelector('.wf-adi-n'); nb.hidden = !nAdi; nb.textContent = String(nAdi);
+        const elegidas = [...extras.entries()].filter(([id]) => id !== 'pb9000').map(([, e]) => e.sabor ? `${e.nombre} (${e.sabor})` : e.nombre);
+        const res = ov.querySelector('.wf-adi-res'); res.hidden = !elegidas.length; res.textContent = elegidas.join(' · ');
+        const listo = ov.querySelector('.wf-adi-pie .wf-agregar'); if (listo) listo.textContent = `Listo · ${precio(total())}`;
         const llenas = salsas.length >= FICHA_SALSAS_MAX;
         ov.querySelectorAll('[data-salsa]').forEach((c) => { c.checked = salsas.includes(c.dataset.salsa); c.disabled = !c.checked && llenas; c.closest('.wf-opt').classList.toggle('on', c.checked); c.closest('.wf-opt').classList.toggle('off', c.disabled); });
     };
@@ -12878,9 +12906,15 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
     ov.querySelector('[data-menos]').addEventListener('click', () => { cantidad = Math.max(1, cantidad - 1); pintar(); });
     ov.querySelector('[data-mas]').addEventListener('click', () => { cantidad = Math.min(20, cantidad + 1); pintar(); });
 
+    const adi = ov.querySelector('.wf-adi');
+    const cerrarAdi = () => { if (adi.hidden) return; adi.hidden = true; _popGenericModal(cerrarAdi); };
+    ov.querySelector('[data-abrir-adi]').addEventListener('click', () => { adi.hidden = false; adi.querySelector('.wf-adi-panel').scrollTop = 0; _pushGenericModal(cerrarAdi); _hapticTap(); });
+    ov.querySelectorAll('[data-cerrar-adi]').forEach((b) => b.addEventListener('click', cerrarAdi));
+
     let cerrado = false;
     const cerrar = () => {
         if (cerrado) return; cerrado = true;
+        cerrarAdi();
         ov.classList.add('sale');
         setTimeout(() => ov.remove(), 220);
         _popGenericModal(cerrar);
