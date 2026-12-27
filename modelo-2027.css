@@ -445,3 +445,8 @@ html.wm-modelo .cie-mod.off{opacity:.45}
 }
 /* "Personaliza tu pedido" en la ventana del producto: mismas casillas que el carrito */
 .wm-ficha .wf-mods .wf-opt{margin:0 0 8px}
+
+/* 27 dic: tarjetas recomendadas iguales; la de papas y bebida lleva etiqueta "Más pedido" (no parece marcada) */
+.wm-ficha .wf-sug-pb{position:relative;border-color:#e8dcc8;background:#fff}
+.wm-ficha .wf-sug-tag{position:absolute;top:14px;left:14px;z-index:1;background:#fe6b00;color:#fff;font-size:10.5px;font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;letter-spacing:.2px}
+.wm-ficha .wf-sug-pb.on{border-color:#1B120B}

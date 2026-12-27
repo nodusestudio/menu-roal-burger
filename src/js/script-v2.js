@@ -13191,6 +13191,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             <p class="wf-bloque">Te recomendamos con tu pedido</p>
             <div class="wf-sugs">
                 <button type="button" class="wf-sug wf-sug-pb" data-sug="pb9000">
+                    <span class="wf-sug-tag">Más pedido</span>
                     ${papasImg ? `<img src="${escapeHtml(papasImg)}" alt="">` : '<span class="wf-sug-ico">🍟🥤</span>'}
                     <b>Agrégale papas y bebida</b>
                     <small>Papas 150 g + bebida 400 ml</small>
