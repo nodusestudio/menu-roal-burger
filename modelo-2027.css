@@ -222,3 +222,16 @@ html.wm-modelo .support-modal-card .support-check,html.wm-modelo .support-modal-
 html.wm-modelo .support-modal-card .checkout-points-hint,html.wm-modelo .support-modal-card .checkout-barrio-warning-text,
 html.wm-modelo .support-modal-card .checkout-schedule-panel,html.wm-modelo .support-modal-card .checkout-schedule-panel *{color:#1B120B!important;-webkit-text-fill-color:#1B120B!important}
 html.wm-modelo .support-modal-card .checkout-summary-grid,html.wm-modelo .support-modal-card .checkout-summary-grid *{color:#1B120B!important;-webkit-text-fill-color:#1B120B!important}
+
+/* 27 dic 2026, Johan: "Todo en beige". El menú pasa del marrón al beige del resto
+   (ventana del producto, carrito y pago). Tarjetas blancas, letra marrón, precio naranja.
+   Las barras de arriba (buscador y Domicilio/Recoger) siguen marrón, como antes del modelo nuevo. */
+html.wm-modelo{--mo-bg:#f9f3e9;--mo-card:#fff;--mo-card2:#f1e6d6;--mo-line:rgba(27,18,11,.12);--mo-text:#1B120B;--mo-muted:rgba(27,18,11,.64)}
+html.wm-modelo #menuCarouselScreen .catalog-section-grid .product-card-mobile,
+html.wm-modelo #combosScreen .catalog-section-grid .product-card-mobile,
+html.wm-modelo #promoCarouselScreen .catalog-section-grid .product-card-mobile{box-shadow:0 4px 14px rgba(27,18,11,.06)!important}
+html.wm-modelo .wm-sug.wm-sug-cab .wm-sug-btn{background:#1B120B!important;color:#fff!important}
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip:not(.is-active){color:#1B120B!important;background:#fff!important;border-color:rgba(27,18,11,.14)!important}
+html.wm-modelo .roal-info{background:transparent!important;color:#1B120B!important}
+html.wm-modelo .roal-info p{color:#5a4a3c!important}
+html.wm-modelo .roal-info strong{color:#fe6b00!important}
