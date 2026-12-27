@@ -7631,6 +7631,7 @@ function renderCartUI() {
         return row;
     };
 
+    const _cart27 = document.documentElement.classList.contains('wm-modelo');
     topItems.forEach((item) => {
         if (item.isComboEspecial) { cartUI.list.appendChild(renderComboEspecialCartRow(item)); return; }
         const unitPrice = getCartItemUnitPrice(item);
@@ -7773,8 +7774,10 @@ function renderCartUI() {
             _subs.forEach((sub) => subsWrap.appendChild(renderCartSubItem(sub)));
             row.appendChild(subsWrap);
         }
+        if (_cart27) _cart27ArmarFila(row, item, { info, price, controls, qtyRow, remove, commentBadge, option, existingComment });
         cartUI.list.appendChild(row);
     });
+    if (_cart27) _cart27Sugeridos(topItems);
 
     const cartDiscountTotal = getCartDiscountTotalAmount();
     const refCount = topItems.length;
@@ -7791,9 +7794,131 @@ function renderCartUI() {
     ].filter(Boolean);
     cartUI.summary.classList.add('cart-sum-2027');
     cartUI.summary.innerHTML = _lineas.map((l) => `<span class="cs-row">${l}</span>`).join('');
+    if (_cart27) _cart27Cabecera(totalItems, _esDom, _cartSub + _feeCart);
     cartUI.checkout.disabled = !shoppingCart.length;
     cartUI.clear.disabled = false;
     syncOrderingAvailabilityUI();
+}
+
+/* ===== CARRITO 27 DIC 2026 (Johan aprobó la vista previa "así como está") =====
+   Cabecera marrón con la dirección, foto de cada producto, adiciones bajo el nombre,
+   fila de abajo con cantidad, nota y papelera, "¿Le sumas algo?" y total grande. */
+function _cart27Foto(item) {
+    const nombre = String(item.productName || '');
+    const prods = latestProducts || [];
+    const k = (t) => normalizeCategoryKey(t || '');
+    const cands = [nombre, nombre.split(' - ')[0], nombre.split('+')[0], nombre.split('|')[0]].map((t) => k(String(t).trim()));
+    let prod = null;
+    for (const c of cands) {
+        prod = prods.find((p) => k(p.nombre) === c && k(p.categoria) === k(item.categoryName)) || prods.find((p) => k(p.nombre) === c);
+        if (prod) break;
+    }
+    return prod ? String(prod.imagen_url || prod.image_url || '').trim() : '';
+}
+
+function _cart27ArmarFila(row, item, parts) {
+    const { info, price, controls, qtyRow, remove, commentBadge, existingComment } = parts;
+    row.classList.add('ci27');
+    const top = document.createElement('div');
+    top.className = 'ci27-top';
+    const src = _cart27Foto(item);
+    if (src) {
+        const img = document.createElement('img');
+        img.className = 'ci27-img';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = src;
+        img.onerror = () => img.remove();
+        top.appendChild(img);
+    }
+    // Las adiciones van debajo del nombre, dentro de la información del producto.
+    const subs = row.querySelector(':scope > .cart-item-subs');
+    if (subs) info.appendChild(subs);
+    if (price && price.parentNode === info) info.removeChild(price);
+    top.appendChild(info);
+    price.classList.add('ci27-price');
+    top.appendChild(price);
+    if (!existingComment) commentBadge.textContent = '📝 Agregar nota';
+    commentBadge.classList.add('ci27-nota');
+    controls.classList.add('ci27-bot');
+    controls.innerHTML = '';
+    controls.appendChild(qtyRow);
+    controls.appendChild(commentBadge);
+    controls.appendChild(remove);
+    row.innerHTML = '';
+    row.appendChild(top);
+    row.appendChild(controls);
+}
+
+function _cart27Sugeridos(topItems) {
+    const k = (t) => normalizeCategoryKey(t || '');
+    const enCarrito = (shoppingCart || []).map((i) => k(i.productName) + ' ' + k(i.categoryName)).join(' | ');
+    const yaPapas = /papas/.test(enCarrito) || (topItems || []).some((i) => /papas/.test(k(getCartOptionLabel(i.categoryName, i.orderOptions, { includeComment: false }))));
+    const yaBebida = /bebida|coca|postobon|hit|agua|golden|maltin/.test(enCarrito);
+    const activos = (latestProducts || []).filter((p) => String(p.estado || '').trim() !== 'paused' && resolveProductDisplayPrice(p) > 0);
+    const sug = [];
+    if (!yaPapas) {
+        const papas = activos.filter((p) => /papas/.test(k(p.nombre)) && isEntradasCategory(p.categoria || '')).sort((a, b) => resolveProductDisplayPrice(a) - resolveProductDisplayPrice(b))[0];
+        if (papas) sug.push({ p: papas, e: '🍟' });
+    }
+    if (!yaBebida) {
+        const beb = activos.filter((p) => /bebida/.test(k(p.categoria)));
+        const coca = beb.find((p) => /coca/.test(k(p.nombre)) && /400/.test(k(p.nombre))) || beb.sort((a, b) => resolveProductDisplayPrice(a) - resolveProductDisplayPrice(b)).find((p) => resolveProductDisplayPrice(p) >= 4000);
+        if (coca) sug.push({ p: coca, e: '🥤' });
+    }
+    if (!sug.length || !(shoppingCart || []).length) return;
+    const box = document.createElement('div');
+    box.className = 'ci27-more';
+    box.innerHTML = '<p class="ci27-more-t">¿Le sumas algo?</p><div class="ci27-more-rw"></div>';
+    const rw = box.querySelector('.ci27-more-rw');
+    sug.forEach(({ p, e }) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ci27-mini';
+        b.innerHTML = `<span class="ci27-mini-e">${e}</span><span class="ci27-mini-t">${escapeXml(String(p.nombre || ''))}<b>${formatCurrency(resolveProductDisplayPrice(p))}</b></span><span class="ci27-mini-a">+</span>`;
+        b.addEventListener('click', () => {
+            _hapticTap();
+            closeCartDrawer();
+            // Se abre igual que desde el menú: mismo botón +, misma ventana del producto.
+            setTimeout(() => {
+                const nombre = String(p.nombre || '');
+                const btn = Array.from(document.querySelectorAll('#menuCarouselScreen .pcm-add-btn')).find((x) => x.getAttribute('aria-label') === 'Agregar ' + nombre);
+                if (btn) btn.click();
+                else _abrirFichaProducto(nombre, String(p.categoria || ''), null, {});
+            }, 260);
+        });
+        rw.appendChild(b);
+    });
+    cartUI.list.appendChild(box);
+}
+
+function _cart27Cabecera(totalItems, esDom, total) {
+    const title = cartUI.drawer.querySelector('.cart-drawer-title');
+    if (title) title.textContent = 'Tu pedido';
+    if (cartUI.hdrSub) cartUI.hdrSub.textContent = totalItems ? `${totalItems} producto${totalItems === 1 ? '' : 's'}` : 'Aún no tienes productos';
+    const d = cartUI.hdrDeliv;
+    if (d) {
+        let txt;
+        if (!esDom) txt = `🥡 <b>Recoges en el restaurante</b>`;
+        else if (typeof _wm !== 'undefined' && _wm && _wm.loc) txt = `🛵 <b>Domicilio a ${escapeXml([_wm.loc.address || 'tu ubicación', _wm.loc.barrio].filter(Boolean).join(', '))}</b><em>Cambiar</em>`;
+        else if (typeof _wm !== 'undefined' && _wm && _wm.textOnly) txt = `🛵 <b>Domicilio a ${escapeXml(String(_wm.textOnly.address || ''))}</b><em>Cambiar</em>`;
+        else txt = `🛵 <b>Toca para poner tu dirección</b><em>Poner</em>`;
+        d.innerHTML = txt;
+        d.hidden = !(typeof _wm !== 'undefined' && _wm && _wm.ui);
+        if (!d.dataset.bound) {
+            d.dataset.bound = '1';
+            d.addEventListener('click', () => {
+                if (!(_wm && _wm.ui) || _wm.mode !== 'delivery') return;
+                closeCartDrawer();
+                setTimeout(() => _wm.ui.loc.click(), 260);
+            });
+        }
+    }
+    if (cartUI.checkout) cartUI.checkout.dataset.openLabel = shoppingCart.length ? `Enviar pedido · ${formatCurrency(total)}` : 'Enviar pedido';
+    const cont = cartUI.continue && cartUI.continue.querySelector('.cbtn-lbl');
+    if (cont) cont.textContent = 'Seguir comprando';
+    const clr = cartUI.clear && cartUI.clear.querySelector('.cbtn-lbl');
+    if (clr) clr.textContent = 'Vaciar carrito';
 }
 
 /* ===== EDITOR DE ITEM DEL CARRITO ===== */
@@ -8008,8 +8133,10 @@ function initCartUI() {
         <div class="cart-drawer-header">
             <div>
                 <h3 class="cart-drawer-title">Tu carrito</h3>
+                <small class="cart-hdr-sub" id="cartHdrSub"></small>
             </div>
             <button type="button" class="cart-close-btn" aria-label="Cerrar carrito">&times;</button>
+            <button type="button" class="cart-hdr-deliv" id="cartHdrDeliv" hidden></button>
         </div>
         <div class="cart-items" id="cartItems"></div>
         <div class="cart-drawer-footer">
@@ -8046,7 +8173,9 @@ function initCartUI() {
         summary: drawer.querySelector('#cartSummary'),
         continue: drawer.querySelector('#cartContinueBtn'),
         checkout: drawer.querySelector('#cartCheckoutBtn'),
-        clear: drawer.querySelector('#cartClearBtn')
+        clear: drawer.querySelector('#cartClearBtn'),
+        hdrSub: drawer.querySelector('#cartHdrSub'),
+        hdrDeliv: drawer.querySelector('#cartHdrDeliv')
     };
 
     pill.addEventListener('click', openCartDrawer);
@@ -15634,8 +15763,12 @@ function _wmBuildUI() {
             <span class="wm-dot" aria-hidden="true"></span>
             <span class="wm-loc-txt"><small id="wmLocLbl">Entregar en</small><b id="wmLocAddr">Toca para usar tu ubicación</b><em id="wmLocFee"></em></span>
             <span class="wm-chg" id="wmLocChg">Cambiar</span>
-        </button>`;
+        </button>
+        <div class="wm-feerow" id="wmFeeRow" hidden></div>
+        <div class="wm-hours" id="wmHours"></div>`;
     screen.insertBefore(bar, chips);
+    // 27 dic 2026, Johan: el aviso de abierto/cerrado cambia solo con la hora.
+    setInterval(() => { try { _wmSyncHours(); } catch (e) { /* nada */ } }, 60000);
 
     const cartBar = document.createElement('button');
     cartBar.type = 'button';
@@ -15683,6 +15816,8 @@ function _wmBuildUI() {
         addr: bar.querySelector('#wmLocAddr'),
         fee: bar.querySelector('#wmLocFee'),
         chg: bar.querySelector('#wmLocChg'),
+        feeRow: bar.querySelector('#wmFeeRow'),
+        hours: bar.querySelector('#wmHours'),
         finding: sheet.querySelector('#wmFinding'),
         form: sheet.querySelector('#wmForm'),
         formTitle: sheet.querySelector('#wmFormTitle'),
@@ -15861,6 +15996,45 @@ function _wmAutoAsk() {
     }, 1500);
 }
 
+function _wmDireccionLocal() {
+    const info = document.querySelector('.roal-info');
+    const ps = info ? info.querySelectorAll('p') : [];
+    const p = ps[1];
+    if (p) {
+        const st = p.querySelector('strong');
+        const calle = st ? st.textContent.trim() : '';
+        const resto = p.textContent.replace(calle, '').trim();
+        const txt = [calle, resto].filter(Boolean).join(', ');
+        if (txt) return txt;
+    }
+    return 'Cl. 22 #29-59, Las Américas, Armenia';
+}
+
+function _wmHoraTexto(mins) {
+    const h = Math.floor(mins / 60), m = mins % 60;
+    const h12 = ((h + 11) % 12) + 1;
+    return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
+function _wmSyncHours() {
+    const el = _wm && _wm.ui && _wm.ui.hours;
+    if (!el) return;
+    const av = getOrderingAvailability();
+    const ini = _wmHoraTexto(ORDERING_SCHEDULE.startMinutes);
+    const fin = _wmHoraTexto(ORDERING_SCHEDULE.endMinutes);
+    let html;
+    if (av.isOpen) {
+        html = `<span class="wm-hdot is-open"></span><span><b>Abierto</b> · hoy de ${ini} a ${fin}</span>`;
+    } else if (av.isClosedWeekday || av.isScheduledClosure || TEMP_CLOSURE_ACTIVE) {
+        html = `<span class="wm-hdot"></span><span><b>Cerrado</b> · ${escapeXml(av.statusLabel || '')}</span>`;
+    } else {
+        const cur = getCurrentOrderingMinutes();
+        const cuando = cur < ORDERING_SCHEDULE.startMinutes ? 'hoy' : 'mañana';
+        html = `<span class="wm-hdot"></span><span><b>Cerrado</b> · abrimos ${cuando} a las ${ini}</span>`;
+    }
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+}
+
 function _wmSync() {
     if (!_wm || !_wm.ui) return;
     const ui = _wm.ui;
@@ -15870,8 +16044,8 @@ function _wmSync() {
 
     const fee = isDelivery && _wm.loc ? _wmFee(_wm.loc) : null;
     if (!isDelivery) {
-        ui.lbl.textContent = 'Recoges en';
-        ui.addr.textContent = 'Roal Burger · te avisamos cuando esté listo';
+        ui.lbl.textContent = 'Recoge tu pedido en el restaurante';
+        ui.addr.textContent = `Roal Burger · ${_wmDireccionLocal()}`;
         ui.fee.textContent = '';
         ui.chg.hidden = true;
         ui.loc.classList.add('is-ok');
@@ -15894,6 +16068,26 @@ function _wmSync() {
         ui.chg.hidden = true;
         ui.loc.classList.remove('is-ok');
     }
+
+    // 27 dic 2026, Johan: domicilio y horario dentro de la misma tarjeta, no sueltos.
+    if (ui.feeRow) {
+        if (!isDelivery) {
+            ui.feeRow.innerHTML = '<span>Sin domicilio</span><b>Te avisamos cuando esté listo</b>';
+            ui.feeRow.hidden = false;
+        } else if (_wm.loc) {
+            ui.feeRow.innerHTML = fee != null
+                ? `<span>🛵 Domicilio</span><b>${formatCurrency(fee)} · ya va en tu total</b>`
+                : '<span>🛵 Domicilio</span><b>Un asesor te confirma el valor</b>';
+            ui.feeRow.hidden = false;
+        } else if (_wm.textOnly) {
+            ui.feeRow.innerHTML = '<span>🛵 Domicilio</span><b>Se calcula al ubicarte en el mapa</b>';
+            ui.feeRow.hidden = false;
+        } else {
+            ui.feeRow.innerHTML = '';
+            ui.feeRow.hidden = true;
+        }
+    }
+    _wmSyncHours();
 
     // Barra fija del pedido con el total real (productos + domicilio cuando ya se conoce).
     const count = getCartProductCount();
