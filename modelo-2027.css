@@ -159,3 +159,7 @@ html.wm-sin180 .roal-hero{display:none!important}
 .wm-ficha .wf-grupo-lista .wf-opt{background:#faf6ef}
 .wm-ficha .wf-adi-pie{position:sticky;bottom:0;margin:auto -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#f9f3e9;border-top:1px solid #e8dcc8}
 .wm-ficha .wf-adi-pie .wf-agregar{width:100%}
+/* La ventana de adiciones no encogía las categorías: ahora cada una mide lo que necesita y la ventana hace scroll */
+.wm-ficha .wf-adi-panel>*{flex-shrink:0}
+.wm-ficha .wf-adi-panel{overscroll-behavior:contain;touch-action:pan-y}
+.wm-ficha .wf-grupo{scroll-margin-top:64px}

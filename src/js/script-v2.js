@@ -12912,6 +12912,13 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
     const cerrarAdi = () => { if (adi.hidden) return; adi.hidden = true; _popGenericModal(cerrarAdi); };
     ov.querySelector('[data-abrir-adi]').addEventListener('click', () => { adi.hidden = false; adi.querySelector('.wf-adi-panel').scrollTop = 0; _pushGenericModal(cerrarAdi); _hapticTap(); });
     ov.querySelectorAll('[data-cerrar-adi]').forEach((b) => b.addEventListener('click', cerrarAdi));
+    // Solo una categoría abierta a la vez (26 dic, Johan).
+    const gruposEl = [...ov.querySelectorAll('.wf-grupo')];
+    gruposEl.forEach((g) => g.addEventListener('toggle', () => {
+        if (!g.open) return;
+        gruposEl.forEach((o) => { if (o !== g && o.open) o.open = false; });
+        setTimeout(() => g.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
+    }));
 
     let cerrado = false;
     const cerrar = () => {
