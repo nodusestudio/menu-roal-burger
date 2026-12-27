@@ -436,3 +436,12 @@ html.wm-modelo .cie-mod{display:flex;align-items:center;gap:10px;padding:12px 12
 html.wm-modelo .cie-mod input{width:22px;height:22px;margin:0;flex:none;accent-color:#fe6b00}
 html.wm-modelo .cie-mod.on{border-color:#fe6b00;background:#fff4ea;transform:scale(1.01)}
 html.wm-modelo .cie-mod.off{opacity:.45}
+/* 27 dic 2026, Johan (iPhone): al tocar un espacio para escribir, Safari agrandaba la pantalla y quedaba "dañada".
+   Safari hace zoom en todo campo con letra menor a 16 px; con 16 px ya no lo hace. */
+@media (max-width:699px){
+  html.wm-modelo textarea,
+  html.wm-modelo input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]),
+  html.wm-modelo select{font-size:16px!important}
+}
+/* "Personaliza tu pedido" en la ventana del producto: mismas casillas que el carrito */
+.wm-ficha .wf-mods .wf-opt{margin:0 0 8px}

@@ -8007,6 +8007,23 @@ function _separarMods(nota) {
     });
     return { mods, texto: resto.join(MODS_SEP) };
 }
+// Une las casillas de cambios: "Sin vegetales" incluye lechuga y tomate; "Sin salsas" y "Salsas aparte" no van juntas.
+function _ligarCasillasMods(boxes) {
+    const val = (m) => boxes.find((b) => b.value === m);
+    const on = (m) => !!(val(m) && val(m).checked);
+    const sync = (cambio) => {
+        if (cambio && cambio.checked && cambio.value === 'Sin salsas' && val('Salsas aparte')) val('Salsas aparte').checked = false;
+        if (cambio && cambio.checked && cambio.value === 'Salsas aparte' && val('Sin salsas')) val('Sin salsas').checked = false;
+        if (on('Sin vegetales')) ['Sin lechuga', 'Sin tomate'].forEach((m) => { if (val(m)) val(m).checked = false; });
+        boxes.forEach((b) => {
+            b.disabled = on('Sin vegetales') && (b.value === 'Sin lechuga' || b.value === 'Sin tomate');
+            const lab = b.closest('label');
+            if (lab) { lab.classList.toggle('on', b.checked); lab.classList.toggle('off', b.disabled); }
+        });
+    };
+    boxes.forEach((b) => b.addEventListener('change', () => sync(b)));
+    sync(null);
+}
 function _unirMods(mods, texto) {
     const orden = MODS_PERSONALIZAR.filter((m) => (mods || []).includes(m));
     return orden.concat(String(texto || '').trim() ? [String(texto).trim()] : []).join(MODS_SEP);
@@ -8120,22 +8137,9 @@ function openCartItemEditor(itemKey) {
         });
     });
 
-    // Casillas: "Sin vegetales" ya incluye lechuga y tomate; "Sin salsas" y "Salsas aparte" no van juntas.
+    // Casillas de cambios (misma lógica que en la ventana del producto)
     const modBoxes = Array.from(sheet.querySelectorAll('#cieMods input'));
-    const syncMods = (cambio) => {
-        const val = (m) => modBoxes.find((b) => b.value === m);
-        const on = (m) => !!(val(m) && val(m).checked);
-        if (cambio && cambio.checked && cambio.value === 'Sin salsas' && val('Salsas aparte')) val('Salsas aparte').checked = false;
-        if (cambio && cambio.checked && cambio.value === 'Salsas aparte' && val('Sin salsas')) val('Sin salsas').checked = false;
-        if (on('Sin vegetales')) ['Sin lechuga', 'Sin tomate'].forEach((m) => { if (val(m)) val(m).checked = false; });
-        modBoxes.forEach((b) => {
-            b.disabled = on('Sin vegetales') && (b.value === 'Sin lechuga' || b.value === 'Sin tomate');
-            b.closest('.cie-mod').classList.toggle('on', b.checked);
-            b.closest('.cie-mod').classList.toggle('off', b.disabled);
-        });
-    };
-    modBoxes.forEach((b) => b.addEventListener('change', () => syncMods(b)));
-    syncMods(null);
+    _ligarCasillasMods(modBoxes);
 
     // Contador de caracteres
     const ta = sheet.querySelector('#cieCommentTA');
@@ -13124,6 +13128,8 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
     const desc = String(prod.descripcion || prod.description || '').trim();
     const img = String(prod.imagen_url || prod.image_url || '').trim();
 
+    // 27 dic 2026, Johan: el mismo "Personalizar" del carrito, con las casillas que aplican a este producto.
+    const modsFicha = _modsDelProducto({ productName, categoryName });
     const adicionales = _fichaAdicionales();
     const sugerencias = _fichaSugerencias(adicionales);
     const beb400 = _fichaBebida400();
@@ -13203,8 +13209,10 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             <button type="button" class="wf-adi-btn" data-abrir-adi><span>➕ Buscar adiciones</span><b class="wf-adi-n" hidden></b><span class="wf-adi-fle">›</span></button>
             <p class="wf-adi-res" hidden></p>
 
-            <p class="wf-bloque">¿Algo especial?</p>
-            <textarea class="wf-nota" maxlength="200" placeholder="Ej: sin vegetales, sin ripio"></textarea>
+            ${modsFicha.length ? `<p class="wf-bloque">Personaliza tu pedido <small>Marca los cambios</small></p>
+            <div class="wf-salsas wf-mods">${modsFicha.map((m) => `<label class="wf-opt"><input type="checkbox" value="${escapeHtml(m)}"><span class="wf-opt-nom">${escapeHtml(m)}</span></label>`).join('')}</div>
+            <p class="wf-sub">¿Otro cambio?</p>` : '<p class="wf-bloque">Personaliza tu pedido</p>'}
+            <textarea class="wf-nota" maxlength="120" placeholder="Ej: bien tostado, sin ripio"></textarea>
 
             <div class="wf-pie">
                 <p class="wf-falta" role="alert" hidden></p>
@@ -13316,7 +13324,8 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             if (navigator.vibrate) { try { navigator.vibrate(60); } catch (_) {} }
             return;
         }
-        const nota = String(ov.querySelector('.wf-nota').value || '').trim();
+        const modsMarcados = [...ov.querySelectorAll('.wf-mods input')].filter((b) => b.checked).map((b) => b.value);
+        const nota = _unirMods(modsMarcados, String(ov.querySelector('.wf-nota').value || '').trim());
         const comment = _unirNotaSalsas(salsas.join(', '), nota);
         const mainOpts = { ...orderOptions, upgradeHandled: true, comment };
         const mainKey = getCartItemKey(productName, categoryName, normalizeOrderOptions(mainOpts));
@@ -13329,6 +13338,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
         cerrar();
     });
 
+    _ligarCasillasMods([...ov.querySelectorAll('.wf-mods input')]);
     document.body.appendChild(ov);
     _pushGenericModal(cerrar);
     syncBodyScrollLock();
