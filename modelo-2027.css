@@ -429,3 +429,10 @@ html.wm-modelo .cie-save-btn{background:#1B120B;box-shadow:none;border-radius:16
 @media (min-width:700px){html.wm-modelo .cie-overlay{align-items:center}html.wm-modelo .cie-sheet{border-radius:24px}}
 /* Inicio de sesión: "¿Prefieres tu número de WhatsApp?" casi no se veía sobre la tarjeta crema */
 html.wm-modelo #customerShowPhoneLoginButton{color:#1B120B!important;-webkit-text-fill-color:#1B120B!important;opacity:1!important;text-decoration:underline;font-family:'Poppins',sans-serif!important}
+/* 27 dic 2026, Johan: "Personalizar" en el carrito: casillas con los cambios típicos, como las de salsas */
+html.wm-modelo .cie-section-label span{font-weight:500;color:#7a6a5c}
+html.wm-modelo .cie-mods{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html.wm-modelo .cie-mod{display:flex;align-items:center;gap:10px;padding:12px 12px;background:#fff;border:1.5px solid #e8dcc8;border-radius:16px;cursor:pointer;font:500 14.5px 'Poppins',sans-serif;color:#1B120B;transition:border-color .2s,background .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+html.wm-modelo .cie-mod input{width:22px;height:22px;margin:0;flex:none;accent-color:#fe6b00}
+html.wm-modelo .cie-mod.on{border-color:#fe6b00;background:#fff4ea;transform:scale(1.01)}
+html.wm-modelo .cie-mod.off{opacity:.45}

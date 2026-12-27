@@ -7692,7 +7692,7 @@ function renderCartUI() {
         if (existingComment) {
             commentBadge.textContent = `💬 ${existingComment}`;
         } else {
-            commentBadge.textContent = '📝 Agregar observación (ej: sin cebolla, sin salsa…)';
+            commentBadge.textContent = '✏️ Personalizar (ej: sin vegetales, salsas aparte)';
             commentBadge.classList.add('cart-item-comment-empty');
         }
         commentBadge.addEventListener('click', () => openCartItemEditor(item.itemKey));
@@ -7875,7 +7875,8 @@ function _cart27ArmarFila(row, item, parts) {
         sl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') abrir(ev); });
         info.appendChild(sl);
     }
-    commentBadge.textContent = nota ? `📝 Nota: ${nota}` : '📝 Nota';
+    // 27 dic 2026, Johan: "Nota" pasa a "Personalizar" (quitar vegetales, salsas aparte, etc.).
+    commentBadge.textContent = nota ? `✏️ ${nota}` : '✏️ Personalizar';
     commentBadge.classList.toggle('cart-item-comment-empty', !nota);
     commentBadge.classList.add('ci27-nota');
     controls.classList.add('ci27-bot');
@@ -7969,6 +7970,48 @@ function _getCartItemProductData(productName) {
     ) || null;
 }
 
+// 27 dic 2026, Johan: cambios típicos que el cliente marca en "Personalizar".
+// Solo salen los que aplican según lo que lleva el producto (su descripción del menú).
+// Roal no usa cebolla, así que no hay "Sin cebolla". La salsa de tomate no cuenta como tomate.
+const MODS_PERSONALIZAR = ['Sin vegetales', 'Sin lechuga', 'Sin tomate', 'Sin salsas', 'Salsas aparte'];
+const MODS_SEP = ' · ';
+function _productoDeItem(item) {
+    const nombre = String(item && item.productName || '').split('+')[0].trim().toLowerCase();
+    const cat = normalizeCategoryKey(item && item.categoryName || '');
+    const lista = latestProducts || [];
+    const igual = (p, n) => String(p.nombre || p.name || '').trim().toLowerCase() === n;
+    const base = nombre.split(' - ')[0].trim();
+    return lista.find((p) => igual(p, nombre) && (!cat || normalizeCategoryKey(p.categoria || '') === cat))
+        || lista.find((p) => igual(p, nombre))
+        || lista.find((p) => igual(p, base) && (!cat || normalizeCategoryKey(p.categoria || '') === cat))
+        || lista.find((p) => igual(p, base)) || null;
+}
+function _modsDelProducto(item) {
+    const p = _productoDeItem(item);
+    const d = String((p && (p.descripcion || p.description)) || '').toLowerCase();
+    const mods = [];
+    if (/vegetal|lechuga/.test(d)) mods.push('Sin vegetales', 'Sin lechuga', 'Sin tomate');
+    if (/salsa|mayonesa/.test(d)) {
+        mods.push('Sin salsas');
+        if (!/salsas? aparte/.test(d)) mods.push('Salsas aparte');
+    }
+    return mods;
+}
+function _separarMods(nota) {
+    const partes = String(nota || '').split(MODS_SEP).map((s) => s.trim()).filter(Boolean);
+    const mods = [];
+    const resto = [];
+    partes.forEach((s) => {
+        const m = MODS_PERSONALIZAR.find((x) => x.toLowerCase() === s.toLowerCase());
+        if (m && !mods.includes(m)) mods.push(m); else resto.push(s);
+    });
+    return { mods, texto: resto.join(MODS_SEP) };
+}
+function _unirMods(mods, texto) {
+    const orden = MODS_PERSONALIZAR.filter((m) => (mods || []).includes(m));
+    return orden.concat(String(texto || '').trim() ? [String(texto).trim()] : []).join(MODS_SEP);
+}
+
 function openCartItemEditor(itemKey) {
     const item = shoppingCart.find(e => e.itemKey === itemKey);
     if (!item) return;
@@ -8009,6 +8052,9 @@ function openCartItemEditor(itemKey) {
 
     const _notaSal = _separarNotaSalsas(item.orderOptions?.comment);
     const currentComment = _notaSal.nota;
+    // Cambios marcados que ya traía + los que aplican a este producto (siempre se muestran los ya marcados).
+    const _modsAct = _separarMods(currentComment);
+    const _modsDisp = MODS_PERSONALIZAR.filter((m) => _modsDelProducto(item).includes(m) || _modsAct.mods.includes(m));
 
     // Detectar acompañante actualmente seleccionado (si el nombre contiene "+")
     const currentUpgradeNote = item.productName.includes('+')
@@ -8021,7 +8067,7 @@ function openCartItemEditor(itemKey) {
     sheet.innerHTML = `
         <div class="cie-sheet">
             <div class="cie-header">
-                <span class="cie-product-name">${escapeHtml(String(item.productName || '').split('+')[0].trim())}</span>
+                <span class="cie-product-name">Personaliza tu ${escapeHtml(String(item.productName || '').split('+')[0].split(' - ')[0].trim())}</span>
                 <button type="button" class="cie-close-btn" id="cieCloseBtn">✕</button>
             </div>
             <div class="cie-body">
@@ -8044,10 +8090,17 @@ function openCartItemEditor(itemKey) {
                         }).join('')}
                     </div>
                 </div>` : ''}
+                ${_modsDisp.length ? `
                 <div class="cie-section">
-                    <p class="cie-section-label">Nota para cocina <span style="font-weight:400;opacity:0.6;">(opcional)</span></p>
-                    <textarea id="cieCommentTA" class="cie-comment-ta" maxlength="400" placeholder="Ej: sin cebolla, extra picante, bien cocido…">${escapeHtml(currentComment)}</textarea>
-                    <p class="cie-char-count" id="cieCharCount">${currentComment.length}/120</p>
+                    <p class="cie-section-label">¿Cómo lo quieres? <span>(marca los cambios)</span></p>
+                    <div class="cie-mods" id="cieMods">
+                        ${_modsDisp.map((m) => `<label class="cie-mod${_modsAct.mods.includes(m) ? ' on' : ''}"><input type="checkbox" value="${escapeHtml(m)}"${_modsAct.mods.includes(m) ? ' checked' : ''}><span>${escapeHtml(m)}</span></label>`).join('')}
+                    </div>
+                </div>` : ''}
+                <div class="cie-section">
+                    <p class="cie-section-label">¿Otro cambio? <span>(opcional)</span></p>
+                    <textarea id="cieCommentTA" class="cie-comment-ta" maxlength="120" placeholder="Ej: bien cocida, extra picante">${escapeHtml(_modsAct.texto)}</textarea>
+                    <p class="cie-char-count" id="cieCharCount">${_modsAct.texto.length}/120</p>
                 </div>
             </div>
             <div class="cie-footer">
@@ -8067,6 +8120,23 @@ function openCartItemEditor(itemKey) {
         });
     });
 
+    // Casillas: "Sin vegetales" ya incluye lechuga y tomate; "Sin salsas" y "Salsas aparte" no van juntas.
+    const modBoxes = Array.from(sheet.querySelectorAll('#cieMods input'));
+    const syncMods = (cambio) => {
+        const val = (m) => modBoxes.find((b) => b.value === m);
+        const on = (m) => !!(val(m) && val(m).checked);
+        if (cambio && cambio.checked && cambio.value === 'Sin salsas' && val('Salsas aparte')) val('Salsas aparte').checked = false;
+        if (cambio && cambio.checked && cambio.value === 'Salsas aparte' && val('Sin salsas')) val('Sin salsas').checked = false;
+        if (on('Sin vegetales')) ['Sin lechuga', 'Sin tomate'].forEach((m) => { if (val(m)) val(m).checked = false; });
+        modBoxes.forEach((b) => {
+            b.disabled = on('Sin vegetales') && (b.value === 'Sin lechuga' || b.value === 'Sin tomate');
+            b.closest('.cie-mod').classList.toggle('on', b.checked);
+            b.closest('.cie-mod').classList.toggle('off', b.disabled);
+        });
+    };
+    modBoxes.forEach((b) => b.addEventListener('change', () => syncMods(b)));
+    syncMods(null);
+
     // Contador de caracteres
     const ta = sheet.querySelector('#cieCommentTA');
     const charCount = sheet.querySelector('#cieCharCount');
@@ -8085,7 +8155,8 @@ function openCartItemEditor(itemKey) {
 
     // Guardar
     sheet.querySelector('#cieSaveBtn').addEventListener('click', () => {
-        const newComment = _unirNotaSalsas(_notaSal.salsas, ta ? ta.value.trim() : '');
+        const modsMarcados = modBoxes.filter((b) => b.checked).map((b) => b.value);
+        const newComment = _unirNotaSalsas(_notaSal.salsas, _unirMods(modsMarcados, ta ? ta.value.trim() : ''));
         const selectedRadio = sheet.querySelector('input[name="cieAcomp"]:checked');
         const newAcompId = selectedRadio ? selectedRadio.value : '';
         const newAcompNombre = selectedRadio ? (selectedRadio.dataset.nombre || '') : '';
@@ -8331,7 +8402,7 @@ function createOrderCommentField() {
 
     const textarea = document.createElement('textarea');
     textarea.rows = 3;
-    textarea.placeholder = 'Ej: sin salsas, sin cebolla, bien tostado';
+    textarea.placeholder = 'Ej: sin salsas, sin vegetales, bien tostado';
     textarea.style.width = '100%';
     textarea.style.padding = '12px 14px';
     textarea.style.borderRadius = '12px';
@@ -13133,7 +13204,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             <p class="wf-adi-res" hidden></p>
 
             <p class="wf-bloque">¿Algo especial?</p>
-            <textarea class="wf-nota" maxlength="200" placeholder="Ej: sin cebolla, sin ripio"></textarea>
+            <textarea class="wf-nota" maxlength="200" placeholder="Ej: sin vegetales, sin ripio"></textarea>
 
             <div class="wf-pie">
                 <p class="wf-falta" role="alert" hidden></p>
@@ -14654,7 +14725,7 @@ function openPublicVariantesModal(productName, categoryName, buttonId, variantes
             <div style="font-size:0.95rem;font-weight:700;color:#1B120B;margin-bottom:8px;">Sabor de la bebida</div>
             <div id="pubVarSaborGrid" style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px;"></div>
         </div>
-        <textarea id="pubVarComment" rows="2" placeholder="Nota (opcional): sin cebolla, extra salsa..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;font-family:'Poppins',sans-serif;font-size:0.83rem;resize:none;margin-bottom:12px;"></textarea>
+        <textarea id="pubVarComment" rows="2" placeholder="Nota (opcional): sin vegetales, salsas aparte..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid #e8dcc8;background:#fff;color:#1B120B;font-family:'Poppins',sans-serif;font-size:0.83rem;resize:none;margin-bottom:12px;"></textarea>
         <button id="pubVarConfirm" disabled style="width:100%;padding:14px;border-radius:14px;border:none;background:#d9cbb8;color:#fff;font-family:'Poppins',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.5px;cursor:not-allowed;transition:all .2s;">SELECCIONA UNA OPCIÓN</button>`;
 
     overlay.appendChild(card);
