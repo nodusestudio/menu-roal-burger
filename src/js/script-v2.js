@@ -1215,7 +1215,8 @@ function findBarrioEspecial(addressText, barrios = []) {
         if (!barrio || barrio.activo === false) continue;
         const needle = normalizeBarrioText(barrio.nombre);
         if (needle && haystack.includes(needle)) {
-            return { nombre: String(barrio.nombre || '').trim(), tarifa: Math.max(0, Number(barrio.tarifa) || 0) };
+            // Domicilio jamás gratis: barrio sin tarifa cobra el mínimo de $6.000.
+            return { nombre: String(barrio.nombre || '').trim(), tarifa: Number(barrio.tarifa) > 0 ? Number(barrio.tarifa) : DELIVERY_FEE_AMOUNT };
         }
     }
     return null;

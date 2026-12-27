@@ -523,6 +523,11 @@ async function computeServerPricedOrder(db, {
             deliveryFeeVerified = true;
             barrioEspecial = barrio.nombre;
         }
+        // Regla de Johan (27 dic 2026): un domicilio jamás puede ser gratis. Si nada dio una
+        // tarifa válida (zona, barrio con tarifa en 0, error), se cobra el mínimo de $6.000.
+        if (!(Number(deliveryFee) > 0)) {
+            deliveryFee = orderLogic.DELIVERY_FEE_AMOUNT;
+        }
     }
 
     // Cargo de empaque del 2x1: antes confiaba en promo2x1IncrementoFeeExpected, un número suelto
