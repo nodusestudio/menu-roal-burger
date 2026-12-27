@@ -7824,6 +7824,21 @@ function _cart27Foto(item) {
     return prod ? String(prod.imagen_url || prod.image_url || '').trim() : '';
 }
 
+// 27 dic 2026, Johan: las salsas para llevar y la nota del cliente van separadas. Las salsas se
+// guardan cortas ("Para llevar: BBQ, Ajo") y la nota aparte; el ticket de Fodexa las pone en
+// renglones distintos porque van unidas con " | ".
+const _RE_SALSAS_LLEVAR = /^\s*(?:salsas\s+(?:artesanales\s+)?)?para\s+llevar:\s*/i;
+function _separarNotaSalsas(comment) {
+    const partes = String(comment || '').split(/\s+(?:\||·)\s+/).map((x) => x.trim()).filter(Boolean);
+    let salsas = '';
+    const resto = [];
+    partes.forEach((x) => { if (!salsas && _RE_SALSAS_LLEVAR.test(x)) salsas = x.replace(_RE_SALSAS_LLEVAR, '').trim(); else resto.push(x); });
+    return { salsas, nota: resto.join(' · ') };
+}
+function _unirNotaSalsas(salsas, nota) {
+    return [salsas ? `Para llevar: ${salsas}` : '', String(nota || '').trim()].filter(Boolean).join(' | ');
+}
+
 function _cart27ArmarFila(row, item, parts) {
     const { info, price, controls, qtyRow, remove, commentBadge, existingComment } = parts;
     row.classList.add('ci27');
@@ -7846,7 +7861,16 @@ function _cart27ArmarFila(row, item, parts) {
     top.appendChild(info);
     price.classList.add('ci27-price');
     top.appendChild(price);
-    if (!existingComment) commentBadge.textContent = '📝 Agregar nota';
+    const { salsas, nota } = _separarNotaSalsas(existingComment);
+    if (salsas) {
+        const sl = document.createElement('span');
+        sl.className = 'ci27-llevar';
+        sl.textContent = `🥫 Para llevar: ${salsas}`;
+        const subsEl = info.querySelector('.cart-item-subs');
+        if (subsEl) info.insertBefore(sl, subsEl); else info.appendChild(sl);
+    }
+    commentBadge.textContent = nota ? `📝 Nota: ${nota}` : '📝 Nota';
+    commentBadge.classList.toggle('cart-item-comment-empty', !nota);
     commentBadge.classList.add('ci27-nota');
     controls.classList.add('ci27-bot');
     controls.innerHTML = '';
@@ -7976,7 +8000,8 @@ function openCartItemEditor(itemKey) {
     const existing = document.getElementById('cartItemEditorSheet');
     if (existing) existing.remove();
 
-    const currentComment = String(item.orderOptions?.comment || '').trim();
+    const _notaSal = _separarNotaSalsas(item.orderOptions?.comment);
+    const currentComment = _notaSal.nota;
 
     // Detectar acompañante actualmente seleccionado (si el nombre contiene "+")
     const currentUpgradeNote = item.productName.includes('+')
@@ -8053,7 +8078,7 @@ function openCartItemEditor(itemKey) {
 
     // Guardar
     sheet.querySelector('#cieSaveBtn').addEventListener('click', () => {
-        const newComment = ta ? ta.value.trim() : '';
+        const newComment = _unirNotaSalsas(_notaSal.salsas, ta ? ta.value.trim() : '');
         const selectedRadio = sheet.querySelector('input[name="cieAcomp"]:checked');
         const newAcompId = selectedRadio ? selectedRadio.value : '';
         const newAcompNombre = selectedRadio ? (selectedRadio.dataset.nombre || '') : '';
@@ -13134,7 +13159,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             return;
         }
         const nota = String(ov.querySelector('.wf-nota').value || '').trim();
-        const comment = [salsas.length ? `Salsas artesanales para llevar: ${salsas.join(', ')}` : '', nota].filter(Boolean).join(' · ');
+        const comment = _unirNotaSalsas(salsas.join(', '), nota);
         const mainOpts = { ...orderOptions, upgradeHandled: true, comment };
         const mainKey = getCartItemKey(productName, categoryName, normalizeOrderOptions(mainOpts));
         addItemToCart(productName, categoryName, mainOpts, buttonId, cantidad);

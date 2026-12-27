@@ -390,3 +390,5 @@ html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip.is-active{back
 .ordering-status-toast,.cart-added-toast,#orderingStatusToast,#cartAddedToast{z-index:2147483000!important}
 /* 27 dic 2026, Johan: con la barra "Ver mi pedido" abajo, ninguna pantalla deja su final tapado */
 body.wm-has-cart #perfilScreen,body.wm-has-cart #ayudaScreen,body.wm-has-cart #combosScreen,body.wm-has-cart #promoScreen,body.wm-has-cart #promoCarouselScreen{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+/* 27 dic 2026, Johan: salsas para llevar dentro del producto, cortas; la nota aparte */
+html.wm-modelo .cart-drawer .ci27-llevar{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:#1B120B!important;-webkit-text-fill-color:#1B120B!important}

@@ -19889,7 +19889,7 @@ function buildThermalTicketMarkup(order, options = {}) {
             if (d.t === 'hdr') return `${printMode ? '' : '▪ '}${d.x}`;
             if (d.t === 'sub') return `\u00a0\u00a0\u00a0- ${d.x}`;
             if (d.t === 'beb') return `${_guion}Bebida: ${d.x}`;
-            if (d.t === 'nota') return `${_guion}${/^(sin|poca|con)\b/i.test(d.x) ? '' : 'Nota: '}${d.x}`;
+            if (d.t === 'nota') return `${_guion}${/^(sin|poca|con|para llevar)\b/i.test(d.x) ? '' : 'Nota: '}${d.x}`;
             return _guion + d.x;
         });
 
