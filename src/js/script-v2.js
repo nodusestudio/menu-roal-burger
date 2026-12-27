@@ -11035,6 +11035,7 @@ async function renderPublicFeaturedFromAdmin() {
 
     featuredProductsUnsubscribe = _liveOrOnceSnapshot(firebaseDb.collection('productos'), (snapshot) => {
         latestProducts = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        latestProducts.forEach((p) => { const d = _descMenu(p.nombre, p.descripcion || p.description); if (d) { p.descripcion = d; if (p.description) p.description = d; } });
         renderTemporadaPromoHome();
         _promoProductsReady = true;
         _scheduleFullMenuRerender(carousel);
@@ -15769,6 +15770,45 @@ async function _wmReverse(lat, lng) {
 // Enero 2027: las hamburguesas pasan a 180 g de carne (fecha por confirmar con Johan).
 // Los textos de Fodexa aún dicen "¼ lb"; aquí se muestran con 180 g sin tocar los datos.
 // Los combos se quedan en 125 g y sus textos no dicen "¼ lb", así que no cambian.
+// 27 dic 2026, Johan: un mismo formato de descripción para todo el menú, fácil y rápido de leer:
+// una sola línea con lo que lleva, separado por comas y terminado en punto, sin emojis ni
+// checks; si hace falta un dato (pan, tamaño, gramos) va en una frase corta al final.
+// Combos: "Incluye …". Bebidas: "Bebida fría." y "Elige tu sabor." si tiene varios.
+// Solo cambia cómo se ve en la web; los textos guardados en Fodexa no se tocan.
+const DESC_MENU_2027 = {
+    'pepito mix': 'Carne de res, pollo, cerdo, queso mozzarella, papas a la francesa, maíz dulce, huevo frito, aguacate, vegetales frescos y salsa de la casa. Pan de 27 cm.',
+    'pepiperro': 'Salchicha americana, pollo a la plancha, queso costeño, ripio de papa, maíz dulce, vegetales frescos y salsas de la casa. Pan de 20 cm.',
+    'burger de temporada +58': '4 proteínas (res, pollo, chorizo de cerdo y chuleta ahumada), queso mozzarella, papas a la francesa, huevo frito, aguacate, vegetales frescos, salsas de la casa y queso de año.',
+    'burger trifasica (sabe a quindio)': '3 carnes (res, cerdo y pollo), maíz dulce, aguacate, maduro frito, ripio de papa, vegetales frescos y salsas de la casa.',
+    'salchi normal pequena': 'Papas a la francesa, queso mozzarella y salchicha campestre. Tamaño pequeño.',
+    'salchi normal grande': 'Papas a la francesa, queso mozzarella y salchicha campestre. Tamaño grande.',
+    'salchi super pequena': 'Papas a la francesa, queso mozzarella, salchicha campestre, chorizo artesanal, maduro frito, maíz dulce, huevos de codorniz y salsa de la casa. Tamaño pequeño.',
+    'salchi super grande': 'Papas a la francesa, queso mozzarella, salchicha campestre, chorizo artesanal, maduro frito, maíz dulce, huevos de codorniz y salsa de la casa. Tamaño grande.',
+    'papas a la francesa pequena': 'Papas a la francesa crujientes, salsas aparte. 150 g.',
+    'papas a la francesa mediana': 'Papas a la francesa crujientes, salsas aparte. 300 g.',
+    'papas a la francesa grande': 'Papas a la francesa crujientes, salsas aparte. 450 g.',
+    'combo burger normal': 'Incluye 1 Burger Normal, papas a la francesa y bebida.',
+    'combo burger super': 'Incluye 1 Burger Super, papas a la francesa y bebida.',
+    'combo burger papuda': 'Incluye 1 Burger Papuda, papas a la francesa y bebida.',
+    'combo perro normal': 'Incluye 1 Perro Normal, papas a la francesa y bebida.',
+    'golden 355 ml': 'Bebida fría sabor manzanita.',
+    'coca-cola 400 ml': 'Bebida fría.',
+    'coca-cola 1500 ml': 'Bebida fría.',
+    'maltin polar 355 ml': 'Bebida fría.'
+};
+function _descMenu(nombre, texto) {
+    const llave = String(nombre || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+    if (DESC_MENU_2027[llave]) return DESC_MENU_2027[llave];
+    let t = String(texto || '').trim();
+    if (!t) return t;
+    if (/^elige tu sabor\.?$/i.test(t)) return 'Bebida fría. Elige tu sabor.';
+    // Sin checks, emojis ni símbolos de lista; todo en una línea.
+    t = t.replace(/[\u2705\u2714\u2611\u{1F4CF}]/gu, ',').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/[\u200d\uFE0F]/g, '')
+        .replace(/[\r\n•·]+/g, ', ').replace(/\s*,\s*(,\s*)+/g, ', ').replace(/^\s*,\s*/, '').replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').replace(/,\s*$/, '').trim();
+    if (t && !/[.!?]$/.test(t)) t += '.';
+    return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function _gramosEnero(texto) {
     if (!texto) return texto;
     // 24 dic 2026, Johan: el cambio de carne todavía NO va. Queda apagado hasta que él diga;
