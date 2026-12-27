@@ -253,3 +253,8 @@ html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-pr
 html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-arrow{color:#b9a58c!important}
 html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-remove-btn{width:28px;height:28px;min-width:28px;padding:0!important;opacity:1!important;display:grid;place-items:center;border-radius:8px}
 html.wm-modelo body[data-theme] .cart-drawer .cart-item-comment-badge{white-space:normal;word-break:break-word}
+/* 27 dic 2026 (Johan, iPhone): el carrito no bajaba. Las tarjetas (overflow:hidden) se encogían
+   para caber en vez de desbordar, así que no había nada que desplazar y se veían montadas. */
+html.wm-modelo body[data-theme] .cart-drawer .cart-items{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:12px}
+html.wm-modelo body[data-theme] .cart-drawer .cart-items>*{flex-shrink:0!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-drawer-header,html.wm-modelo body[data-theme] .cart-drawer .cart-drawer-footer{flex-shrink:0!important}
