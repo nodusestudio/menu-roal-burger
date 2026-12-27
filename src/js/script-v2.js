@@ -7450,8 +7450,8 @@ function addItemToCart(productName, categoryName, orderOptions = { type: 'solo' 
 
     saveCartState();
     renderCartUI();
-    playCartAddSound();
-    showCartAddedToast(safeCategoryName, safeProductName);
+    // El aviso nombra el producto, no la adición que va dentro de él (27 dic 2026).
+    if (!parentKey) { playCartAddSound(); showCartAddedToast(safeCategoryName, safeProductName); }
 }
 
 function addComboEspecialToCart(combo, prods) {
