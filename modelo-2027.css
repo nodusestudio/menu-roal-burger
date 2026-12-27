@@ -258,3 +258,38 @@ html.wm-modelo body[data-theme] .cart-drawer .cart-item-comment-badge{white-spac
 html.wm-modelo body[data-theme] .cart-drawer .cart-items{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:12px}
 html.wm-modelo body[data-theme] .cart-drawer .cart-items>*{flex-shrink:0!important}
 html.wm-modelo body[data-theme] .cart-drawer .cart-drawer-header,html.wm-modelo body[data-theme] .cart-drawer .cart-drawer-footer{flex-shrink:0!important}
+/* 27 dic 2026 (Johan): TODOS los botones en marrón #1B120B, como el modelo Menú Emprendedor
+   (en el modelo cada botón usa el color principal de la marca; en Roal ese color es el marrón). */
+html.wm-modelo body[data-theme] #menuCarouselScreen .pcm-add-btn,
+html.wm-modelo body[data-theme] #combosScreen .pcm-add-btn,
+html.wm-modelo body[data-theme] #promoCarouselScreen .pcm-add-btn,
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-section-grid .product-card-mobile .pcm-add-btn,
+html.wm-modelo body[data-theme] #combosScreen .catalog-section-grid .product-card-mobile .pcm-add-btn{background:#1B120B!important;border-color:#1B120B!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:0 4px 10px rgba(27,18,11,.25)!important}
+/* Lista: solo el botón +, igual en todos los productos (sin el − 1 + que salía solo en algunos) */
+html.wm-modelo body[data-theme] #menuCarouselScreen .wm-step{background:transparent!important;padding:0!important;gap:0!important;animation:none!important}
+html.wm-modelo body[data-theme] #menuCarouselScreen .wm-step .wm-minus,html.wm-modelo body[data-theme] #menuCarouselScreen .wm-step .wm-qty{display:none!important}
+html.wm-modelo body[data-theme] #menuCarouselScreen .wm-step .pcm-add-btn{width:auto;height:auto}
+/* Categoría elegida, sugerido y botones de saludo */
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip.is-active{background:#1B120B!important;border-color:#1B120B!important;color:#fff!important}
+html.wm-modelo .wm-sug-btn,html.wm-modelo .wm-bv-rep-btn,html.wm-modelo .wm-cab-rep-btn,html.wm-modelo .wm-vacio-btn,html.wm-modelo body[data-theme] .wm-sheet .wm-btn,html.wm-modelo .wm-btn{background:#1B120B!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:0 5px 12px rgba(27,18,11,.22)!important}
+/* Ficha del producto */
+html.wm-modelo .wm-ficha .wf-agregar{background:#1B120B!important;color:#fff!important;box-shadow:0 8px 20px rgba(27,18,11,.28)!important}
+html.wm-modelo .wm-ficha .wf-sabor.on{background:#1B120B!important;border-color:#1B120B!important;color:#fff!important}
+html.wm-modelo .wm-ficha .wf-adi-n,html.wm-modelo .wm-ficha .wf-grupo-n{background:#1B120B!important;color:#fff!important}
+html.wm-modelo .wm-ficha .wf-adi-btn{border-color:#1B120B!important}
+html.wm-modelo .wm-ficha .wf-adi-btn span:last-child{color:#1B120B!important}
+html.wm-modelo .wm-ficha .wf-sug{font-family:'Poppins',sans-serif!important}
+html.wm-modelo .wm-ficha .wf-sug.on{border-color:#1B120B!important;outline-color:#1B120B!important}
+/* Carrito: como el modelo, las adiciones son líneas cortas "+ Tocineta" dentro del producto */
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs{gap:2px!important;padding-top:8px!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra{background:transparent!important;padding:3px 0!important;border-radius:0!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-arrow{display:none!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-name{font-weight:500!important;color:#5a4a3c!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-name::before{content:'+ '}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-price{color:#5a4a3c!important;font-weight:600!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-remove-btn{width:24px!important;height:24px!important;min-width:24px!important;border-radius:50%!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-final-price{color:#1B120B!important}
+html.wm-modelo body[data-theme] .cart-checkout-btn{background:#1B120B!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:0 5px 14px rgba(27,18,11,.25)!important}
+html.wm-modelo body[data-theme] .cart-checkout-btn *{color:#fff!important;fill:currentColor}
+/* Pago: Finalizar pedido y Usar mi ubicación actual */
+html.wm-modelo body[data-theme] .support-modal-card .support-send-btn,html.wm-modelo .support-modal-card .support-send-btn{background:#1B120B!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:0 5px 14px rgba(27,18,11,.25)!important}
