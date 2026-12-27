@@ -11039,6 +11039,8 @@ async function renderPublicFeaturedFromAdmin() {
             openPromoScreen();
         }
         refreshCatalogScreenIfNeeded();
+        // 27 dic 2026: con los productos ya cargados, el carrito muestra fotos y "¿Le sumas algo?".
+        if (cartUI && document.documentElement.classList.contains('wm-modelo')) { try { renderCartUI(); } catch (e) { /* nada */ } }
     });
 
     categoriesUnsubscribe = _liveOrOnceSnapshot(firebaseDb.collection('categorias'), (snapshot) => {

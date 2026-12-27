@@ -372,3 +372,7 @@ html.wm-modelo body[data-theme] .cart-drawer .cart-clear-btn{justify-content:fle
 html.wm-modelo body[data-theme] .cart-drawer .cart-continue-btn .cbtn-ico{width:16px;height:16px}
 html.wm-modelo body[data-theme] .cart-drawer .cart-clear-btn .cbtn-ico{display:none}
 html.wm-modelo body[data-theme] .cart-drawer .cart-continue-btn .cbtn-lbl,html.wm-modelo body[data-theme] .cart-drawer .cart-clear-btn .cbtn-lbl{font:700 12.5px 'Poppins',sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:inherit!important;-webkit-text-fill-color:currentColor!important}
+/* 27 dic 2026: el nombre de "¿Le sumas algo?" se lee en marrón */
+html.wm-modelo body[data-theme] .cart-drawer .ci27-mini,html.wm-modelo body[data-theme] .cart-drawer .ci27-mini .ci27-mini-t{color:#1B120B!important;-webkit-text-fill-color:#1B120B!important;opacity:1!important}
+html.wm-modelo body[data-theme] .cart-drawer .ci27-mini .ci27-mini-t b{color:#fe6b00!important;-webkit-text-fill-color:#fe6b00!important}
+html.wm-modelo body[data-theme] .cart-drawer .ci27-mini .ci27-mini-a{color:#fff!important;-webkit-text-fill-color:#fff!important}
