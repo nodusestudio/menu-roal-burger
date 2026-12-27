@@ -380,3 +380,13 @@ html.wm-modelo body[data-theme] .cart-drawer .ci27-mini .ci27-mini-a{color:#fff!
 html.wm-modelo .wm-ficha .wf-falta{margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:#fdecea;border:1.5px solid #e4572e;color:#a8261b!important;-webkit-text-fill-color:#a8261b!important;font-size:14px;font-weight:700;line-height:1.3}
 html.wm-modelo .wm-ficha .wf-sabores.wf-pide{border-radius:12px;outline:2px solid #e4572e;outline-offset:4px;animation:wfPide .45s ease}
 @keyframes wfPide{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+/* 27 dic 2026, Johan: el aviso de lo que falta va en la barra fija de abajo, siempre a la vista */
+html.wm-modelo .wm-ficha .wf-pie{flex-wrap:wrap}
+html.wm-modelo .wm-ficha .wf-pie .wf-falta,html.wm-modelo .wm-ficha .wf-adi-pie .wf-falta{flex:1 0 100%;margin:0 0 10px}
+/* 27 dic 2026, Johan: botones de categoría del inicio en marrón; el elegido lleva borde naranja */
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip,html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip:not(.is-active){background:#1B120B!important;border:2px solid #1B120B!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip.is-active{background:#1B120B!important;border-color:#fe6b00!important;color:#fe6b00!important;-webkit-text-fill-color:#fe6b00!important}
+/* 27 dic 2026, Johan: todo aviso nuevo sale adelante de todo (barras, ventanas y carrito) */
+.ordering-status-toast,.cart-added-toast,#orderingStatusToast,#cartAddedToast{z-index:2147483000!important}
+/* 27 dic 2026, Johan: con la barra "Ver mi pedido" abajo, ninguna pantalla deja su final tapado */
+body.wm-has-cart #perfilScreen,body.wm-has-cart #ayudaScreen,body.wm-has-cart #combosScreen,body.wm-has-cart #promoScreen,body.wm-has-cart #promoCarouselScreen{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}

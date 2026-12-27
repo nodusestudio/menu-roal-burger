@@ -322,6 +322,11 @@ function _pushModalState() {
 function _popModalState() {
     if (_modalHistoryDepth > 0) {
         _modalHistoryDepth--;
+        // 27 dic 2026, Johan: en iPhone la X del carrito lo sacaba de la página. Si el registro
+        // de la ventana ya no está (otra ventana cerrada justo antes lo consumió), ir "atrás"
+        // salía de la web. Solo se va atrás cuando la entrada actual es de una ventana nuestra.
+        const st = history.state;
+        if (!st || !st.roalModal) return;
         _skipNextPopstate = true;
         history.back();
     }
@@ -13017,8 +13022,8 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             <p class="wf-bloque">¿Algo especial?</p>
             <textarea class="wf-nota" maxlength="200" placeholder="Ej: sin cebolla, sin ripio"></textarea>
 
-            <p class="wf-falta" role="alert" hidden></p>
             <div class="wf-pie">
+                <p class="wf-falta" role="alert" hidden></p>
                 <div class="wf-qty"><button type="button" data-menos aria-label="Quitar uno">−</button><b>1</b><button type="button" data-mas aria-label="Agregar uno">+</button></div>
                 <button type="button" class="wf-agregar">Agregar ${precio(base)}</button>
             </div>
@@ -13031,7 +13036,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
                     <summary><span>${g.titulo}</span><b class="wf-grupo-n" hidden></b><i>⌄</i></summary>
                     <div class="wf-grupo-lista">${g.filas.map((f) => filaCheck(f.id, f.nombre, f.precio, f.sabores)).join('')}</div>
                 </details>`).join('')}
-                <div class="wf-adi-pie"><button type="button" class="wf-agregar" data-cerrar-adi>Listo</button></div>
+                <div class="wf-adi-pie"><p class="wf-falta" role="alert" hidden></p><button type="button" class="wf-agregar" data-cerrar-adi>Listo</button></div>
             </div>
         </div>`;
 
@@ -13078,7 +13083,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
         e.sabor = btn.dataset.sabor;
         d.querySelectorAll('[data-sabor]').forEach((x) => x.classList.toggle('on', x === btn));
         d.classList.remove('wf-pide');
-        if (!_faltaSabor()) { const f = ov.querySelector('.wf-falta'); f.hidden = true; }
+        if (!_faltaSabor()) ov.querySelectorAll('.wf-falta').forEach((f) => { f.hidden = true; });
         pintar();
     }));
     ov.querySelector('[data-menos]').addEventListener('click', () => { cantidad = Math.max(1, cantidad - 1); pintar(); });
@@ -13115,9 +13120,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
         if (falta) {
             const [fid, fe] = falta;
             const nom = fid === 'pb9000' ? `de la bebida de papas y bebida (${beb400.nombre})` : `de ${fe.nombre}`;
-            const aviso = ov.querySelector('.wf-falta');
-            aviso.textContent = `Te falta elegir el sabor ${nom}.`;
-            aviso.hidden = false;
+            ov.querySelectorAll('.wf-falta').forEach((aviso) => { aviso.textContent = `Te falta elegir el sabor ${nom}.`; aviso.hidden = false; });
             const caja = ov.querySelector(`[data-sabores-de="${CSS.escape(fid)}"]`);
             if (caja) {
                 // Si la bebida está en "Buscar adiciones", se abre esa ventana en su grupo.
