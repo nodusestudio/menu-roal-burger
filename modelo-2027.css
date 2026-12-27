@@ -207,3 +207,7 @@ html.wm-modelo body[data-theme] .cart-drawer .cart-item-extra-price{color:#fe6b0
 html.wm-modelo body[data-theme] .cart-drawer .cart-item-extra-arrow{color:#b9a58c!important}
 html.wm-modelo body[data-theme] .cart-drawer .cart-qty-value{color:#fff!important}
 html.wm-modelo body[data-theme] .cart-drawer .cart-remove-btn{background:#1B120B!important;color:#fff!important}
+/* Ícono de la papelera visible (el color marrón general tapaba el trazo) */
+html.wm-modelo body[data-theme] .cart-drawer .cart-item .cart-remove-btn,
+html.wm-modelo body[data-theme] .cart-drawer .cart-item .cart-remove-btn *{color:#fff!important;stroke:#fff!important;-webkit-text-fill-color:#fff!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-extra .cart-remove-btn{background:#1B120B!important}
