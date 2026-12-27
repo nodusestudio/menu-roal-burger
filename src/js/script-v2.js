@@ -7854,9 +7854,10 @@ function _cart27ArmarFila(row, item, parts) {
         img.onerror = () => img.remove();
         top.appendChild(img);
     }
-    // Las adiciones van debajo del nombre, dentro de la información del producto.
+    // 27 dic 2026, Johan: las adiciones van en su propia franja debajo del producto, una por
+    // línea, con el precio en la misma columna que el precio del producto.
     const subs = row.querySelector(':scope > .cart-item-subs');
-    if (subs) info.appendChild(subs);
+    if (subs) subs.classList.add('ci27-subs');
     if (price && price.parentNode === info) info.removeChild(price);
     top.appendChild(info);
     price.classList.add('ci27-price');
@@ -7866,8 +7867,7 @@ function _cart27ArmarFila(row, item, parts) {
         const sl = document.createElement('span');
         sl.className = 'ci27-llevar';
         sl.textContent = `🥫 Para llevar: ${salsas}`;
-        const subsEl = info.querySelector('.cart-item-subs');
-        if (subsEl) info.insertBefore(sl, subsEl); else info.appendChild(sl);
+        info.appendChild(sl);
     }
     commentBadge.textContent = nota ? `📝 Nota: ${nota}` : '📝 Nota';
     commentBadge.classList.toggle('cart-item-comment-empty', !nota);
@@ -7879,6 +7879,7 @@ function _cart27ArmarFila(row, item, parts) {
     controls.appendChild(remove);
     row.innerHTML = '';
     row.appendChild(top);
+    if (subs) row.appendChild(subs);
     row.appendChild(controls);
 }
 
@@ -12996,7 +12997,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
 
     const catalogoExtras = new Map();
     const registrar = (id, nombre, monto, sabores) => catalogoExtras.set(id, { nombre, precio: monto, sabores: sabores || [] });
-    registrar('pb9000', `Papas 150 g + ${beb400.nombre}`, FICHA_PAPAS_BEBIDA_PRECIO, beb400.sabores);
+    registrar('pb9000', 'Papas (150 g) + Bebida (400 ml)', FICHA_PAPAS_BEBIDA_PRECIO, beb400.sabores);
     sugerencias.forEach((a) => registrar(`adi-${a.id}`, a.nombre, a.precio));
     adicionales.forEach((a) => registrar(`adi-${a.id}`, a.nombre, a.precio));
     bebidas.forEach((b) => registrar(b.id, b.nombre, b.precio, b.sabores));
@@ -13164,7 +13165,8 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
         const mainKey = getCartItemKey(productName, categoryName, normalizeOrderOptions(mainOpts));
         addItemToCart(productName, categoryName, mainOpts, buttonId, cantidad);
         extras.forEach((e) => {
-            const nombre = e.sabor ? `${e.nombre} (${e.sabor})` : e.nombre;
+            const sab = e.sabor ? e.sabor.charAt(0).toUpperCase() + e.sabor.slice(1) : '';
+            const nombre = sab ? `${e.nombre} ${sab}` : e.nombre;
             addItemToCart(nombre, 'ADICIONALES', { type: 'solo', upgradeHandled: true, staticPrice: e.precio }, null, cantidad, mainKey);
         });
         cerrar();

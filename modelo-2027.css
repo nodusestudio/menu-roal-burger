@@ -392,3 +392,10 @@ html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-chip.is-active{back
 body.wm-has-cart #perfilScreen,body.wm-has-cart #ayudaScreen,body.wm-has-cart #combosScreen,body.wm-has-cart #promoScreen,body.wm-has-cart #promoCarouselScreen{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
 /* 27 dic 2026, Johan: salsas para llevar dentro del producto, cortas; la nota aparte */
 html.wm-modelo .cart-drawer .ci27-llevar{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:#1B120B!important;-webkit-text-fill-color:#1B120B!important}
+/* 27 dic 2026, Johan: adiciones en su franja, una por línea, precio en la misma columna del producto */
+html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs{display:grid!important;gap:4px!important;margin:-4px 0 0 68px!important;padding:6px 0 0!important;border-top:1px dashed #e3d3bd!important}
+html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra{display:grid!important;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:6px;padding:2px 0!important}
+html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-remove-btn{order:-1;grid-column:1;grid-row:1}
+html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra-name{grid-column:2;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px!important}
+html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra-price{grid-column:3;grid-row:1;text-align:right;min-width:72px;font-variant-numeric:tabular-nums;font-size:12.5px!important}
+html.wm-modelo body[data-theme] .cart-drawer .ci27-price,html.wm-modelo body[data-theme] .cart-drawer .ci27 .cart-item-final-price{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
