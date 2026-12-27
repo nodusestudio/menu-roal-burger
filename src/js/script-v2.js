@@ -441,8 +441,11 @@ function normalizeCustomerSavedAddresses(rawAddresses = [], primaryAddress = '')
         }
 
         seen.add(normalizedKey);
-        const latitude = Number.isFinite(Number(entry?.latitude)) ? Number(entry.latitude) : null;
-        const longitude = Number.isFinite(Number(entry?.longitude)) ? Number(entry.longitude) : null;
+        // null o "" daban 0 (Number(null) === 0) y la dirección quedaba con pin en 0,0: "fuera de zona".
+        const _coord = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) || Number(v) === 0) ? null : Number(v);
+        let latitude = _coord(entry?.latitude);
+        let longitude = _coord(entry?.longitude);
+        if (latitude === null || longitude === null) { latitude = null; longitude = null; }
         const primary = Boolean(entry?.primary);
 
         if (primary) {
@@ -6790,7 +6793,7 @@ function updateCheckoutInfoModalState() {
     const selectedAddressIdx = Number(checkoutInfoUI.selectedAddressIndex ?? -1);
     const usingSavedAddress = requiresAddress && hasSavedAddresses && selectedAddressIdx >= 0;
     const selectedSavedAddressEntry = usingSavedAddress ? getSelectedCheckoutSavedAddress() : null;
-    const addressHasLocation = selectedSavedAddressEntry && selectedSavedAddressEntry.latitude != null && selectedSavedAddressEntry.longitude != null && Number.isFinite(Number(selectedSavedAddressEntry.latitude)) && Number.isFinite(Number(selectedSavedAddressEntry.longitude));
+    const addressHasLocation = selectedSavedAddressEntry && selectedSavedAddressEntry.latitude != null && selectedSavedAddressEntry.longitude != null && selectedSavedAddressEntry.latitude !== '' && selectedSavedAddressEntry.longitude !== '' && Number.isFinite(Number(selectedSavedAddressEntry.latitude)) && Number.isFinite(Number(selectedSavedAddressEntry.longitude)) && Number(selectedSavedAddressEntry.latitude) !== 0 && Number(selectedSavedAddressEntry.longitude) !== 0;
     const discountAmount = getCheckoutDiscountAmount();
 
     // Panel de tarjetas de dirección guardada
@@ -6847,7 +6850,15 @@ function updateCheckoutInfoModalState() {
             checkoutInfoUI.deliveryZoneStatus.textContent = 'Cotizando valor de domicilio por la dirección guardada...';
         }
         const requestToken = (checkoutInfoUI._addressGeocodeToken = (checkoutInfoUI._addressGeocodeToken || 0) + 1);
-        _geocodeAddressText(selectedSavedAddressEntry.address).then((geo) => {
+        // 1) El pin que el cliente ya confirmó en el menú ("¿A dónde te lo llevamos?") en este
+        //    teléfono; 2) la dirección completa; 3) solo el barrio (sin manzana, casa ni número),
+        //    porque el mapa gratis casi nunca encuentra "mz R casa 13".
+        const _locMenu = (typeof _wm !== 'undefined' && _wm && _wm.loc) ? _wm.loc : null;
+        const _barrioSolo = String(selectedSavedAddressEntry.address || '').split(/\b(?:mz|manzana|casa|apto|apartamento|torre|bloque|lote)\b|#|,/i)[0].trim();
+        const _geoPromise = (_locMenu && Number(_locMenu.latitude) && Number(_locMenu.longitude))
+            ? Promise.resolve({ latitude: Number(_locMenu.latitude), longitude: Number(_locMenu.longitude) })
+            : _geocodeAddressText(selectedSavedAddressEntry.address).then((g) => g || (_barrioSolo && _barrioSolo.length >= 5 && _barrioSolo !== String(selectedSavedAddressEntry.address || '').trim() ? _geocodeAddressText(_barrioSolo) : null)).catch(() => (_barrioSolo ? _geocodeAddressText(_barrioSolo).catch(() => null) : null));
+        _geoPromise.then((geo) => {
             if (!checkoutInfoUI || checkoutInfoUI._addressGeocodeToken !== requestToken) return; // el cliente ya cambio de direccion
             if (geo) {
                 setCheckoutDeliveryLocation(geo.latitude, geo.longitude);
@@ -7584,7 +7595,7 @@ function renderCartUI() {
 
     const renderCartSubItem = (item) => {
         const row = document.createElement('div');
-        row.className = 'cart-item cart-item-extra';
+        row.className = 'cart-item-extra';
         const isComboChild = Boolean(normalizeOrderOptions(item.orderOptions).isComboChild);
         const arrow = document.createElement('span');
         arrow.className = 'cart-item-extra-arrow';
@@ -7754,8 +7765,15 @@ function renderCartUI() {
 
         row.appendChild(info);
         row.appendChild(controls);
+        // Adiciones y salsas dentro de la misma tarjeta del producto (Johan, 27 dic)
+        const _subs = subItemsOf(item.itemKey);
+        if (_subs.length) {
+            const subsWrap = document.createElement('div');
+            subsWrap.className = 'cart-item-subs';
+            _subs.forEach((sub) => subsWrap.appendChild(renderCartSubItem(sub)));
+            row.appendChild(subsWrap);
+        }
         cartUI.list.appendChild(row);
-        subItemsOf(item.itemKey).forEach((sub) => cartUI.list.appendChild(renderCartSubItem(sub)));
     });
 
     const cartDiscountTotal = getCartDiscountTotalAmount();
@@ -12681,7 +12699,7 @@ if (!GRAMOS_ENERO_ACTIVO && !/[?&]prueba-2ene\b/.test(location.search)) document
 // 4 sugerencias de adicionales, la lista de adiciones (bebidas, papas solas y adicionales),
 // nota, cantidad y "Agregar $total". Reemplaza la ventana "¿Quieres acompañarlo?" solo en esas
 // categorías; combos, cupones, 2×1 y almuerzos siguen con su flujo de siempre.
-const FICHA_SALSAS = ['Ahumada', 'Barbecue', 'Rosada', 'Ajo', 'Tártara'];
+const FICHA_SALSAS = ['Ahumada', 'BBQ', 'Rosada', 'Ajo', 'Tártara'];
 const FICHA_SALSAS_MAX = 2;
 const FICHA_PAPAS_BEBIDA_PRECIO = 9000;
 // Por si Fodexa no ha cargado los adicionales/bebidas: precios del catálogo de WhatsApp (sep 2026).
@@ -12838,7 +12856,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
             ${desc ? `<p class="wf-desc">${escapeHtml(desc)}</p>` : ''}
             <p class="wf-precio">${precio(base)}</p>
 
-            <p class="wf-bloque">Salsas para llevar <small>Elige hasta ${FICHA_SALSAS_MAX}</small></p>
+            <p class="wf-bloque">Salsas artesanales para llevar <small>Elige hasta ${FICHA_SALSAS_MAX}</small></p>
             <div class="wf-salsas">${FICHA_SALSAS.map((s) => `<label class="wf-opt wf-salsa"><input type="checkbox" data-salsa="${escapeHtml(s)}"><span class="wf-opt-nom">${escapeHtml(s)}</span><span class="wf-opt-pre">Gratis</span></label>`).join('')}</div>
 
             <p class="wf-bloque">Te recomendamos con tu pedido</p>
@@ -12953,7 +12971,7 @@ function _abrirFichaProducto(productName, categoryName, buttonId, orderOptions) 
 
     ov.querySelector('.wf-agregar').addEventListener('click', () => {
         const nota = String(ov.querySelector('.wf-nota').value || '').trim();
-        const comment = [salsas.length ? `Salsas: ${salsas.join(', ')}` : '', nota].filter(Boolean).join(' · ');
+        const comment = [salsas.length ? `Salsas artesanales para llevar: ${salsas.join(', ')}` : '', nota].filter(Boolean).join(' · ');
         const mainOpts = { ...orderOptions, upgradeHandled: true, comment };
         const mainKey = getCartItemKey(productName, categoryName, normalizeOrderOptions(mainOpts));
         addItemToCart(productName, categoryName, mainOpts, buttonId, cantidad);

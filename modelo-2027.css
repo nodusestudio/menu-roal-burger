@@ -245,3 +245,11 @@ html.wm-modelo .wm-seg button.is-on{color:#fff!important;-webkit-text-fill-color
 html.wm-modelo .wm-loc{color:#1B120B!important}
 html.wm-modelo .wm-loc-txt b{color:#1B120B!important;-webkit-text-fill-color:#1B120B!important}
 html.wm-modelo .wm-loc-txt small{color:#6b5d50!important;-webkit-text-fill-color:#6b5d50!important}
+/* 27 dic 2026 (Johan): adiciones y salsas DENTRO de la tarjeta blanca del producto, ordenadas */
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs{grid-column:1/-1;display:grid;gap:6px;margin-top:2px;padding-top:10px;border-top:1px dashed #e3d3bd}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:7px 8px 7px 10px!important;background:#faf4ec!important;border:0!important;border-radius:10px!important;box-shadow:none!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-name{flex:1;min-width:0;color:#1B120B!important;font-family:'Poppins',sans-serif!important;font-size:13px!important;font-weight:600!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-price{color:#fe6b00!important;font-family:'Poppins',sans-serif!important;font-weight:700!important;font-size:13px!important;white-space:nowrap}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-item-extra-arrow{color:#b9a58c!important}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-subs .cart-remove-btn{width:28px;height:28px;min-width:28px;padding:0!important;opacity:1!important;display:grid;place-items:center;border-radius:8px}
+html.wm-modelo body[data-theme] .cart-drawer .cart-item-comment-badge{white-space:normal;word-break:break-word}
