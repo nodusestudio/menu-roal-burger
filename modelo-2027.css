@@ -402,3 +402,7 @@ html.wm-modelo body[data-theme] .cart-drawer .ci27-price,html.wm-modelo body[dat
 /* 27 dic 2026: la adición usa todo el ancho de la tarjeta para que "Papas (150 g) + Bebida (400 ml) Sabor" quepa en una línea; si no cabe, baja a una segunda línea en vez de cortarse */
 html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs{margin-left:0!important}
 html.wm-modelo body[data-theme] .cart-drawer .ci27 .ci27-subs .cart-item-extra-name{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:12px!important;line-height:1.3}
+/* 27 dic 2026, Johan: "Para llevar" se toca para cambiar las salsas */
+html.wm-modelo .cart-drawer .ci27-llevar{cursor:pointer;text-decoration:underline dotted rgba(27,18,11,.35);text-underline-offset:3px}
+html.wm-modelo .cart-drawer .ci27-llevar-vacio{color:#8a7766!important;-webkit-text-fill-color:#8a7766!important;font-weight:500}
+html.wm-modelo #wmSalsasLlevar{z-index:100060}

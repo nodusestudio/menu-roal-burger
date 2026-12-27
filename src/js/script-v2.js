@@ -7863,10 +7863,16 @@ function _cart27ArmarFila(row, item, parts) {
     price.classList.add('ci27-price');
     top.appendChild(price);
     const { salsas, nota } = _separarNotaSalsas(existingComment);
-    if (salsas) {
+    if (salsas || (!item.parentKey && _fichaAplica(item.categoryName, item.orderOptions))) {
         const sl = document.createElement('span');
-        sl.className = 'ci27-llevar';
-        sl.textContent = `🥫 Para llevar: ${salsas}`;
+        sl.className = 'ci27-llevar' + (salsas ? '' : ' ci27-llevar-vacio');
+        sl.textContent = salsas ? `🥫 Para llevar: ${salsas}` : '🥫 Elegir salsas para llevar';
+        sl.setAttribute('role', 'button');
+        sl.tabIndex = 0;
+        // 27 dic 2026, Johan: tocar "Para llevar" abre la ventana de salsas, no la de nota.
+        const abrir = (ev) => { ev.stopPropagation(); ev.preventDefault(); _abrirSalsasLlevar(item.itemKey); };
+        sl.addEventListener('click', abrir);
+        sl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') abrir(ev); });
         info.appendChild(sl);
     }
     commentBadge.textContent = nota ? `📝 Nota: ${nota}` : '📝 Nota';
@@ -8128,9 +8134,89 @@ function _saveCartItemEdit(itemKey, newComment, newAcompId, newAcompNombre, newA
             unitPrice: newUnitPrice
         };
     }
+    _moverAdiciones(itemKey, existingDup ? existingDup.itemKey : newKey);
 
     saveCartState();
     renderCartUI();
+}
+
+// 27 dic 2026: si la clave de un producto cambia (nota, salsas), sus adiciones lo siguen.
+function _moverAdiciones(viejaKey, nuevaKey) {
+    if (!viejaKey || !nuevaKey || viejaKey === nuevaKey) return;
+    shoppingCart.forEach((e) => {
+        if (e.parentKey !== viejaKey) return;
+        e.parentKey = nuevaKey;
+        if (String(e.itemKey || '').startsWith(viejaKey + '::')) e.itemKey = nuevaKey + e.itemKey.slice(viejaKey.length);
+    });
+}
+
+// 27 dic 2026, Johan: ventana propia para elegir o cambiar las salsas para llevar de un producto
+// del carrito (la misma de la ficha del producto: hasta 2, gratis). La nota no se toca.
+function _abrirSalsasLlevar(itemKey) {
+    const item = shoppingCart.find((e) => e.itemKey === itemKey);
+    if (!item) return;
+    document.getElementById('wmSalsasLlevar')?.remove();
+    const actual = _separarNotaSalsas(item.orderOptions?.comment);
+    const elegidas = actual.salsas ? actual.salsas.split(/\s*,\s*/).filter((x) => FICHA_SALSAS.includes(x)) : [];
+    const ov = document.createElement('div');
+    ov.id = 'wmSalsasLlevar';
+    ov.className = 'wm-ficha';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', 'Salsas para llevar');
+    ov.innerHTML = `
+        <div class="wf-fondo" data-cerrar></div>
+        <div class="wf-panel">
+            <button type="button" class="wf-x" data-cerrar aria-label="Cerrar">×</button>
+            <h3 class="wf-tit">Salsas para llevar</h3>
+            <p class="wf-desc">${escapeHtml(String(item.productName || ''))} · Elige hasta ${FICHA_SALSAS_MAX}, son gratis.</p>
+            <div class="wf-salsas">${FICHA_SALSAS.map((x) => `<label class="wf-opt wf-salsa"><input type="checkbox" data-salsa="${escapeHtml(x)}"><span class="wf-opt-nom">${escapeHtml(x)}</span><span class="wf-opt-pre">Gratis</span></label>`).join('')}</div>
+            <div class="wf-pie"><button type="button" class="wf-agregar" data-guardar>Guardar salsas</button></div>
+        </div>`;
+    const pintar = () => {
+        const llenas = elegidas.length >= FICHA_SALSAS_MAX;
+        ov.querySelectorAll('[data-salsa]').forEach((c) => {
+            c.checked = elegidas.includes(c.dataset.salsa);
+            c.disabled = !c.checked && llenas;
+            c.closest('.wf-opt').classList.toggle('on', c.checked);
+            c.closest('.wf-opt').classList.toggle('off', c.disabled);
+        });
+    };
+    ov.querySelectorAll('[data-salsa]').forEach((c) => c.addEventListener('change', () => {
+        const i = elegidas.indexOf(c.dataset.salsa);
+        if (c.checked && i < 0 && elegidas.length < FICHA_SALSAS_MAX) elegidas.push(c.dataset.salsa);
+        if (!c.checked && i >= 0) elegidas.splice(i, 1);
+        pintar();
+    }));
+    let cerrado = false;
+    const cerrar = () => {
+        if (cerrado) return; cerrado = true;
+        ov.classList.add('sale');
+        setTimeout(() => ov.remove(), 220);
+        _popGenericModal(cerrar);
+        syncBodyScrollLock();
+    };
+    ov.querySelectorAll('[data-cerrar]').forEach((el) => el.addEventListener('click', cerrar));
+    ov.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrar(); });
+    ov.querySelector('[data-guardar]').addEventListener('click', () => {
+        const idx = shoppingCart.findIndex((e) => e.itemKey === itemKey);
+        if (idx >= 0) {
+            const it = shoppingCart[idx];
+            const opts = { ...it.orderOptions, comment: _unirNotaSalsas(elegidas.join(', '), actual.nota) };
+            const nuevaKey = getCartItemKey(it.productName, it.categoryName, opts);
+            const dup = shoppingCart.find((e, i) => e.itemKey === nuevaKey && i !== idx);
+            if (dup) { dup.quantity = Number(dup.quantity || 0) + Number(it.quantity || 1); shoppingCart.splice(idx, 1); }
+            else shoppingCart[idx] = { ...it, itemKey: nuevaKey, orderOptions: opts };
+            _moverAdiciones(itemKey, dup ? dup.itemKey : nuevaKey);
+            saveCartState();
+            renderCartUI();
+        }
+        cerrar();
+    });
+    document.body.appendChild(ov);
+    _pushGenericModal(cerrar);
+    syncBodyScrollLock();
+    pintar();
 }
 
 /* ===== FIN EDITOR DE ITEM DEL CARRITO ===== */
