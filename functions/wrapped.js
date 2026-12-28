@@ -207,6 +207,8 @@ function registrar(exp, { onCall, HttpsError, ALLOWED_ORIGINS, getFirestore, Fie
 // Cliente con resumen → enlace propio; sin resumen → invitación corta. Nunca lanza error: ante cualquier fallo devuelve ''.
 const BLOQUE_DESDE = '2026-12-04', BLOQUE_HASTA = '2026-12-31';
 async function bloqueMensaje(db, telefono, ahora = Date.now()) {
+    // 28 dic 2026: Johan pidió quitar este bloque de los mensajes de salida (ya no se usa).
+    return '';
     try {
         const hoy = new Date(ahora).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
         if (hoy < BLOQUE_DESDE || hoy > BLOQUE_HASTA) return '';
