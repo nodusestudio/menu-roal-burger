@@ -18208,6 +18208,78 @@
     </div>
 
     <!-- ══════════ MODAL GASTOS ══════════ -->
+    <style id="gastoVentanaLimpia">
+    /* ═══ Ventana «Registrar gasto» — diseño limpio (28 dic 2026, Johan: «que no haya nada montado, profesional como una app contable»).
+       Mismo orden aprobado (1. En qué · 2. Cuánto · 3. De dónde · 4. Qué día), mismos ids y botones: solo se ordena el espacio.
+       Todo va con #gastoModal delante para no tocar el cobro del POS ni otras ventanas que comparten las clases dpm-. ═══ */
+    #gastoModal [hidden] { display: none !important; }                       /* lo oculto no deja huecos (antes «Efectivo» oculto dejaba una franja vacía) */
+    #gastoModal .gasto-sub-chips:empty { display: none !important; }         /* sin detalles recientes no queda una barra vacía */
+    #gastoModal .dpm-card { max-width: 680px; }
+    #gastoModal .dpm-card .dpm-header { padding: 18px 22px 14px; }
+    #gastoModal .dpm-title { font-size: 1.12rem; }
+    #gastoModal .dpm-unified-body { padding: 18px 22px 22px; }
+    /* Títulos de cada paso: todos con el mismo espacio arriba y abajo (antes el «4.» quedaba pegado a «Dividir») */
+    #gastoModal #gastoStep2 .gasto-paso { margin: 24px 0 10px; font-family: 'Space Grotesk', sans-serif; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.7px; color: rgba(214,222,236,0.72); }
+    #gastoModal #gastoStep2 > .gasto-paso:first-of-type, #gastoModal #gastoEditInfo + .gasto-paso { margin-top: 0; }
+    #gastoModal #gastoEditInfo:not([hidden]) { margin: 0 0 16px; }
+    /* 1. En qué fue */
+    #gastoModal .gasto-cat-grid--fila { gap: 8px; padding: 0; }
+    #gastoModal .gasto-cat-grid--fila .gasto-cat-btn { min-height: 46px; padding: 8px 6px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #gastoModal #gastoSubSection { margin-top: 14px !important; }
+    #gastoModal .dpm-sub-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+    #gastoModal .dpm-sub-label { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(214,222,236,0.8); }
+    #gastoModal .gasto-sub-addbtn { padding: 5px 12px; border-radius: 999px; font-size: 0.75rem; line-height: 1.2; }
+    #gastoModal .gasto-sub-chips { padding: 0; border: 0; background: none; gap: 8px; max-height: 120px; }
+    #gastoModal .gasto-sub-chip { padding: 6px 13px; font-size: 0.8rem; }
+    #gastoModal #gastoFldDesc { margin-top: 12px !important; }
+    #gastoModal #gastoDescRecientes { margin-top: 8px !important; }
+    #gastoModal #gastoDescripcion { width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: #fff; font-size: 16px; }
+    #gastoModal #gastoDescripcion:focus { border-color: rgba(255,149,64,0.6); outline: none; }
+    /* 2. Cuánto: un solo campo grande, sin caja dentro de la caja */
+    #gastoModal .gasto-monto-grande { height: 60px; padding: 0 16px; border-radius: 14px; background: rgba(255,255,255,0.05); }
+    #gastoModal .gasto-monto-grande .dpm-cash-prefix { font-size: 1.3rem; }
+    #gastoModal .gasto-monto-grande .dpm-cash-input { height: 100%; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 1.8rem !important; }
+    /* 3. De dónde salió la plata: tarjetas tipo cuenta bancaria (ícono a la izquierda, nombre y lo que hay) */
+    #gastoModal .dpm-card .gasto-cuentas { padding: 0; gap: 8px; }
+    #gastoModal .gasto-cuentas .dpm-method-btn { display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; row-gap: 2px; align-items: center; min-height: 60px; padding: 10px 14px; border-radius: 12px; text-align: left; font-size: 0.86rem; letter-spacing: 0; text-transform: none; color: #e6ebf3; }
+    #gastoModal .gasto-cuentas .dpm-method-btn .dpm-method-icon { grid-row: 1 / span 2; font-size: 1.35rem; text-align: center; }
+    #gastoModal .gasto-cuentas .dpm-method-btn > span:not(.dpm-method-icon) { line-height: 1.2; overflow-wrap: anywhere; }
+    #gastoModal .gasto-cuentas .dpm-method-saldo { margin: 0; font-size: 0.74rem; font-weight: 600; letter-spacing: 0; opacity: 1; color: #6ee7b7; }
+    #gastoModal .gasto-cuentas .dpm-method-btn--active { color: #ffa060; }
+    #gastoModal .gasto-cuentas .dpm-method-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #gastoModal .gasto-cuentas .dpm-method-btn:disabled .dpm-method-saldo { color: var(--admin-muted); }
+    #gastoModal #gastoFuenteEfectivo { padding: 0; margin-top: 10px !important; }
+    #gastoModal #gastoFuenteNota { margin: 10px 0 0; }
+    #gastoModal #gastoSplitToggle { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px !important; padding: 6px 2px; border: 0; background: none; color: #ffa060; font-size: 0.8rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    #gastoModal #gastoSplitBox { margin-top: 12px !important; }
+    /* 4. Qué día fue */
+    #gastoModal .gasto-fecha-btn { min-height: 54px; }
+    #gastoModal .gasto-fecha-nota { margin: 8px 0 0; }
+    /* Avisos y resumen: mismos bordes y márgenes que el resto */
+    #gastoModal .gasto-origen { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 0.82rem; }
+    #gastoModal #gastoHojaPreview:not(:empty) { margin-top: 18px; }
+    #gastoModal .gasto-resumen { padding: 12px 14px; }
+    #gastoModal #gastoCargadosAbajo:not([hidden]) { margin-top: 18px; padding-top: 4px; }
+    /* Pie: botones en una fila, todos de la misma altura; «Imprimir ticket» a la izquierda */
+    #gastoModal .dpm-card .gasto-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 22px 16px; border-top: 1px solid rgba(255,255,255,0.08); background: #14172a; }
+    #gastoModal .gasto-footer .gasto-ticket-chk { margin: 0 auto 0 0; min-height: 44px; }
+    #gastoModal .gasto-footer button { min-height: 44px; padding: 0 16px; border-radius: 10px; font-size: 0.88rem; white-space: nowrap; }
+    #gastoModal .gasto-footer #gastoRegistrarBtn { font-weight: 700; }
+    #gastoModal .gasto-footer button:disabled { opacity: 0.45; }
+    /* La barra fija de abajo (Cerrar sesión, Accesos…) ya no tapa los botones mientras la ventana está abierta */
+    body:has(#gastoModal:not([hidden])) #rrWrap { display: none !important; }
+    /* Celular: pantalla completa; arriba lo que se llena, abajo los botones grandes, fuera del borde del teléfono */
+    @media (max-width: 600px) {
+        #gastoModal .dpm-card .dpm-header { padding: calc(14px + env(safe-area-inset-top)) 16px 12px; }
+        #gastoModal .dpm-unified-body { padding: 16px 16px 20px; }
+        #gastoModal .gasto-cat-grid--fila .gasto-cat-btn { font-size: 0.78rem; }
+        #gastoModal .gasto-cuentas .dpm-method-btn { padding: 10px 12px; column-gap: 8px; font-size: 0.82rem; }
+        #gastoModal .dpm-card .gasto-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+        #gastoModal .gasto-footer .gasto-ticket-chk { grid-column: 1 / -1; min-height: 36px; }
+        #gastoModal .gasto-footer button { min-height: 50px; padding: 0 10px; font-size: 0.92rem; }
+        #gastoModal .gasto-footer #gastoRegistrarBtn { grid-column: 1 / -1; order: 9; min-width: 0; }
+    }
+    </style>
     <div id="gastoModal" hidden>
         <article class="dpm-card">
             <div class="dpm-header">
