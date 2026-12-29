@@ -18269,7 +18269,7 @@
     #gastoModal .gasto-footer #gastoRegistrarBtn { font-weight: 700; }
     #gastoModal .gasto-footer button:disabled { opacity: 0.45; }
     /* La barra fija de abajo (Cerrar sesión, Accesos…) ya no tapa los botones mientras la ventana está abierta */
-    body:has(#gastoModal:not([hidden])) #rrWrap { display: none !important; }
+    body:has(#gastoModal:not([hidden])) #rrWrap, body:has(#gastoModal:not([hidden])) #fodiFlot { display: none !important; }   /* 29 dic: tampoco la burbuja de FODI */
     /* Celular: pantalla completa; arriba lo que se llena, abajo los botones grandes, fuera del borde del teléfono */
     @media (max-width: 600px) {
         #gastoModal .dpm-card .dpm-header { padding: calc(14px + env(safe-area-inset-top)) 16px 12px; }
