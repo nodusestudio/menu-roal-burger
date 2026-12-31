@@ -63,10 +63,24 @@ test('filaRoalCaja agrupa cuentas y las filas leídas vuelven a la hoja', () => 
     const { filaRoalCaja, hojaDesdeFilasRoalCaja } = new Function(`
         const _CUENTAS_FIJAS = ['efectivo', 'bancolombia', 'nequi'];
         function _agruparOtro(o) { const r = {}; Object.entries(o || {}).forEach(([k, v]) => { if (k === 'split') return; const d = _CUENTAS_FIJAS.includes(k) ? k : 'otro'; r[d] = (r[d] || 0) + Number(v || 0); }); return r; }
+        const getCategoriasGastos = () => [{ id: 'salarios', nombre: 'Salarios' }];
+        const _normalizePaymentMethodId = (k) => k;
+        const findPaymentMethodOrOtro = (k) => ({ bancolombia: { label: 'Bancolombia' }, efectivo: { label: 'Efectivo' } })[k] || null;
+        const _tsMs = (v) => Number(v || 0);
+        const conteoDiferencia = (e, c) => Math.round(Number(c) || 0) - Math.round(Number(e) || 0);
         ${bloque('resumen-cierre')}
         return { filaRoalCaja, hojaDesdeFilasRoalCaja };`)();
     const f = filaRoalCaja({ dia: '2026-12-18', ventas: 989500, entra: { efectivo: 589000, bancolombia: 400500 }, sale: { efectivo: 248000, bold: 1000 } });
-    assert.deepEqual(f, { dia: '2026-12-18', ventas: 989500, ef: 589000, bc: 400500, nq: 0, sef: 248000, sbc: 0, snq: 0, otroE: 0, otroS: 1000 });
+    assert.deepEqual(f, { dia: '2026-12-18', ventas: 989500, ef: 589000, bc: 400500, nq: 0, sef: 248000, sbc: 0, snq: 0, otroE: 0, otroS: 1000,
+        detalle: { pedidos: 0, cierres: 0, conteo: null, gastos: [] } });
+    const d = filaRoalCaja({ dia: '2026-12-30', ventas: 580500, pedidos: 12, entra: {}, sale: {},
+        cierres: [{ efectivoEsperado: 254000, efectivoContado: 250000, diferenciaEfectivo: -4000 }],
+        gastos: [{ categoria: 'salarios', subcategoria: 'Sonia', paymentMethod: 'bancolombia', monto: 70000, origen: 'cuenta', registradoAt: Date.UTC(2026, 11, 31, 3, 24) },
+                 { categoria: 'otros', subcategoria: 'Domicilios', proveedor: 'Domiciliario', paymentMethod: 'efectivo', monto: 154000, origen: 'caja' }] }).detalle;
+    assert.deepEqual(d.conteo, { esperado: 254000, contado: 250000, diferencia: -4000 });
+    assert.equal(d.pedidos, 12); assert.equal(d.cierres, 1);
+    assert.deepEqual(d.gastos[0], { hora: '22:24', categoria: 'Salarios', detalle: 'Sonia', cuenta: 'Bancolombia', origen: 'Desde una cuenta', monto: 70000 });
+    assert.deepEqual(d.gastos[1], { hora: '', categoria: 'Gasto', detalle: 'Domicilios · Domiciliario', cuenta: 'Efectivo', origen: 'Cajón (en el cierre)', monto: 154000 });
     const h = hojaDesdeFilasRoalCaja([['vie 18/12', 'E', '$ 989.500', '$ 589.000', '$ 400.500'], ['', 'S', '', '$ 248.000']]);
     assert.deepEqual(h, { ventas: 989500, entra: { efectivo: 589000, bancolombia: 400500, nequi: 0 }, sale: { efectivo: 248000, bancolombia: 0, nequi: 0 } });
 });

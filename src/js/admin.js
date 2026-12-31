@@ -39124,7 +39124,32 @@ function filaRoalCaja(h) {
     const e = _agruparOtro(h.entra), s = _agruparOtro(h.sale);
     const r = (n) => Math.round(Number(n) || 0);
     return { dia: h.dia, ventas: r(h.ventas), ef: r(e.efectivo), bc: r(e.bancolombia), nq: r(e.nequi),
-        sef: r(s.efectivo), sbc: r(s.bancolombia), snq: r(s.nequi), otroE: r(e.otro), otroS: r(s.otro) };
+        sef: r(s.efectivo), sbc: r(s.bancolombia), snq: r(s.nequi), otroE: r(e.otro), otroS: r(s.otro), detalle: detalleRoalCaja(h) };
+}
+// Detalle del día para la pestaña «Detalle» de Roal Caja (31 dic 2026, pedido de Johan): pedidos, conteo del efectivo y
+// cada gasto con su categoría, detalle, cuenta y de dónde salió. Con esto el cuadre se revisa completo desde la hoja.
+function detalleRoalCaja(h) {
+    const r = (n) => Math.round(Number(n) || 0);
+    const contados = (h.cierres || []).filter((c) => c.efectivoContado !== undefined && c.efectivoContado !== null);
+    const conteo = contados.length ? contados.reduce((t, c) => ({
+        esperado: t.esperado + r(c.efectivoEsperado), contado: t.contado + r(c.efectivoContado),
+        diferencia: t.diferencia + (Number.isFinite(Number(c.diferenciaEfectivo)) ? r(c.diferenciaEfectivo) : conteoDiferencia(c.efectivoEsperado, c.efectivoContado)),
+    }), { esperado: 0, contado: 0, diferencia: 0 }) : null;
+    const gastos = (h.gastos || []).map((g) => {
+        const cat = getCategoriasGastos().find((x) => x.id === g.categoria);
+        const id = _normalizePaymentMethodId(g.paymentMethod);
+        const m = findPaymentMethodOrOtro(id);
+        const ms = _tsMs(g.registradoAt);
+        return {
+            hora: g.origen !== 'caja' && ms ? new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' }) : '',
+            categoria: cat ? cat.nombre : 'Gasto',
+            detalle: [g.subcategoria, g.proveedor, g.descripcion].map((t) => String(t || '').trim()).filter(Boolean).join(' · '),
+            cuenta: m ? m.label : (id || ''),
+            origen: g.origen === 'caja' ? 'Cajón (en el cierre)' : 'Desde una cuenta',
+            monto: r(g.monto),
+        };
+    });
+    return { pedidos: r(h.pedidos), cierres: (h.cierres || []).length, conteo, gastos };
 }
 let _rcAutoSyncReady = false;
 async function _sincronizarRoalCajaDia(diaKey) {
@@ -39139,7 +39164,9 @@ async function _sincronizarRoalCajaRecientes() {
     if (_rcAutoSyncReady) return;
     _rcAutoSyncReady = true;
     const hoy = _diaBogota();
-    let dia = hoy >= '2026-12-16' ? '2026-12-16' : hoy;
+    // Solo los últimos 7 días (antes iba desde el 16 dic, y en 2027 serían cientos de llamadas cada vez que se abre Fodexa).
+    const semana = _sumarDiasKey(hoy, -7);
+    let dia = semana > '2026-12-16' ? semana : '2026-12-16';
     if (hoy < dia) return;
     for (; dia <= hoy; dia = _sumarDiasKey(dia, 1)) {
         try { await _sincronizarRoalCajaDia(dia); } catch (_) { /* el siguiente día continúa; el aviso manual sigue disponible */ }
@@ -39186,7 +39213,7 @@ function _openResumenCierreModal(closureId, closureDoc) {
                 <div>
                     <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Cierre de hoy</div>
                     <div style="font-size:1rem;font-weight:700;color:#fff;">${escapeHtml(fecha)}</div>
-                    <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">Revísalo. Si está bien, toca «Llenar Roal Caja».</div>
+                    <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">Se pasa solo a Roal Caja, con el detalle de cada gasto.</div>
                 </div>
                 <button type="button" data-rc-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
             </div>
@@ -39205,6 +39232,8 @@ function _openResumenCierreModal(closureId, closureDoc) {
         document.body.appendChild(overlay);
         const cerrar = () => { overlay.remove(); resolve(); };
         _bindOverlayClose(overlay, cerrar);
+        // Roal Caja se llena solo al abrir el resumen (31 dic 2026, pedido de Johan); el botón queda para reintentar si falla.
+        setTimeout(() => overlay.querySelector('#rcLlenarBtn')?.click(), 0);
         overlay.addEventListener('click', async (e) => {
             if (e.target.closest('[data-rc-cerrar]')) { cerrar(); return; }
             const btn = e.target.closest('#rcLlenarBtn');
@@ -39215,7 +39244,11 @@ function _openResumenCierreModal(closureId, closureDoc) {
                 const r = (await firebaseFunctions.httpsCallable('llenarRoalCaja')({ fila })).data || {};
                 if (r.ok) {
                     btn.textContent = '✓ Roal Caja lleno';
-                    out.innerHTML = `<div class="gasto-paso" style="margin:16px 0 4px;color:#6ee7b7;">✓ Así quedó en Roal Caja (${escapeHtml(r.tab || '')}, fila ${Number(r.fila) || ''})</div>
+                    const detMsg = !r.detalle ? '' : r.detalle.ok
+                        ? `<div style="font-size:0.78rem;color:#6ee7b7;margin:6px 0 0;">✓ Detalle del día en la pestaña «Detalle» (${Number(r.detalle.filas) || 0} filas).</div>`
+                        : '<div style="font-size:0.78rem;color:#fbbf24;margin:6px 0 0;">Las filas E y S quedaron, pero el detalle no se pudo escribir. Toca otra vez para reintentar.</div>';
+                    if (r.detalle && !r.detalle.ok) { btn.disabled = false; btn.textContent = '🔁 Reintentar detalle'; }
+                    out.innerHTML = `<div class="gasto-paso" style="margin:16px 0 4px;color:#6ee7b7;">✓ Así quedó en Roal Caja (${escapeHtml(r.tab || '')}, fila ${Number(r.fila) || ''})</div>${detMsg}
                         ${_hojaTablaHtml(hojaDesdeFilasRoalCaja(r.leido))}
                         <a class="informes-action-btn informes-action-btn--primary" href="${escapeHtml(roalCajaUrl)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;margin-top:10px;">🧾 Abrir Roal Caja</a>`;
                     return;

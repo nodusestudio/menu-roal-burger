@@ -50,8 +50,71 @@ async function correoCuenta(fetchFn) {
     return '659635134153-compute@developer.gserviceaccount.com';
 }
 
+// ── DETALLE DEL DÍA (31 dic 2026, pedido de Johan) ─────────────────────────────────────────────────────────────
+// Además de las filas E y S, cada día se escribe en la pestaña «Detalle» de la misma hoja: el resumen de ventas, el
+// conteo del efectivo y cada gasto (categoría, detalle, cuenta, de dónde salió y monto). Así se puede revisar el cuadre
+// completo sin entrar a Fodexa. Al volver a llenar un día, sus filas se reemplazan (no se duplican).
+const TAB_DETALLE = 'Detalle';
+const CABECERA_DETALLE = ['Fecha', 'Día', 'Tipo', 'Hora', 'Categoría', 'Detalle', 'Cuenta', 'De dónde', 'Monto'];
+const MAX_GASTOS = 400;
+const _txt = (v, n = 120) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n);
+const _monto = (v) => { const n = Math.round(Number(v) || 0); if (n < -1e9 || n > 1e9) throw new Error('monto-invalido'); return n; };
+const _diaSemana = (dia) => ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][new Date(`${dia}T12:00:00Z`).getUTCDay()];
+
+function limpiarDetalle(d) {
+    if (!d || typeof d !== 'object') return null;
+    const gastos = (Array.isArray(d.gastos) ? d.gastos : []).slice(0, MAX_GASTOS).map((g) => ({
+        hora: _txt(g?.hora, 5), categoria: _txt(g?.categoria, 60), detalle: _txt(g?.detalle, 160),
+        cuenta: _txt(g?.cuenta, 40), origen: _txt(g?.origen, 30), monto: Math.abs(_monto(g?.monto))
+    }));
+    const c = d.conteo && typeof d.conteo === 'object' ? d.conteo : null;
+    const conteo = c ? { esperado: _monto(c.esperado), contado: _monto(c.contado), diferencia: _monto(c.diferencia) } : null;
+    return { pedidos: Math.max(0, Math.round(Number(d.pedidos) || 0)), cierres: Math.max(0, Math.round(Number(d.cierres) || 0)), conteo, gastos };
+}
+
+// Filas de la pestaña Detalle para un día (Monto: ventas en positivo, gastos en negativo, conteo = diferencia).
+function filasDetalle(dia, ventas, det) {
+    const ds = _diaSemana(dia);
+    const filas = [[dia, ds, 'Ventas', '', 'Ventas del día', `${det.pedidos} pedido${det.pedidos === 1 ? '' : 's'} · ${det.cierres} cierre${det.cierres === 1 ? '' : 's'}`, '', '', ventas]];
+    if (!det.cierres) filas.push([dia, ds, 'Conteo', '', 'Efectivo contado', 'Sin cierre de caja este día', '', '', '']);
+    else if (det.conteo) {
+        const dif = det.conteo.diferencia;
+        const estado = dif === 0 ? 'Cuadra exacto' : dif < 0 ? `Faltaron $${(-dif).toLocaleString('es-CO')}` : `Sobraron $${dif.toLocaleString('es-CO')}`;
+        filas.push([dia, ds, 'Conteo', '', 'Efectivo contado', `Esperado $${det.conteo.esperado.toLocaleString('es-CO')} · Contado $${det.conteo.contado.toLocaleString('es-CO')} · ${estado}`, 'Efectivo', 'Cajón', dif]);
+    } else filas.push([dia, ds, 'Conteo', '', 'Efectivo contado', 'No se contó el efectivo al cerrar', 'Efectivo', 'Cajón', '']);
+    det.gastos.forEach((g) => filas.push([dia, ds, 'Gasto', g.hora, g.categoria, g.detalle, g.cuenta, g.origen, -g.monto]));
+    return filas;
+}
+
+async function escribirDetalle({ api, auth, fetchFn, dia, ventas, det }) {
+    const meta = await fetchFn(api + '?fields=' + encodeURIComponent('sheets.properties.title'), { headers: auth });
+    if (!meta.ok) return { ok: false, error: 'detalle-leer' };
+    const titulos = ((await meta.json()).sheets || []).map((s) => s?.properties?.title);
+    if (!titulos.includes(TAB_DETALLE)) {
+        const r = await fetchFn(api + ':batchUpdate', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requests: [{ addSheet: { properties: { title: TAB_DETALLE, gridProperties: { frozenRowCount: 1 } } } }] }) });
+        if (!r.ok) return { ok: false, error: 'detalle-crear' };
+    }
+    const rango = (a) => encodeURIComponent(`${TAB_DETALLE}!${a}`);
+    const r1 = await fetchFn(api + '/values/' + rango('A2:I'), { headers: auth });
+    if (!r1.ok) return { ok: false, error: 'detalle-leer' };
+    const viejas = ((await r1.json()).values || []).filter((f) => String(f?.[0] || '') && String(f[0]) !== dia);
+    const todas = [...viejas, ...filasDetalle(dia, ventas, det)]
+        .map((f, i) => ({ f, i })).sort((a, b) => String(a.f[0]).localeCompare(String(b.f[0])) || a.i - b.i).map((x) => x.f);
+    const r2 = await fetchFn(api + '/values/' + rango('A2:I') + ':clear', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r2.ok) return { ok: false, error: 'detalle-escribir' };
+    const r3 = await fetchFn(api + '/values:batchUpdate', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valueInputOption: 'RAW', data: [
+            { range: `${TAB_DETALLE}!A1:I1`, values: [CABECERA_DETALLE] },
+            ...(todas.length ? [{ range: `${TAB_DETALLE}!A2:I${todas.length + 1}`, values: todas }] : [])
+        ] }) });
+    if (!r3.ok) return { ok: false, error: 'detalle-escribir' };
+    return { ok: true, filas: filasDetalle(dia, ventas, det).length };
+}
+
 async function llenar(filaIn, { fetchFn = fetch } = {}) {
     const fila = limpiarFila(filaIn);
+    const det = limpiarDetalle(filaIn?.detalle);
     const hoja = hojaDe(fila.dia);
     if (!hoja) return { ok: false, error: 'fuera-de-rango' };
     const tk = await token(fetchFn);
@@ -74,7 +137,13 @@ async function llenar(filaIn, { fetchFn = fetch } = {}) {
     if (!r2.ok) return { ok: false, error: 'escribir' };
     const r3 = await fetchFn(api + '/values/' + encodeURIComponent(`${hoja.tab}!A${fil}:F${fil + 1}`), { headers: auth });
     const leido = r3.ok ? ((await r3.json()).values || []) : [];
-    return { ok: true, hojaId: hoja.id, tab: hoja.tab, fila: fil, leido };
+    // El detalle es un extra: si falla, las filas E y S ya quedaron y se avisa aparte.
+    let detalle = null;
+    if (det) {
+        try { detalle = await escribirDetalle({ api, auth, fetchFn, dia: fila.dia, ventas: fila.ventas, det }); }
+        catch (err) { detalle = { ok: false, error: 'detalle-escribir' }; console.error('roalCaja.detalle:', err?.message || err); }
+    }
+    return { ok: true, hojaId: hoja.id, tab: hoja.tab, fila: fil, leido, ...(detalle ? { detalle } : {}) };
 }
 
-module.exports = { llenar, hojaDe, buscarFila, limpiarFila, HOJA_PRUEBA, HOJA_2027 };
+module.exports = { llenar, hojaDe, buscarFila, limpiarFila, limpiarDetalle, filasDetalle, HOJA_PRUEBA, HOJA_2027, TAB_DETALLE };
