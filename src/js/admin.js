@@ -38522,7 +38522,7 @@ let _lcModo = 'hoja';
 document.getElementById('lcModoRow')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lc-modo]');
     if (!b) return;
-    _lcModo = ['hoja', 'mes'].includes(b.dataset.lcModo) ? b.dataset.lcModo : 'dia';
+    _lcModo = ['hoja', 'mes', 'gastos'].includes(b.dataset.lcModo) ? b.dataset.lcModo : 'dia';
     document.querySelectorAll('#lcModoRow [data-lc-modo]').forEach((x) => x.classList.toggle('active', x === b));
     _renderLcTable();
 });
@@ -39410,6 +39410,240 @@ document.addEventListener('click', (e) => {
     if (!e.target.closest('#lcBalHoja .cierre-drp')) { _lcBalDrp = false; _renderLcTable(); }
 });
 
+// ── GASTOS EN DETALLE (Finanzas → «Gastos», 31 dic 2026, pedido de Johan) ─────────────────────────────────────────
+// «Quiero saber qué gastos van registrados hoy o en el mes, y si ya se pagó la luz, el arriendo… y no tengo dónde verlo.»
+// Una sola pantalla: Hoy / Ayer / Este mes / Mes pasado, la hoja del periodo (como Roal Caja, «Sale» abre cada gasto
+// para corregirlo), los Pagos fijos del mes (pagado o pendiente) y la lista de cada gasto con su cuenta, en rojo.
+// SYNC:gastos-vista:inicio
+const PAGOS_FIJOS_DEFAULT = [
+    { id: 'arriendo', nombre: 'Arriendo', icon: '🏠', palabras: 'arriendo, alquiler' },
+    { id: 'luz', nombre: 'Luz', icon: '💡', palabras: 'luz, energia, edeq' },
+    { id: 'agua', nombre: 'Agua', icon: '🚿', palabras: 'agua, acueducto, epa' },
+    { id: 'gas', nombre: 'Gas', icon: '🔥', palabras: 'gas, efigas, pipeta' },
+    { id: 'internet', nombre: 'Internet', icon: '📶', palabras: 'internet, wifi, claro, tigo, movistar' },
+];
+const _gvNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Un gasto cuenta como el pago fijo si su categoría, subcategoría, proveedor o descripción tienen alguna de sus palabras.
+// Compras a proveedores y sueldos no cuentan (ej. «agua» en una compra de bebidas no es el recibo del agua).
+function pagosFijosDelMes({ items = [], gastos = [], cats = [] }) {
+    const nombreCat = (id) => (cats.find((c) => c.id === id) || {}).nombre || id || '';
+    return items.map((it) => {
+        const palabras = String(it.palabras || it.nombre || '').split(',').map(_gvNorm).map((p) => p.trim()).filter(Boolean);
+        const pagos = gastos.filter((g) => {
+            if (['proveedor', 'salarios'].includes(g.categoria)) return false;
+            const texto = ` ${_gvNorm([nombreCat(g.categoria), g.subcategoria, g.proveedor, g.descripcion].join(' '))} `;
+            return palabras.some((p) => new RegExp(`(^|[^a-z0-9])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(texto));
+        });
+        return { ...it, pagos, total: pagos.reduce((t, g) => t + Number(g.monto || 0), 0) };
+    });
+}
+// Lo que se muestra de cada gasto en la lista: en qué fue, detalle, de qué cuenta salió, hora.
+function gastoFilaDatos(g, cats, cuentaDe) {
+    const cat = cats.find((x) => x.id === g.categoria);
+    const titulo = [cat ? `${cat.icon} ${cat.nombre}` : '🧾 Gasto', g.subcategoria || ''].map((t) => String(t).trim()).filter(Boolean).join(' · ');
+    const extra = [g.proveedor || '', g.descripcion || ''].map((t) => String(t).trim()).filter(Boolean).join(' · ');
+    const r = g.registradoAt;
+    const ms = r && typeof r.toMillis === 'function' ? r.toMillis() : (r && r.seconds ? r.seconds * 1000 : Number(r) || 0);
+    const hora = g.origen !== 'caja' && ms ? new Date(ms).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }) : '';
+    return { titulo, extra, hora, cuenta: cuentaDe(g), monto: Number(g.monto || 0) };
+}
+function gastosVistaHtml({ gastos = [], gastosMes = [], desde, hasta, preset, catFiltro = '', buscar = '', cats = [], pagosFijos = [], hoja = '', cuentaDe = () => '', fmt = (n) => String(n), esc = (s) => String(s) }) {
+    const diaLargo = (k, o) => new Date(`${k}T12:00:00Z`).toLocaleDateString('es-CO', { timeZone: 'UTC', ...o });
+    const rango = desde === hasta ? diaLargo(desde, { weekday: 'long', day: 'numeric', month: 'long' }) : `${diaLargo(desde, { day: 'numeric', month: 'short' })} – ${diaLargo(hasta, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    const mesNombre = diaLargo(`${hasta.slice(0, 7)}-15`, { month: 'long' });
+    const presets = [['hoy', 'Hoy'], ['ayer', 'Ayer'], ['mes', 'Este mes'], ['mesant', 'Mes pasado']];
+    // Pagos fijos del mes
+    const pf = pagosFijosDelMes({ items: pagosFijos, gastos: gastosMes, cats });
+    const pagados = pf.filter((p) => p.pagos.length).length;
+    const pfHtml = pf.map((p) => {
+        const ok = p.pagos.length > 0;
+        const ult = ok ? p.pagos[p.pagos.length - 1] : null;
+        const detalle = ok
+            ? `Pagado el ${esc(diaLargo(ult._dia, { day: 'numeric', month: 'short' }).replace('.', ''))} · ${esc(cuentaDe(ult))}${p.pagos.length > 1 ? ` · ${p.pagos.length} pagos` : ''}`
+            : 'Pendiente este mes';
+        return `<div class="gv-pf ${ok ? 'gv-pf--ok' : 'gv-pf--pend'}"${ok ? ` data-lc-gastos-dia="${esc(ult._dia)}" title="Ver el pago"` : ''}>
+            <span class="gv-pf-ic">${ok ? '✅' : '⏳'}</span>
+            <span class="gv-pf-txt"><b>${p.icon ? esc(p.icon) + ' ' : ''}${esc(p.nombre)}</b><small>${detalle}</small></span>
+            ${ok ? `<span class="gv-monto">−${fmt(p.total)}</span>` : `<button type="button" class="informes-action-btn" data-gv-pagar="${esc(p.nombre)}">💸 Registrar pago</button>`}
+        </div>`;
+    }).join('');
+    // Totales por categoría (filtran la lista)
+    const porCat = {};
+    gastos.forEach((g) => { const k = g.categoria || 'sin'; porCat[k] = (porCat[k] || 0) + Number(g.monto || 0); });
+    const total = gastos.reduce((t, g) => t + Number(g.monto || 0), 0);
+    const chips = [`<button type="button" class="gv-chip${catFiltro ? '' : ' active'}" data-gv-cat=""><span>Todos</span><b>−${fmt(total)}</b></button>`]
+        .concat(Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+            const c = cats.find((x) => x.id === k);
+            return `<button type="button" class="gv-chip${catFiltro === k ? ' active' : ''}" data-gv-cat="${esc(k)}"><span>${c ? esc(c.icon + ' ' + c.nombre) : '🧾 Sin categoría'}</span><b>−${fmt(v)}</b></button>`;
+        })).join('');
+    return `
+    <div class="gv">
+        <div class="gv-barra">
+            <div class="gv-presets">${presets.map(([k, t]) => `<button type="button" class="date-preset-btn${preset === k ? ' active' : ''}" data-gv-preset="${k}">${t}</button>`).join('')}</div>
+            <div class="gv-rango">${esc(rango)}</div>
+            <button type="button" class="informes-action-btn informes-action-btn--primary" data-gv-registrar>💸 Registrar gasto</button>
+        </div>
+        ${hoja}
+        <section class="gv-bloque">
+            <div class="gv-cab"><h3>Pagos fijos de ${esc(mesNombre)}</h3><span class="gv-cuenta-pf ${pagados === pf.length && pf.length ? 'ok' : ''}">${pagados} de ${pf.length} pagados</span><button type="button" class="gv-link" data-gv-pf-editar>✏️ Editar lista</button></div>
+            <div class="gv-pf-lista">${pfHtml || '<div class="hg-estado">No hay pagos fijos en la lista. Toca «Editar lista» para agregarlos.</div>'}</div>
+        </section>
+        <section class="gv-bloque">
+            <div class="gv-cab"><h3>Cada gasto</h3><span class="gv-sub">${gastos.length} gasto${gastos.length === 1 ? '' : 's'} · toca uno para corregirlo</span></div>
+            <div class="gv-chips">${chips}</div>
+            <input type="search" class="vd-input gv-buscar" id="gvBuscar" placeholder="Buscar: proveedor, luz, Iliana…" value="${esc(buscar)}" autocomplete="off">
+            <div id="gvLista">${gastosListaHtml({ gastos, catFiltro, buscar, cats, cuentaDe, fmt, esc })}</div>
+        </section>
+    </div>`;
+}
+function gastosListaHtml({ gastos = [], catFiltro = '', buscar = '', cats = [], cuentaDe = () => '', fmt = (n) => String(n), esc = (s) => String(s) }) {
+    const q = _gvNorm(buscar).trim();
+    const lista = gastos.filter((g) => (!catFiltro || (g.categoria || 'sin') === catFiltro))
+        .map((g) => ({ g, d: gastoFilaDatos(g, cats, cuentaDe) }))
+        .filter(({ d }) => !q || _gvNorm(`${d.titulo} ${d.extra} ${d.cuenta}`).includes(q));
+    if (!lista.length) return '<div class="hg-estado">No hay gastos con esos filtros.</div>';
+    const dias = {};
+    lista.forEach((x) => { (dias[x.g._dia] = dias[x.g._dia] || []).push(x); });
+    return Object.keys(dias).sort().reverse().map((dia) => {
+        const filas = dias[dia].slice().reverse();
+        const t = filas.reduce((s, x) => s + x.d.monto, 0);
+        const nombre = new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+        return `<div class="gv-dia">
+            <div class="gv-dia-cab"><span>${esc(nombre)}</span><span class="gv-monto">−${fmt(t)}</span></div>
+            <div class="gv-tabla">
+                <div class="gv-fila gv-fila--cab"><span>Hora</span><span>En qué</span><span>Cuenta</span><span class="gv-der">Monto</span></div>
+                ${filas.map(({ g, d }) => `<div class="gv-fila" data-lc-gastos-dia="${esc(dia)}" title="Ver o corregir">
+                    <span class="gv-hora">${esc(d.hora || (g.origen === 'caja' ? 'Cierre' : '—'))}</span>
+                    <span class="gv-que"><b>${esc(d.titulo)}</b>${d.extra ? `<small>${esc(d.extra)}</small>` : ''}</span>
+                    <span class="gv-cta">${esc(d.cuenta)}</span>
+                    <span class="gv-monto gv-der">−${fmt(d.monto)}</span>
+                </div>`).join('')}
+            </div>
+        </div>`;
+    }).join('');
+}
+// SYNC:gastos-vista:fin
+
+let _gvPreset = 'hoy', _gvDesde = null, _gvHasta = null, _gvCat = '', _gvBuscar = '';
+function _gvCuentaDe(g) {
+    const id = _normalizePaymentMethodId(g.paymentMethod);
+    if (g.paymentMethod === 'split') return 'Varias cuentas';
+    const m = findPaymentMethodOrOtro(id);
+    const nombre = m ? `${m.icon ? m.icon + ' ' : ''}${m.label}` : (id || '—');
+    return g.origen === 'caja' ? `${nombre} (cajón)` : nombre;
+}
+let _gvPfCargados = false;
+function _gvPagosFijos() {
+    return Array.isArray(_finanzasConfig.pagosFijos) ? _finanzasConfig.pagosFijos : PAGOS_FIJOS_DEFAULT;
+}
+// La lista se guarda sola en la config de finanzas (campo pagosFijos), sin tocar los costos fijos ni el margen.
+async function _gvCargarPagosFijos() {
+    try {
+        const doc = await firebaseDb.collection(CONFIG_COLLECTION).doc(FINANZAS_CONFIG_DOC_ID).get();
+        const d = (doc.exists && doc.data()) || {};
+        if (Array.isArray(d.pagosFijos)) _finanzasConfig.pagosFijos = d.pagosFijos;
+    } catch (_) { /* sin red: se usa la lista por defecto */ }
+    _gvPfCargados = true;
+}
+function _renderGastosVista() {
+    const wrap = document.getElementById('lcGastosWrap');
+    if (!wrap) return;
+    if (!_gvPfCargados) { _gvPfCargados = true; _gvCargarPagosFijos().then(() => { if (_lcModo === 'gastos') _renderGastosVista(); }); }
+    if (!_gvDesde) { const r = _datePresetRange(_gvPreset); _gvDesde = r.from; _gvHasta = r.to; }
+    const gastos = _gastosDelRango(_gvDesde, _gvHasta);
+    const mes = _gvHasta.slice(0, 7);
+    const finMes = _sumarDiasKey(_primerDiaMesKey(`${mes}-01`, 1), -1);
+    const gastosMes = _gastosDelRango(`${mes}-01`, finMes);
+    const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
+    const h = hojaDelDia({ dia: _gvDesde, hasta: _gvHasta, cierres, externos, normalizar: _normalizePaymentMethodId });
+    if (_gvCat && !gastos.some((g) => (g.categoria || 'sin') === _gvCat)) _gvCat = '';
+    wrap.innerHTML = gastosVistaHtml({
+        gastos, gastosMes, desde: _gvDesde, hasta: _gvHasta, preset: _gvPreset, catFiltro: _gvCat, buscar: _gvBuscar,
+        cats: getCategoriasGastos(), pagosFijos: _gvPagosFijos(), hoja: _hojaTablaHtml({ ...h, gastosClick: true }),
+        cuentaDe: _gvCuentaDe, fmt: formatMoney, esc: escapeHtml,
+    });
+}
+document.getElementById('lcGastosWrap')?.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-gv-preset]');
+    if (p) { _gvPreset = p.dataset.gvPreset; const r = _datePresetRange(_gvPreset); _gvDesde = r.from; _gvHasta = r.to; _renderGastosVista(); return; }
+    const c = e.target.closest('[data-gv-cat]');
+    if (c) { _gvCat = c.dataset.gvCat; _renderGastosVista(); return; }
+    if (e.target.closest('[data-gv-registrar]')) { openGastoModal(); return; }
+    const pagar = e.target.closest('[data-gv-pagar]');
+    if (pagar) { openGastoModal({ descripcion: pagar.dataset.gvPagar }); return; }
+    if (e.target.closest('[data-gv-pf-editar]')) { _openPagosFijosEditar(); return; }
+    if (e.target.closest('#lcGastosWrap [data-hoja-gastos]')) _openGastosDetalleModal(_gvDesde, _gvHasta);
+});
+document.getElementById('lcGastosWrap')?.addEventListener('input', (e) => {
+    if (e.target.id !== 'gvBuscar') return;
+    _gvBuscar = e.target.value;
+    const lista = document.getElementById('gvLista');
+    if (lista) lista.innerHTML = gastosListaHtml({ gastos: _gastosDelRango(_gvDesde, _gvHasta), catFiltro: _gvCat, buscar: _gvBuscar, cats: getCategoriasGastos(), cuentaDe: _gvCuentaDe, fmt: formatMoney, esc: escapeHtml });
+});
+
+// Editar la lista de pagos fijos (nombre, ícono y las palabras con que se reconoce el gasto). Se guarda en la config de finanzas.
+function _openPagosFijosEditar() {
+    document.getElementById('pagosFijosModal')?.remove();
+    let items = _gvPagosFijos().map((x) => ({ ...x }));
+    const overlay = document.createElement('div');
+    overlay.id = 'pagosFijosModal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:15000;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    const pintar = () => {
+        overlay.innerHTML = `<div class="gd-caja">
+            <div class="gd-cab">
+                <div>
+                    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Pagos fijos</div>
+                    <div style="font-size:1rem;font-weight:700;color:#fff;">Lo que se paga cada mes</div>
+                    <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">Un gasto del mes que tenga alguna de las palabras cuenta como pagado.</div>
+                </div>
+                <button type="button" data-pf-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
+            </div>
+            <div class="gd-lista">
+                ${items.map((it, i) => `<div class="gd-item pf-edit-fila">
+                    <input class="vd-input" data-pf-campo="icon" data-pf-i="${i}" value="${escapeHtml(it.icon || '')}" maxlength="4" aria-label="Ícono" style="width:56px;text-align:center;">
+                    <input class="vd-input" data-pf-campo="nombre" data-pf-i="${i}" value="${escapeHtml(it.nombre || '')}" maxlength="30" placeholder="Nombre" aria-label="Nombre">
+                    <input class="vd-input" data-pf-campo="palabras" data-pf-i="${i}" value="${escapeHtml(it.palabras || '')}" maxlength="120" placeholder="Palabras, separadas por coma" aria-label="Palabras">
+                    <button type="button" class="pm-icon-btn pm-icon-btn--del" data-pf-quitar="${i}" title="Quitar">🗑</button>
+                </div>`).join('') || '<div class="hg-estado">La lista está vacía.</div>'}
+                <button type="button" class="informes-action-btn" data-pf-agregar>＋ Agregar pago fijo</button>
+            </div>
+            <div class="gd-pie" style="justify-content:flex-end;gap:8px;">
+                <button type="button" class="informes-action-btn" data-pf-cerrar>Cancelar</button>
+                <button type="button" class="informes-action-btn informes-action-btn--primary" data-pf-guardar>Guardar</button>
+            </div>
+        </div>`;
+    };
+    pintar();
+    document.body.appendChild(overlay);
+    const cerrar = () => overlay.remove();
+    _bindOverlayClose(overlay, cerrar);
+    overlay.addEventListener('input', (e) => {
+        const el = e.target.closest('[data-pf-campo]');
+        if (el) items[Number(el.dataset.pfI)][el.dataset.pfCampo] = el.value;
+    });
+    overlay.addEventListener('click', async (e) => {
+        if (e.target.closest('[data-pf-cerrar]')) { cerrar(); return; }
+        if (e.target.closest('[data-pf-agregar]')) { items.push({ id: `pf_${Date.now()}`, nombre: '', icon: '📌', palabras: '' }); pintar(); return; }
+        const q = e.target.closest('[data-pf-quitar]');
+        if (q) { items.splice(Number(q.dataset.pfQuitar), 1); pintar(); return; }
+        if (!e.target.closest('[data-pf-guardar]')) return;
+        items = items.map((x) => ({ id: String(x.id || `pf_${Date.now()}`), nombre: String(x.nombre || '').trim(), icon: String(x.icon || '').trim(), palabras: String(x.palabras || '').trim() }))
+            .filter((x) => x.nombre);
+        const antes = _finanzasConfig.pagosFijos;
+        _finanzasConfig.pagosFijos = items;
+        try {
+            await firebaseDb.collection(CONFIG_COLLECTION).doc(FINANZAS_CONFIG_DOC_ID).set({ pagosFijos: items }, { merge: true });
+            cerrar();
+            showNotice('Lista de pagos fijos guardada.', 'ok');
+            _renderGastosVista();
+        } catch (_) {
+            _finanzasConfig.pagosFijos = antes;
+            showNotice('No se pudo guardar la lista.', 'error');
+        }
+    });
+}
+
 // ── LISTA CON EL FORMATO DE LA HOJA (días de Balance y meses de Por mes, 18 dic 2026) ─────────────────────────────
 // Encabezado naranja, Entró en verde, Salió en rojo, Quedó y Acumulado; una fila del total abajo. Se toca la fila
 // para ver el detalle (sin botones «Ver»).
@@ -39559,7 +39793,10 @@ function _renderLcTable() {
     const _hojaWrap = document.getElementById('lcHojaWrap');
     const _movWrap = document.getElementById('lcMovimientosWrap');
     if (_hojaWrap) _hojaWrap.style.display = _lcModo === 'hoja' ? '' : 'none';
-    if (_movWrap) _movWrap.style.display = _lcModo === 'hoja' ? 'none' : '';
+    if (_movWrap) _movWrap.style.display = _lcModo === 'hoja' || _lcModo === 'gastos' ? 'none' : '';
+    const _gastosWrap = document.getElementById('lcGastosWrap');
+    if (_gastosWrap) _gastosWrap.style.display = _lcModo === 'gastos' ? '' : 'none';
+    if (_lcModo === 'gastos') { _renderGastosVista(); return; }
     const _saldosGrid = document.getElementById('lcSaldosGrid');
     if (_saldosGrid) _saldosGrid.innerHTML = '';
     const _balHoja = document.getElementById('lcBalHoja');

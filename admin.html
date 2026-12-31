@@ -14022,6 +14022,68 @@
             .gd-acciones .gd-cuenta { flex:1 1 100%; }
             .gd-acciones .informes-action-btn { flex:1; }
         }
+        /* Finanzas → Gastos (31 dic 2026): hoy / mes, pagos fijos del mes y cada gasto. Montos de gasto en rojo. */
+        .gv { display:flex; flex-direction:column; gap:14px; }
+        .gv-barra { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        .gv-presets { display:flex; gap:6px; flex-wrap:wrap; }
+        .gv-rango { flex:1; min-width:140px; font-weight:700; color:#fff; text-transform:capitalize; }
+        .gv-bloque { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:14px 16px; }
+        .gv-cab { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+        .gv-cab h3 { margin:0; font-size:0.95rem; font-weight:800; color:#fff; text-transform:none; }
+        .gv-sub { color:var(--admin-muted); font-size:0.78rem; }
+        .gv-cuenta-pf { font-size:0.75rem; font-weight:800; padding:3px 10px; border-radius:999px; background:rgba(251,191,36,0.12); color:#fbbf24; }
+        .gv-cuenta-pf.ok { background:rgba(110,231,183,0.12); color:#6ee7b7; }
+        .gv-link { margin-left:auto; background:none; border:none; color:#ff9540; font:inherit; font-size:0.82rem; font-weight:700; cursor:pointer; }
+        .gv-pf-lista { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:8px; }
+        .gv-pf { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03); }
+        .gv-pf--ok { border-color:rgba(110,231,183,0.22); background:rgba(110,231,183,0.05); cursor:pointer; }
+        .gv-pf--pend { border-color:rgba(251,191,36,0.25); background:rgba(251,191,36,0.05); }
+        .gv-pf-ic { font-size:1.1rem; }
+        .gv-pf-txt { flex:1; min-width:0; display:flex; flex-direction:column; }
+        .gv-pf-txt b { color:#fff; font-size:0.9rem; }
+        .gv-pf-txt small { color:var(--admin-muted); font-size:0.74rem; }
+        .gv-pf--pend .gv-pf-txt small { color:#fbbf24; }
+        .gv-pf .informes-action-btn { white-space:nowrap; padding:6px 10px; font-size:0.78rem; }
+        .gv-monto { color:#ff5c5c; font-weight:800; white-space:nowrap; }
+        .gv-chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+        .gv-chip { display:inline-flex; gap:8px; align-items:center; padding:6px 12px; border-radius:999px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04); color:inherit; font:inherit; font-size:0.8rem; cursor:pointer; }
+        .gv-chip b { color:#ff5c5c; font-weight:800; }
+        .gv-chip.active { border-color:rgba(255,122,26,0.8); background:rgba(255,122,26,0.15); }
+        .gv-buscar { width:100%; margin-bottom:12px; }
+        .gv-dia + .gv-dia { margin-top:12px; }
+        .gv-dia-cab { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:10px 10px 0 0; background:rgba(255,122,26,0.9); color:#fff; font-weight:800; font-size:0.85rem; text-transform:capitalize; }
+        .gv-dia-cab .gv-monto { color:#fff; }
+        .gv-tabla { border:1px solid rgba(255,255,255,0.08); border-top:none; border-radius:0 0 10px 10px; overflow:hidden; }
+        .gv-fila { display:grid; grid-template-columns:80px minmax(0,1fr) 170px 120px; gap:12px; align-items:center; padding:9px 14px; border-top:1px solid rgba(255,255,255,0.06); cursor:pointer; }
+        .gv-fila:first-child { border-top:none; }
+        .gv-fila:not(.gv-fila--cab):hover { background:rgba(252,165,165,0.07); }
+        .gv-fila--cab { cursor:default; font-size:0.7rem; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:var(--admin-muted); background:rgba(255,255,255,0.03); }
+        .gv-hora { color:var(--admin-muted); font-size:0.8rem; }
+        .gv-que { min-width:0; display:flex; flex-direction:column; }
+        .gv-que b { color:#fff; font-size:0.88rem; }
+        .gv-que small { color:rgba(255,255,255,0.6); font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .gv-cta { font-size:0.82rem; color:rgba(255,255,255,0.8); }
+        .gv-der { text-align:right; }
+        .pf-edit-fila { display:flex; gap:8px; align-items:center; }
+        .pf-edit-fila input[data-pf-campo="nombre"] { flex:0 0 120px; }
+        .pf-edit-fila input[data-pf-campo="palabras"] { flex:1; min-width:0; }
+        /* Celular: cada gasto como tarjetica (hora y cuenta debajo); el computador no cambia. */
+        @media (max-width: 700px) {
+            .gv-rango { flex-basis:100%; order:-1; }
+            .gv-barra .informes-action-btn--primary { flex:1; }
+            .gv-bloque { padding:12px; }
+            .gv-pf-lista { grid-template-columns:1fr; }
+            .gv-fila--cab { display:none; }
+            .gv-fila { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"que monto" "meta meta"; gap:2px 10px; padding:10px 12px; }
+            .gv-que { grid-area:que; }
+            .gv-fila > .gv-monto { grid-area:monto; }
+            .gv-hora, .gv-cta { grid-area:meta; font-size:0.74rem; color:var(--admin-muted); }
+            .gv-hora { justify-self:start; }
+            .gv-cta { justify-self:end; }
+            .gv-que small { white-space:normal; }
+            .pf-edit-fila { flex-wrap:wrap; }
+            .pf-edit-fila input[data-pf-campo="palabras"] { flex-basis:100%; }
+        }
         .hg-estado { padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: var(--admin-muted); }
         .hg-estado.ok { font-weight: 700; background: rgba(110,231,183,0.08); border-color: rgba(110,231,183,0.25); color: #6ee7b7; }
         .hg-estado.bad { font-weight: 700; background: rgba(252,165,165,0.08); border-color: rgba(252,165,165,0.25); color: #fca5a5; }
@@ -15044,12 +15106,15 @@
                                             <button type="button" class="date-preset-btn active" data-lc-modo="hoja">Por día</button>
                                             <button type="button" class="date-preset-btn" data-lc-modo="dia">Balance</button>
                                             <button type="button" class="date-preset-btn" data-lc-modo="mes">Por mes</button>
+                                            <button type="button" class="date-preset-btn" data-lc-modo="gastos">Gastos</button>
                                         </div>
                                         <button type="button" class="informes-action-btn" id="refreshLibroContableBtn">↺ Actualizar</button>
                                     </div>
                                 </div>
                                 <!-- Por día: la hoja del día (como Roal Caja), lo llena _renderLcHoja() -->
                                 <div id="lcHojaWrap"></div>
+                                <!-- Gastos: hoy / mes, pagos fijos del mes y cada gasto (31 dic 2026), lo llena _renderGastosVista() -->
+                                <div id="lcGastosWrap" style="display:none;"></div>
                                 <!-- Balance / Por mes: tabla de movimientos -->
                                 <div id="lcMovimientosWrap" style="display:none;">
                                     <div id="lcBalHoja"></div>
