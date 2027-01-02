@@ -6457,7 +6457,7 @@ function openPaymentFlowModal(orderData) {
             <div class="support-field" id="paymentCashOptions" hidden>
                 <span>Pago en efectivo</span>
                 <select id="paymentCashChoice">
-                    <option value="" selected disabled>Escoge una opcion</option>
+                    <option value="" selected disabled>Escoge una opción</option>
                     <option value="completo">Tengo completo</option>
                     <option value="cambio">Necesito cambio</option>
                 </select>
@@ -7589,9 +7589,9 @@ function renderCartUI() {
     if (!shoppingCart.length) {
         const empty = document.createElement('p');
         empty.className = 'cart-empty';
-        empty.textContent = 'Todavia no has agregado productos al carrito.';
+        empty.textContent = 'Todavía no has agregado productos al carrito.';
         cartUI.list.appendChild(empty);
-        cartUI.summary.textContent = 'Tu carrito esta vacio.';
+        cartUI.summary.textContent = 'Tu carrito está vacío.';
         cartUI.checkout.disabled = true;
         cartUI.clear.disabled = true;
         syncOrderingAvailabilityUI();
@@ -8392,7 +8392,7 @@ function closeComboChoiceModal() {
     document.body.style.overflow = 'auto';
 }
 
-function createOrderCommentField() {
+function createOrderCommentField(productName = '', categoryName = '') {
     const wrap = document.createElement('label');
     wrap.style.display = 'flex';
     wrap.style.flexDirection = 'column';
@@ -8406,7 +8406,11 @@ function createOrderCommentField() {
 
     const textarea = document.createElement('textarea');
     textarea.rows = 3;
-    textarea.placeholder = 'Ej: sin salsas, sin vegetales, bien tostado';
+    const isBeverage = normalizeCategoryKey(categoryName).includes('bebidas')
+        || /\b(jugo|gaseosa|agua|hit)\b/.test(normalizeCategoryKey(productName));
+    textarea.placeholder = isBeverage
+        ? 'Ej: sin azúcar, bien frío'
+        : 'Ej: sin salsas, sin vegetales, bien tostado';
     textarea.style.width = '100%';
     textarea.style.padding = '12px 14px';
     textarea.style.borderRadius = '12px';
@@ -8499,7 +8503,7 @@ function openImageOptionModal(productName, categoryName, buttonId, extraOptions 
     optionButtons.style.gridTemplateColumns = '1fr';
     optionButtons.style.gap = '10px';
 
-    const commentField = createOrderCommentField();
+    const commentField = createOrderCommentField(productName, categoryName);
 
     optionItems.forEach((optionItem) => {
         const button = document.createElement('button');
@@ -8617,7 +8621,7 @@ function openProductCommentModal(productName, categoryName, buttonId, extraOptio
     description.style.lineHeight = '1.45';
     description.style.color = '#1B120B';
 
-    const commentField = createOrderCommentField();
+    const commentField = createOrderCommentField(productName, categoryName);
 
     const confirmButton = document.createElement('button');
     confirmButton.type = 'button';
@@ -8818,7 +8822,7 @@ function openBebidasYAdicionalesOptionsModal(productName, categoryName, buttonId
     optionButtons.style.gridTemplateColumns = '1fr';
     optionButtons.style.gap = '10px';
 
-    const commentField = createOrderCommentField();
+    const commentField = createOrderCommentField(productName, categoryName);
 
     function addBebidaOptionToCart(optionItem, flavor = '') {
         closeComboChoiceModal();
@@ -8976,7 +8980,7 @@ function openEntradasOptionsModal(productName, categoryName, buttonId, extraOpti
     optionButtons.style.gridTemplateColumns = '1fr';
     optionButtons.style.gap = '10px';
 
-    const commentField = createOrderCommentField();
+    const commentField = createOrderCommentField(productName, categoryName);
 
     entradaOptions.forEach((optionItem) => {
         const button = document.createElement('button');
@@ -9114,7 +9118,7 @@ function openCombosMixtosModal(productName, categoryName, buttonId, extraOptions
         drinkSelect.appendChild(option);
     });
 
-    const commentField = createOrderCommentField();
+    const commentField = createOrderCommentField(productName, categoryName);
 
     const confirmButton = document.createElement('button');
     confirmButton.type = 'button';
@@ -9318,7 +9322,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
     drinksTitle.style.fontFamily = 'Oswald, sans-serif';
     drinksTitle.style.fontSize = '0.98rem';
 
-    const commentField = createOrderCommentField();
+    const commentField = createOrderCommentField(productName, categoryName);
 
     const drinkSelectsContainer = document.createElement('div');
     drinkSelectsContainer.style.display = 'flex';

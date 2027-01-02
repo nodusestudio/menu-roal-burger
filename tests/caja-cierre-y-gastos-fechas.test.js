@@ -129,10 +129,15 @@ test('Por día (Finanzas): entró y salió por cuenta salen del cierre y de los 
 test('Finanzas: borrar o cambiar la cuenta de un gasto del cajón corrige el cierre con los mismos números', () => {
     const a = js.indexOf('// SYNC:gasto-cierre-editar:inicio');
     const b = js.indexOf('// SYNC:gasto-cierre-editar:fin');
-    const ea = js.indexOf('function efectivoEsperado(');
-    const cd = js.indexOf('function conteoDiferencia(');
-    assert.ok(a > 0 && b > a && ea > 0 && cd > 0);
-    const fuente = [js.slice(ea, js.indexOf('\n}\n', ea) + 2), js.slice(cd, js.indexOf('\n', cd)), js.slice(a, b)].join('\n');
+    const ea = js.indexOf('// SYNC:efectivo-esperado:inicio');
+    const eb = js.indexOf('// SYNC:efectivo-esperado:fin');
+    const cd = js.indexOf('// SYNC:efectivo-esperado:inicio');
+    const fuenteEe = ea >= 0 && eb > ea ? js.slice(ea, eb) : '';
+    const cdI = js.indexOf('function conteoDiferencia(');
+    const cdFin = cdI >= 0 ? js.indexOf('\n}', cdI) : -1;
+    const fuenteCd = cdI >= 0 && cdFin >= 0 ? js.slice(cdI, cdFin + 2) : '';
+    assert.ok(a > 0 && b > a && fuenteEe && fuenteCd);
+    const fuente = [fuenteEe, fuenteCd, js.slice(a, b)].join('\n');
     const { cierreConGastoCambiado } = new Function(`${fuente}\n return { cierreConGastoCambiado };`)();
     const cierre = {
         ingresosTotal: 900000, gastosTotal: 100000, grandTotal: 800000, fondoInicial: 50000,
