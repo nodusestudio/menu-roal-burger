@@ -22954,6 +22954,34 @@ document.getElementById('adjustPointsForm')?.addEventListener('submit', async (e
     }
 });
 
+// ── Reiniciar los puntos de todos los clientes (adminResetAllLoyaltyPoints) ────────────
+// Primero pregunta al servidor cuántos clientes tienen puntos (no cambia nada), lo muestra en la
+// ventana de confirmar de siempre y solo con «Dejar en cero» aplica el reinicio.
+document.getElementById('resetAllPointsBtn')?.addEventListener('click', async (event) => {
+    const btn = event.currentTarget;
+    if (!firebaseFunctions) { showNotice('Servicio no disponible.', 'error'); return; }
+    const llamar = firebaseFunctions.httpsCallable('adminResetAllLoyaltyPoints');
+    btn.disabled = true;
+    try {
+        const { data: previo } = await llamar({ confirmar: false });
+        if (!previo?.clientes) { showNotice('Nadie tiene puntos: ya está en cero.', 'ok'); return; }
+        const ok = await showConfirmModal({
+            title: '¿Dejar los puntos de todos en cero?',
+            message: `${previo.clientes.toLocaleString('es-CO')} clientes tienen ${Number(previo.puntos || 0).toLocaleString('es-CO')} puntos en total. Quedan todos en 0 y no se puede deshacer.`,
+            confirmText: 'Dejar en cero'
+        });
+        if (!ok) return;
+        const { data: hecho } = await llamar({ confirmar: true });
+        await fetchClients({ force: true });
+        renderClients();
+        showNotice(`Listo: ${Number(hecho?.clientes || 0).toLocaleString('es-CO')} clientes quedaron en 0 puntos.`, 'ok');
+    } catch (error) {
+        showNotice(`No se pudo reiniciar: ${error.message || 'error inesperado.'}`, 'error');
+    } finally {
+        btn.disabled = false;
+    }
+});
+
 // ── Historial de ajustes manuales de puntos (colección ajustes_puntos_lealtad) ────────────
 async function openAdjustPointsHistoryModal(client) {
     const modal = document.getElementById('adjustPointsHistoryModal');

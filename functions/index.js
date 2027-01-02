@@ -2387,6 +2387,53 @@ async function adjustLoyaltyPointsTransaction(db, clientId, requestedDelta, admi
     });
 }
 
+// Reinicio total de puntos (2027-01-02, pedido de Johan: "que todo quede en cero... a partir de
+// hoy empezamos a generar los puntos"). Solo admins. Con confirmar:false solo cuenta cuántos
+// clientes tienen puntos y cuántos en total (no cambia nada); con confirmar:true deja
+// puntosDisponibles y puntosAcumuladosTotal en 0 a todos y deja una línea en
+// ajustes_puntos_lealtad por cada cliente (se ve en «Historial de ajustes»).
+exports.adminResetAllLoyaltyPoints = onCall(
+    { region: 'us-central1', cors: ALLOWED_ORIGINS, timeoutSeconds: 300 },
+    async (request) => {
+        const adminUid = request.auth?.uid;
+        if (!adminUid) throw new HttpsError('unauthenticated', 'Debes iniciar sesión.');
+        const db = getFirestore();
+        const adminDoc = await db.collection('admins').doc(adminUid).get();
+        if (!adminDoc.exists) throw new HttpsError('permission-denied', 'No tienes permisos de administrador.');
+
+        const snap = await db.collection(CLIENTS_COLLECTION).get();
+        const conPuntos = snap.docs.filter((d) => {
+            const x = d.data() || {};
+            return (Number(x.puntosDisponibles) || 0) !== 0 || (Number(x.puntosAcumuladosTotal) || 0) !== 0;
+        });
+        const totalPuntos = conPuntos.reduce((s, d) => s + Math.max(0, Number(d.data()?.puntosDisponibles) || 0), 0);
+        if (request.data?.confirmar !== true) {
+            return { aplicado: false, clientes: conPuntos.length, puntos: totalPuntos };
+        }
+
+        const motivo = 'Reinicio del programa de puntos (todo en cero desde el 2 ene 2027)';
+        for (let i = 0; i < conPuntos.length; i += 200) {
+            const batch = db.batch();
+            conPuntos.slice(i, i + 200).forEach((d) => {
+                const previo = Math.max(0, Number(d.data()?.puntosDisponibles) || 0);
+                batch.update(d.ref, { puntosDisponibles: 0, puntosAcumuladosTotal: 0 });
+                batch.set(db.collection('ajustes_puntos_lealtad').doc(), {
+                    clientId: d.id,
+                    adminUid,
+                    requestedDelta: -previo,
+                    delta: -previo,
+                    reason: motivo,
+                    previousBalance: previo,
+                    newBalance: 0,
+                    createdAt: FieldValue.serverTimestamp()
+                });
+            });
+            await batch.commit();
+        }
+        return { aplicado: true, clientes: conPuntos.length, puntos: totalPuntos };
+    }
+);
+
 exports.adminAdjustLoyaltyPoints = onCall(
     { region: 'us-central1', cors: ALLOWED_ORIGINS },
     async (request) => {
