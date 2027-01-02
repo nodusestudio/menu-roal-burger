@@ -694,7 +694,7 @@ async function awardLoyaltyPointsTransaction(db, orderId, phoneDigits, subtotal)
 // 2026-10-12 el programa está oculto en el menú público). Los pedidos que se entreguen mientras
 // esté apagado NO se acreditan retroactivamente al volver a encenderlo (el trigger solo mira la
 // transición a 'entregado'). Los saldos existentes, el ajuste manual y la reversa no se tocan.
-const LOYALTY_ACCRUAL_ENABLED = false;
+const LOYALTY_ACCRUAL_ENABLED = true;
 
 exports.awardLoyaltyPoints = onDocumentWritten(
     { document: 'pedidos/{orderId}', region: 'us-central1' },
@@ -706,13 +706,21 @@ exports.awardLoyaltyPoints = onDocumentWritten(
         // { anulado: true, status: 'entregado' } en la MISMA actualización -- sin este chequeo,
         // cancelar un pedido que nunca se entregó de verdad le acreditaba puntos igual.
         if (!after || after.status !== 'entregado' || before?.status === 'entregado' || after.anulado === true) return;
+        // 2027-01-02 (regla de Johan): los puntos son el incentivo para pedir por la web -- solo
+        // suman los pedidos hechos en www.roalburger.com (source 'web'). Caja y WhatsApp no suman.
+        if (after.source !== 'web') return;
 
         const phoneDigits = String(after.customerPhoneDigits || '').replace(/\D/g, '');
         if (phoneDigits.length < 10) return;
 
         try {
             const db = getFirestore();
-            await awardLoyaltyPointsTransaction(db, event.params.orderId, phoneDigits, Number(after.subtotal || 0));
+            // Se gana solo por lo que el cliente paga en plata: la parte pagada con puntos o con
+            // crédito ROAL del minijuego no genera puntos nuevos.
+            const paidSubtotal = Math.max(0, Number(after.subtotal || 0)
+                - Math.max(0, Number(after.pointsDiscountAmount) || 0)
+                - Math.max(0, Number(after.gameCreditAmount) || 0));
+            await awardLoyaltyPointsTransaction(db, event.params.orderId, phoneDigits, paidSubtotal);
         } catch (err) {
             console.error(`awardLoyaltyPoints: fallo al acreditar puntos para pedido ${event.params.orderId}:`, err);
         }
@@ -2642,7 +2650,9 @@ exports.createManualWhatsAppOrder = onCall(
         // intenta canjear nada (igual que un checkout sin sesión).
         const customerPhoneDigits = String(data.customerPhone || '').replace(/\D+/g, '');
         const loyaltyClientId = customerPhoneDigits.length >= 10 ? buildClientId(customerPhoneDigits) : null;
-        const pointsToRedeemRequested = Math.max(0, Math.trunc(Number(data.pointsToRedeem) || 0));
+        // 2027-01-02 (regla de Johan): los puntos solo se canjean pidiendo por la web. Un pedido
+        // manual de WhatsApp desde Fodexa ya no canjea (se ignora lo que venga en pointsToRedeem).
+        const pointsToRedeemRequested = 0;
         let pointsRedeemed = 0;
         let pointsDiscountAmount = 0;
         if (loyaltyClientId && pointsToRedeemRequested > 0) {

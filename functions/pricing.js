@@ -24,6 +24,8 @@ const MISMATCH_LOG_TOLERANCE = 50; // COP — por debajo de esto, solo redondeos
 // Constantes de dinero: ÚNICA fuente = src/js/script-v2.js (el build las extrae a este JSON; ver scripts/extract-agent-constants.js).
 const KONSTANTES = require('./agent/geofence-data.json');
 const LOYALTY_POINT_VALUE_COP = KONSTANTES.LOYALTY_POINT_VALUE_COP; // 10 COP por punto: 100 puntos = $1.000
+// SYNC: src/js/script-v2.js LOYALTY_MAX_REDEEM_PCT -- tope del canje por pedido.
+const LOYALTY_MAX_REDEEM_PCT = 50;
 
 // SYNC: src/js/script-v2.js → normalizeCategoryKey (tests/precios-paridad.test.js lo comprueba)
 function normalizeCategoryKey(value) {
@@ -349,7 +351,8 @@ function resolveServerLineFloor(item, catalog, combosEspeciales, forceNoDiscount
 // computeLoyaltyRedemptionForItems abajo) sin duplicar el clamp -- misma fórmula, sin cambio de
 // comportamiento acá (ver esa función para el porqué de la extracción).
 function clampLoyaltyRedemption({ pointsToRedeemRequested, puntosDisponibles, loyaltyEligibleSubtotal }) {
-    const maxPointsByEligibleSubtotal = Math.floor(Number(loyaltyEligibleSubtotal || 0) / LOYALTY_POINT_VALUE_COP);
+    // 2027-01-02 (regla de Johan): con puntos se paga máximo el 50 % del subtotal elegible.
+    const maxPointsByEligibleSubtotal = Math.floor(Number(loyaltyEligibleSubtotal || 0) * LOYALTY_MAX_REDEEM_PCT / 100 / LOYALTY_POINT_VALUE_COP);
     const pointsRedeemed = Math.max(0, Math.min(
         Math.floor(Number(pointsToRedeemRequested) || 0),
         Math.max(0, Number(puntosDisponibles) || 0),

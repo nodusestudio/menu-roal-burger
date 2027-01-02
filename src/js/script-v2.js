@@ -1269,7 +1269,9 @@ const LOYALTY_POINT_VALUE_COP = 10;
 // Interruptor de la parte VISIBLE del programa de puntos en el menú público (banner, saldo en el
 // perfil y canje en el checkout). En false los puntos se siguen acumulando en segundo plano, pero
 // el cliente no los ve ni los puede canjear. Para volver a mostrarlos: true.
-const LOYALTY_UI_VISIBLE = false;
+const LOYALTY_UI_VISIBLE = true;
+// SYNC: functions/pricing.js LOYALTY_MAX_REDEEM_PCT -- con puntos se paga máximo el 50 % del subtotal elegible.
+const LOYALTY_MAX_REDEEM_PCT = 50;
 
 // Los puntos solo se pueden CANJEAR en estas categorías (a pedido del negocio) -- combos,
 // promociones (Recomendado del día/cupones) y el resto de categorías no aplican. No afecta cómo
@@ -1308,7 +1310,7 @@ function getLoyaltyEligibleCartSubtotal() {
 function getCheckoutMaxRedeemablePoints() {
     if (!LOYALTY_UI_VISIBLE) return 0;
     const available = Math.max(0, Number(activeCustomerProfile?.puntosDisponibles) || 0);
-    const maxByEligibleSubtotal = Math.floor(getLoyaltyEligibleCartSubtotal() / LOYALTY_POINT_VALUE_COP);
+    const maxByEligibleSubtotal = Math.floor(getLoyaltyEligibleCartSubtotal() * LOYALTY_MAX_REDEEM_PCT / 100 / LOYALTY_POINT_VALUE_COP);
     return Math.max(0, Math.min(available, maxByEligibleSubtotal));
 }
 
