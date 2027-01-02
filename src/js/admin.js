@@ -765,7 +765,7 @@ function _posSinChecklist(titleHtml, ings, textoSin, onDone) {
     const vegs = sinSalsas.filter((i) => POS_VEG_RE.test(i));
     const pre = (ing) => low.includes(`sin ${ing.toLowerCase()}`) || (/sin vegetales/.test(low) && vegs.includes(ing));
     const vegHtml = vegs.length >= 2
-        ? `<label class="pos-sin-opt pos-sin-grp"><input type="checkbox" data-g="veg"${vegs.every(pre) ? ' checked' : ''}><span>🥬 Sin vegetales</span></label>` : '';
+        ? `<label class="pos-sin-opt pos-sin-grp"><input type="checkbox" data-g="veg"${vegs.every(pre) ? ' checked' : ''}><span>Sin vegetales</span></label>` : '';
     const sLabel = (s) => `${s.name} (${s.tipo})`;
     // Estado inicial de salsas a partir del texto ya escrito
     let modo = /poca salsa/.test(low) ? 'poca' : '';
@@ -779,9 +779,9 @@ function _posSinChecklist(titleHtml, ings, textoSin, onDone) {
         const btn = (m, txt) => `<button type="button" class="pos-sal-mode${modo === m ? ' on-' + m : ''}" data-m="${m}">${txt}</button>`;
         const chips = (modo === 'con' || modo === 'sin')
             ? `<div class="pos-salsas-label" style="font-size:0.74rem;opacity:.8;margin-top:8px;">${modo === 'sin' ? '¿Cuáles quitar? (si no marcas ninguna, se quitan todas)' : '¿Cuáles lleva?'}</div>`
-              + `<div class="pos-salsas-chips" style="margin:6px 0 0;">${POS_SALSAS.map((s, i) => `<button type="button" class="pos-salsa-chip pos-sal-pick${picks.has(i) ? (modo === 'sin' ? ' off' : ' on') : ''}" data-s="${i}">${escapeHtml(sLabel(s))}</button>`).join('')}</div>`
+              + `<div class="pos-salsas-chips" style="margin:8px 0 0;">${POS_SALSAS.map((s, i) => `<button type="button" class="pos-salsa-chip pos-sal-pick${picks.has(i) ? (modo === 'sin' ? ' off' : ' on') : ''}" data-s="${i}">${escapeHtml(sLabel(s))}</button>`).join('')}</div>`
             : '';
-        return `<div class="pos-salsas-label" style="font-size:0.78rem;font-weight:700;margin-top:10px;">🥫 Salsas</div>`
+        return `<div class="pos-salsas-label" style="font-size:0.78rem;font-weight:700;margin-top:8px;">Salsas</div>`
             + `<div class="pos-sal-modes">${btn('con', 'Con salsas')}${btn('poca', '💧 Poca salsa')}${btn('sin', 'Sin salsas')}</div>${chips}`;
     };
     const body = `<div class="pos-sin-list">${vegHtml}`
@@ -947,7 +947,7 @@ function openPosSalsasModal() {
     box.style.justifyContent = 'flex-start';
     const pintar = () => {
         box.innerHTML = POS_SALSAS.map((s) => `<button type="button" class="combo-sabor-chip${sel.includes(s.name) ? ' selected' : ''}" data-salsa="${escapeHtml(s.name)}">${escapeHtml(s.name)} <small style="opacity:.65">(${escapeHtml(s.tipo)})</small></button>`).join('')
-            + `<button type="button" class="combo-sabor-chip${sel.includes(POS_SALSAS_AZAR) ? ' selected' : ''}" data-salsa="${POS_SALSAS_AZAR}">🎲 ${POS_SALSAS_AZAR}</button>`;
+            + `<button type="button" class="combo-sabor-chip${sel.includes(POS_SALSAS_AZAR) ? ' selected' : ''}" data-salsa="${POS_SALSAS_AZAR}">${POS_SALSAS_AZAR}</button>`;
     };
     pintar();
     box.addEventListener('click', (e) => {
@@ -1115,7 +1115,7 @@ function renderClientAddrChips(addresses) {
     list.innerHTML = addresses.filter(Boolean).map((addr) =>
         `<div class="client-addr-chip" data-addr="${escapeHtml(addr)}">
             <span class="client-addr-text">${escapeHtml(addr)}</span>
-            <button type="button" class="client-addr-del" aria-label="Eliminar direccion">🗑</button>
+            <button type="button" class="client-addr-del" aria-label="Eliminar direccion"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>
         </div>`
     ).join('');
 }
@@ -1146,7 +1146,7 @@ function showConfirmModal({ icon = '⚠️', title, message = '', confirmText = 
         overlay.id = '_genericConfirmOverlay';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:1rem;';
         overlay.innerHTML = `
-            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:18px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
+            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:16px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
                 <div style="font-size:2rem;margin-bottom:0.75rem;">${icon}</div>
                 <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">${escapeHtml(title || '')}</h3>
                 ${message ? `<p style="margin:0 0 1.25rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">${escapeHtml(message)}</p>` : '<div style="margin-bottom:0.9rem;"></div>'}
@@ -1190,8 +1190,8 @@ function finanzasDesbloquear(motivo = 'Esta parte es de Finanzas') {
         overlay.id = '_finanzasPinOverlay';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:1rem;';
         overlay.innerHTML = `
-            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:18px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
-                <div style="font-size:2rem;margin-bottom:0.75rem;">🔒</div>
+            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:16px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
+                <div style="font-size:2rem;margin-bottom:0.75rem;"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg></div>
                 <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">${escapeHtml(motivo)}</h3>
                 <p style="margin:0 0 1rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">Ingresa el PIN de supervisor para entrar.</p>
                 <input id="_finanzasPinInput" class="vd-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="text-align:center;font-size:1.3rem;letter-spacing:0.4em;margin-bottom:1.1rem;width:100%;">
@@ -1291,10 +1291,10 @@ function finanzasDesbloquear(motivo = 'Esta parte es de Finanzas') {
         const ov = document.createElement('div');
         ov.id = '_genericConfirmOverlay';
         ov.setAttribute('data-forma', 'libre');
-        ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
-        const bt = 'min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.07);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;';
-        ov.innerHTML = `<div role="alertdialog" aria-modal="true" style="background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.07);width:min(100%,var(--modal-w-estandar,560px));padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
-            <strong style="display:block;font-size:1.05rem;margin-bottom:6px">¿Qué deseas hacer?</strong>
+        ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+        const bt = 'min-height:36px;padding:0 16px;border:1px solid rgba(255,255,255,.07);color:#fff;font-weight:700;cursor:pointer;font-family:inherit;';
+        ov.innerHTML = `<div role="alertdialog" aria-modal="true" style="background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.07);width:min(100%,var(--modal-w-estandar,560px));padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+            <strong style="display:block;font-size:1.05rem;margin-bottom:8px">¿Qué deseas hacer?</strong>
             <p style="margin:0 0 16px;opacity:.85;font-size:.9rem">Hay cambios sin guardar en esta ventana. Si sales ahora se pierden.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
                 <button type="button" data-fv="descartar" style="${bt}background:rgba(248,113,113,.15);border-color:rgba(248,113,113,.5)">Descartar cambios</button>
@@ -1426,13 +1426,13 @@ function promptTransferBankChoice() {
         overlay.id = '_transferBankOverlay';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:1rem;';
         overlay.innerHTML = `
-            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:18px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
-                <div style="font-size:2rem;margin-bottom:0.75rem;">🏦</div>
+            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:16px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
+                <div style="font-size:2rem;margin-bottom:0.75rem;"><svg class=fx-i aria-hidden=true><use href=#i-landmark /></svg></div>
                 <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">¿Por dónde entró la transferencia?</h3>
                 <p style="margin:0 0 1.25rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">El cliente eligió pagar por transferencia. Indica a qué cuenta llegó antes de cerrar el pedido.</p>
                 <div style="display:flex;gap:0.75rem;">
-                    <button type="button" id="_tbBancolombiaBtn" style="flex:1;padding:0.85rem;border-radius:10px;border:none;background:#2f6fdd;color:#fff;font-size:0.9rem;font-weight:700;cursor:pointer;">🏦 Bancolombia</button>
-                    <button type="button" id="_tbNequiBtn" style="flex:1;padding:0.85rem;border-radius:10px;border:none;background:#6a1b9a;color:#fff;font-size:0.9rem;font-weight:700;cursor:pointer;">💜 Nequi</button>
+                    <button type="button" id="_tbBancolombiaBtn" style="flex:1;padding:0.85rem;border-radius:8px;border:none;background:#2f6fdd;color:#fff;font-size:0.9rem;font-weight:700;cursor:pointer;"><svg class=fx-i aria-hidden=true><use href=#i-landmark /></svg> Bancolombia</button>
+                    <button type="button" id="_tbNequiBtn" style="flex:1;padding:0.85rem;border-radius:8px;border:none;background:#6a1b9a;color:#fff;font-size:0.9rem;font-weight:700;cursor:pointer;"><svg class=fx-i aria-hidden=true><use href=#i-heart /></svg> Nequi</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);
@@ -1452,11 +1452,11 @@ function showPromptModal({ icon = '✎', title, message = '', placeholder = '', 
         overlay.id = '_genericPromptOverlay';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:1rem;';
         overlay.innerHTML = `
-            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:18px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
+            <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:16px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
                 <div style="font-size:2rem;margin-bottom:0.75rem;">${icon}</div>
                 <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">${escapeHtml(title || '')}</h3>
                 ${message ? `<p style="margin:0 0 0.9rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">${escapeHtml(message)}</p>` : ''}
-                <input type="text" id="_gpInput" placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.18);border-radius:10px;color:#fff;padding:10px 12px;font-size:0.9rem;margin-bottom:1.1rem;outline:none;font-family:'Space Grotesk',sans-serif;">
+                <input type="text" id="_gpInput" placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.18);border-radius:8px;color:#fff;padding:8px 16px;font-size:0.9rem;margin-bottom:1.1rem;outline:none;font-family:'Space Grotesk',sans-serif;">
                 <div style="display:flex;gap:0.75rem;">
                     <button type="button" id="_gpCancelBtn" class="informes-action-btn" style="flex:1;">${escapeHtml(cancelText)}</button>
                     <button type="button" id="_gpAcceptBtn" class="informes-action-btn informes-action-btn--primary" style="flex:1;">${escapeHtml(confirmText)}</button>
@@ -1632,7 +1632,7 @@ function _adminPopup(text, type = 'ok', ms) {
     card.className = `admin-popup admin-popup--${t}`;
     card.dataset.msg = msg; card.dataset.type = t;
     card.setAttribute('role', t === 'error' ? 'alert' : 'status');
-    card.innerHTML = `<span class="admin-popup-ico" aria-hidden="true">${_POPUP_ICONOS[t]}</span><span class="admin-popup-txt"></span><button type="button" class="admin-popup-x" aria-label="Cerrar aviso">✕</button>`;
+    card.innerHTML = `<span class="admin-popup-ico" aria-hidden="true">${_POPUP_ICONOS[t]}</span><span class="admin-popup-txt"></span><button type="button" class="admin-popup-x" aria-label="Cerrar aviso"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>`;
     card.querySelector('.admin-popup-txt').textContent = msg;
     card.addEventListener('click', () => cerrar(card));
     lista.appendChild(card);
@@ -1967,11 +1967,11 @@ function tvRender() {
             <div><strong>${cfg.pausada ? 'En pausa' : 'En rotación'}</strong><br><span class="tvc-sub">${cfg.pausada ? 'La TV se queda quieta en el producto que muestra.' : `Cambia de producto cada ${tvDuracion(cfg.segundos)}.`}</span></div>
             <div class="tvc-acciones">
                 <button type="button" class="section-action-btn primary" data-tv-act="${cfg.pausada ? 'reanudar' : 'pausar'}">${cfg.pausada ? '▶ Reanudar' : '⏸ Pausar'}</button>
-                <button type="button" class="section-action-btn" data-tv-act="abrir">📺 Abrir pantalla</button>
-                <button type="button" class="section-action-btn" data-tv-act="copiar">🔗 Copiar enlace</button>
+                <button type="button" class="section-action-btn" data-tv-act="abrir"><svg class=fx-i aria-hidden=true><use href=#i-tv /></svg> Abrir pantalla</button>
+                <button type="button" class="section-action-btn" data-tv-act="copiar"><svg class=fx-i aria-hidden=true><use href=#i-link /></svg> Copiar enlace</button>
             </div>
         </div>
-        ${vacia && cfg.modo !== 'todo' ? '<div class="tvc-aviso">⚠️ Con el filtro actual no hay ningún producto disponible, así que la TV está mostrando todo el menú. Revisa la pestaña Contenido.</div>' : ''}
+        ${vacia && cfg.modo !== 'todo' ? '<div class="tvc-aviso"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Con el filtro actual no hay ningún producto disponible, así que la TV está mostrando todo el menú. Revisa la pestaña Contenido.</div>' : ''}
         <div class="tvc-stats">
             <div class="tvc-stat"><b>${enRotacion}</b><small>productos en rotación</small></div>
             <div class="tvc-stat"><b>${tvDuracion(vuelta)}</b><small>dura una vuelta completa</small></div>
@@ -1995,7 +1995,7 @@ function tvRender() {
         ${cfg.modo === 'categorias' ? `<div class="tvc-grupo">Categorías a mostrar</div><div class="tvc-chips">${cats.map((c) => `<label class="tvc-chip${selCats.has(_tvNorm(c.name)) ? ' on' : ''}${cuenta(c) ? '' : ' off'}"><input type="checkbox" data-tv-cat value="${escapeHtml(c.name)}"${selCats.has(_tvNorm(c.name)) ? ' checked' : ''}${cuenta(c) ? '' : ' disabled'}>${escapeHtml(c.name)} · ${cuenta(c)}</label>`).join('') || '<span class="admin-hint">No hay categorías activas.</span>'}</div>` : ''}
         ${cfg.modo === 'productos' ? `<div class="tvc-fila"><input type="search" class="tvc-buscar" data-tv-buscar placeholder="Buscar producto o categoría…" value="${escapeHtml(tvState.busqueda)}"><button type="button" class="section-action-btn" data-tv-act="marcar">Marcar visibles</button><button type="button" class="section-action-btn" data-tv-act="quitar">Quitar visibles</button><span class="admin-hint">${cfg.productos.length} elegidos</span></div><div id="tvListaProductos"></div>` : ''}
         <p class="admin-hint">Solo pueden salir productos activos, con foto y de una categoría activa. Hoy cumplen eso ${base.length} de ${productsState.length}.</p>
-        ${vacia && cfg.modo !== 'todo' ? '<div class="tvc-aviso">⚠️ Ahora mismo no hay nada elegido: la TV muestra todo el menú hasta que elijas algo.</div>' : ''}`;
+        ${vacia && cfg.modo !== 'todo' ? '<div class="tvc-aviso"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Ahora mismo no hay nada elegido: la TV muestra todo el menú hasta que elijas algo.</div>' : ''}`;
     if (cfg.modo === 'productos') tvPintarProductos();
 
     // Tiempos
@@ -2021,7 +2021,7 @@ function tvRender() {
     // Videos
     panel('videos').innerHTML = `
         <div class="tvc-proximo">
-            <h3>🎬 Videos entre productos</h3>
+            <h3><svg class=fx-i aria-hidden=true><use href=#i-film /></svg> Videos entre productos</h3>
             <p>Próximamente: aquí podrás cargar tus videos y elegir cada cuántos productos se intercalan.<br>La pantalla ya está lista para recibirlos.</p>
         </div>`;
 }
@@ -2520,7 +2520,7 @@ function showChatRoalCostAlertToast(costUsd, thresholdUsd) {
     const toast = document.createElement('div');
     toast.className = 'chatroal-msg-toast chatroal-msg-toast--cost';
     toast.innerHTML = `
-        <strong>💰 Gasto de IA alto hoy</strong>
+        <strong><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Gasto de IA alto hoy</strong>
         <p>Ya llevamos ~$${costUsd.toFixed(2)} USD (tu aviso está en $${thresholdUsd.toFixed(2)}). Clic para ver el detalle.</p>
     `;
     toast.addEventListener('click', () => {
@@ -2899,7 +2899,7 @@ function showRedesToast({ clave, titulo, texto, esComentario }) {
     toast.className = 'chatroal-msg-toast chatroal-msg-toast--redes';
     toast.dataset.clave = clave;
     toast.innerHTML = `
-        <button type="button" class="chatroal-msg-toast__close" aria-label="Cerrar aviso">✕</button>
+        <button type="button" class="chatroal-msg-toast__close" aria-label="Cerrar aviso"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
         <strong>${escapeHtml(titulo)}</strong>
         <p>${escapeHtml(String(texto || '(sin texto)').slice(0, 140))}</p>
     `;
@@ -3128,12 +3128,12 @@ function _enVivoPintarPanel() {
         const nom = _enVivoNombre(d.cid);
         const quien = d.cid ? `<span style="font-weight:700">👤 ${escapeHtml(nom || 'Cliente registrado')}</span>` : '<span style="opacity:.6">Sin cuenta (anónimo)</span>';
         const items = (d.items || []).map((i) => `<div style="padding-left:${i.h ? 18 : 0}px;opacity:${i.h ? 0.8 : 1}">${i.h ? '↳ ' : ''}${escapeHtml(String(i.q))}× ${escapeHtml(i.n)}${i.p ? ` · ${escapeHtml(formatMoney(i.p * i.q))}` : ''}</div>`).join('');
-        return `<div style="border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:9px 11px;margin-bottom:8px;background:rgba(255,255,255,.04)">
+        return `<div style="border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 8px;margin-bottom:8px;background:rgba(255,255,255,.04)">
             <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><b style="color:${col}">${txt}</b><span style="opacity:.7">${d.disp === 'movil' ? '📱' : '💻'} ${escapeHtml(d.fuente || 'directo')} · en la página hace ${escapeHtml(hace(d.inicio))}</span></div>
-            <div style="margin-top:3px;font-size:13px">${quien}</div>
-            ${items ? `<div style="margin-top:6px;font-size:13px">${items}<div style="margin-top:4px;font-weight:800">Total: ${escapeHtml(formatMoney(d.total))}</div></div>` : ''}</div>`;
+            <div style="margin-top:4px;font-size:13px">${quien}</div>
+            ${items ? `<div style="margin-top:8px;font-size:13px">${items}<div style="margin-top:4px;font-weight:800">Total: ${escapeHtml(formatMoney(d.total))}</div></div>` : ''}</div>`;
     }).join('');
-    cuerpo.innerHTML = filas || '<p style="opacity:.6;text-align:center;margin:20px 0">Nadie en la página en este momento.</p>';
+    cuerpo.innerHTML = filas || '<p style="opacity:.6;text-align:center;margin:24px 0">Nadie en la página en este momento.</p>';
     const r = _enVivo.modal?.querySelector('#enVivoResumen');
     if (r) r.textContent = `Desde que abriste el panel han entrado ${_enVivo.vistos.size} visitante${_enVivo.vistos.size === 1 ? '' : 's'}. El histórico (por día y hora) está en Informes › Tráfico.`;
 }
@@ -3141,11 +3141,11 @@ function _enVivoAbrir() {
     let m = _enVivo.modal;
     if (!m) {
         m = document.createElement('div'); m.id = 'enVivoModal';
-        m.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10450;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
-        m.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border-radius:12px;max-width:560px;width:100%;max-height:min(82vh,720px);display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.5)">
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>🟢 En vivo · menú público</strong><button type="button" data-ev-cerrar style="background:none;border:0;color:inherit;font-size:22px;cursor:pointer">×</button></div>
-            <div id="enVivoCuerpo" style="padding:12px 16px;overflow-y:auto;flex:1;min-height:0"></div>
-            <div id="enVivoResumen" style="padding:6px 16px 10px;font-size:11px;opacity:.6"></div></div>`;
+        m.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10450;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+        m.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border-radius:16px;max-width:560px;width:100%;max-height:min(82vh,720px);display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>En vivo · menú público</strong><button type="button" data-ev-cerrar style="background:none;border:0;color:inherit;font-size:22px;cursor:pointer">×</button></div>
+            <div id="enVivoCuerpo" style="padding:16px 16px;overflow-y:auto;flex:1;min-height:0"></div>
+            <div id="enVivoResumen" style="padding:8px 16px 8px;font-size:11px;opacity:.6"></div></div>`;
         _enVivo.modal = m;
         m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ev-cerrar]')) { m.style.display = 'none'; _enVivo.abierto = false; } });
     }
@@ -3270,8 +3270,8 @@ function showPasswordResetRequestToast(message) {
     if (phoneKey) toast.dataset.phone = phoneKey;
     toast.setAttribute('role', 'alert');
     toast.innerHTML = `
-        <button type="button" class="chatroal-msg-toast__close" aria-label="Cerrar aviso">✕</button>
-        <strong>🔑 Solicitud de reinicio de contraseña</strong>
+        <button type="button" class="chatroal-msg-toast__close" aria-label="Cerrar aviso"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
+        <strong><svg class=fx-i aria-hidden=true><use href=#i-key /></svg> Solicitud de reinicio de contraseña</strong>
         <p class="chatroal-msg-toast__name">${escapeHtml(message.customerName)}</p>
         <p>📱 ${escapeHtml(message.customerPhone)} · ${escapeHtml(timeLabel)}</p>
         <p class="chatroal-msg-toast__hint">Confirma con el cliente por WhatsApp antes de resetear. Clic para abrir Mensajes.</p>
@@ -4899,19 +4899,19 @@ function renderCambiosHorario() {
     if (!panel) return;
     const lista = _normalizeCambiosHorario(horarioState.cambiosHorario);
     panel.innerHTML = lista.length ? `
-        <label class="pm-form-label" style="display:block;margin:14px 0 6px;">Cambios de horario programados</label>
+        <label class="pm-form-label" style="display:block;margin:16px 0 8px;">Cambios de horario programados</label>
         <div class="pm-list">${lista.map((c) => `
             <div class="pm-method-card" data-ch-id="${escapeHtml(c.id)}">
                 <div class="pm-method-header">
                     <span class="pm-method-name">
                         <span class="pm-method-icon">🕓</span>Desde el ${escapeHtml(_cpFmtFecha(c.desde))}
-                        <span class="pm-subs-badges"><span class="pm-sub-badge">📅 Programado</span></span>
+                        <span class="pm-subs-badges"><span class="pm-sub-badge"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg> Programado</span></span>
                     </span>
                     <div class="pm-method-actions">
                         <button type="button" class="pm-icon-btn pm-icon-btn--del" data-ch-delete="${escapeHtml(c.id)}" title="Eliminar">🗑️</button>
                     </div>
                 </div>
-                <p style="margin:6px 0 0;font-size:0.8rem;color:var(--admin-muted);">${escapeHtml(_chResumen(c))}${c.etiquetaHorario ? ` · 💬 ${escapeHtml(c.etiquetaHorario)}` : ''}</p>
+                <p style="margin:8px 0 0;font-size:0.8rem;color:var(--admin-muted);">${escapeHtml(_chResumen(c))}${c.etiquetaHorario ? ` · 💬 ${escapeHtml(c.etiquetaHorario)}` : ''}</p>
             </div>`).join('')}
         </div>` : '';
     panel.querySelectorAll('[data-ch-delete]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -5013,7 +5013,7 @@ function renderAlmuerzoPromoAdmin() {
             </div>
             <fieldset class="admin-field full" style="border:0;padding:0;margin:0;">
                 <label>Días que se muestra</label>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
                     ${nombres.map(([v, n]) => `<label class="horario-dia-chip"><input type="checkbox" name="apDia" value="${v}" ${dias.includes(Number(v)) ? 'checked' : ''}> ${n}</label>`).join('')}
                 </div>
             </fieldset>
@@ -5026,9 +5026,9 @@ function renderAlmuerzoPromoAdmin() {
             <div class="admin-field full">
                 <label for="apImagen">Imagen del anuncio (ruta)</label>
                 <input type="text" id="apImagen" value="${escapeHtml(c.imagen)}" placeholder="/anuncios/almuerzo-combo-mediano.webp">
-                <small style="color:var(--admin-muted);display:block;margin-top:6px;">Para cambiar el anuncio, súbelo a la carpeta anuncios del proyecto y pon aquí su ruta.</small>
+                <small style="color:var(--admin-muted);display:block;margin-top:8px;">Para cambiar el anuncio, súbelo a la carpeta anuncios del proyecto y pon aquí su ruta.</small>
             </div>
-            <div class="admin-field full"><img src="${escapeHtml(c.imagen)}" alt="" style="max-width:220px;border-radius:12px;"></div>
+            <div class="admin-field full"><img src="${escapeHtml(c.imagen)}" alt="" style="max-width:220px;border-radius:16px;"></div>
             <div class="admin-field full"><button type="button" class="informes-action-btn informes-action-btn--primary" id="apGuardar">Guardar anuncio</button></div>
         </div>`;
     document.getElementById('apGuardar')?.addEventListener('click', async () => {
@@ -5065,8 +5065,8 @@ function renderCierresProgramados() {
                 const activo = _cierreProgramadoActivoAhora(c);
                 const futuro = c.fechaInicio > hoy;
                 const estado = activo
-                    ? '<span class="pm-sub-badge" style="background:rgba(255,107,107,0.22);color:#ff9b9b;">🔴 Cerrado ahora</span>'
-                    : (futuro ? '<span class="pm-sub-badge">📅 Programado</span>' : '<span class="pm-sub-badge">⏳ En curso</span>');
+                    ? '<span class="pm-sub-badge" style="background:rgba(255,107,107,0.22);color:#ff9b9b;">Cerrado ahora</span>'
+                    : (futuro ? '<span class="pm-sub-badge"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg> Programado</span>' : '<span class="pm-sub-badge"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> En curso</span>');
                 return `
                 <div class="pm-method-card" data-cp-id="${escapeHtml(c.id)}">
                     <div class="pm-method-header">
@@ -5079,7 +5079,7 @@ function renderCierresProgramados() {
                             <button type="button" class="pm-icon-btn pm-icon-btn--del" data-cp-delete="${escapeHtml(c.id)}" title="Eliminar">🗑️</button>
                         </div>
                     </div>
-                    ${c.motivo ? `<p style="margin:6px 0 0;font-size:0.8rem;color:var(--admin-muted);">💬 ${escapeHtml(c.motivo)}</p>` : ''}
+                    ${c.motivo ? `<p style="margin:8px 0 0;font-size:0.8rem;color:var(--admin-muted);">💬 ${escapeHtml(c.motivo)}</p>` : ''}
                 </div>`;
             }).join('') : '<p class="empty-state">No hay cierres programados.</p>'}
         </div>
@@ -5462,8 +5462,8 @@ function _buildVariantesHTML(opt) {
             <div class="upgrades-variant-head" data-v-idx="${vi}">
                 <span class="upgrades-variant-head-name">${escapeHtml(v.nombre || 'Sin nombre')}</span>
                 <span class="upgrades-variant-head-price">+${formatMoney(Number(v.precio_extra || 0))}</span>
-                <button type="button" class="upgrades-variant-chevron" data-v-idx="${vi}" title="Expandir">▼</button>
-                <button type="button" class="upgrades-variant-del" data-v-idx="${vi}" title="Eliminar">🗑</button>
+                <button type="button" class="upgrades-variant-chevron" data-v-idx="${vi}" title="Expandir"><svg class=fx-i aria-hidden=true><use href=#i-chevron-down /></svg></button>
+                <button type="button" class="upgrades-variant-del" data-v-idx="${vi}" title="Eliminar"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>
             </div>
             <div class="upgrades-variant-body" data-v-body="${vi}" hidden style="display:none;">
                 <div class="upgrades-detail-row">
@@ -5489,8 +5489,8 @@ function _buildVariantesHTML(opt) {
                     <button type="button" class="ghost-button upgrade-add-sub-btn" data-v-idx="${vi}">+ Agregar</button>
                 </div>
                 <div class="upgrades-copy-subs-wrap" data-copy-vi="${vi}">
-                    <button type="button" class="upgrades-copy-subs-toggle ghost-button" data-v-idx="${vi}" style="font-size:0.74rem;padding:3px 8px;opacity:0.7;">⬇ Copiar de otros</button>
-                    <div class="upgrades-copy-subs-picker" data-v-idx="${vi}" hidden style="display:none;flex-wrap:wrap;gap:5px;margin-top:6px;"></div>
+                    <button type="button" class="upgrades-copy-subs-toggle ghost-button" data-v-idx="${vi}" style="font-size:0.74rem;padding:4px 8px;opacity:0.7;"><svg class=fx-i aria-hidden=true><use href=#i-download /></svg> Copiar de otros</button>
+                    <div class="upgrades-copy-subs-picker" data-v-idx="${vi}" hidden style="display:none;flex-wrap:wrap;gap:4px;margin-top:8px;"></div>
                 </div>
             </div>
         </div>`).join('');
@@ -5636,7 +5636,7 @@ function _renderUpgradesDetailPanel(optId) {
     const panel = document.getElementById('upgradesDetailPanel');
     if (!panel) return;
     if (!optId) {
-        panel.innerHTML = `<div class="upgrades-detail-empty">← Selecciona un acompañamiento para configurar</div>`;
+        panel.innerHTML = `<div class="upgrades-detail-empty"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Selecciona un acompañamiento para configurar</div>`;
         return;
     }
     const cfg = menuUpgradesConfig || DEFAULT_UPGRADES_CONFIG;
@@ -5647,7 +5647,7 @@ function _renderUpgradesDetailPanel(optId) {
     panel.innerHTML = `
         <div class="upgrades-detail-topbar">
             <span class="upgrades-detail-title">${escapeHtml(opt.nombre)}</span>
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <label class="upgrades-toggle-label">
                     <input type="checkbox" id="detailOptActivoPos" ${opt.activo_pos !== false ? 'checked' : ''}> POS
                 </label>
@@ -5975,18 +5975,18 @@ function _posElegirOpcionesCuponera(bono) {
     const ov = document.createElement('div');
     ov.id = 'posCuponeraOv';
     ov.style.cssText = 'position:fixed;inset:0;z-index:10500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
-    const chips = (grupo) => sabores.map((s) => `<button type="button" data-grupo="${grupo}" data-sabor="${escapeHtml(s)}" style="padding:12px 6px;min-height:46px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.2);border-radius:9px;color:#fff;font-weight:600;cursor:pointer;">${escapeHtml(s)}</button>`).join('');
-    ov.innerHTML = `<div style="background:#1b1b22;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:20px;max-width:420px;width:100%;max-height:92vh;overflow:auto;color:#fff;">
-        <h4 style="margin:0 0 12px;">${escapeHtml(bono.nombre)} · ${escapeHtml(formatMoney(bono.precio))}</h4>
-        <p style="margin:0 0 6px;font-size:.85rem;opacity:.8;">Sabor de la bebida (Postobón 250 ml)</p>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">${chips('1')}</div>
-        ${puedeCombo2 ? `<button type="button" id="posCupCombo2" style="width:100%;padding:12px;margin-bottom:8px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.35);border-radius:8px;color:#fff;font-weight:700;">➕ Combo para la 2.ª hamburguesa (+${escapeHtml(formatMoney(POS_CUPONERA_COMBO2))}): papa + bebida</button>
-        <div id="posCupSabor2" style="display:none;margin-bottom:14px;"><p style="margin:0 0 6px;font-size:.85rem;opacity:.8;">Sabor de la bebida del 2.º combo</p>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${chips('2')}</div></div>` : ''}
-        <button type="button" id="posCupOtraBebida" style="width:100%;padding:10px;margin-bottom:12px;background:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#fff;">🥤 Agregar otra bebida (litro, etc.)</button>
+    const chips = (grupo) => sabores.map((s) => `<button type="button" data-grupo="${grupo}" data-sabor="${escapeHtml(s)}" style="padding:16px 8px;min-height:46px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;font-weight:600;cursor:pointer;">${escapeHtml(s)}</button>`).join('');
+    ov.innerHTML = `<div style="background:#1b1b22;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:24px;max-width:420px;width:100%;max-height:92vh;overflow:auto;color:#fff;">
+        <h4 style="margin:0 0 16px;">${escapeHtml(bono.nombre)} · ${escapeHtml(formatMoney(bono.precio))}</h4>
+        <p style="margin:0 0 8px;font-size:.85rem;opacity:.8;">Sabor de la bebida (Postobón 250 ml)</p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;">${chips('1')}</div>
+        ${puedeCombo2 ? `<button type="button" id="posCupCombo2" style="width:100%;padding:16px;margin-bottom:8px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.35);border-radius:8px;color:#fff;font-weight:700;">➕ Combo para la 2.ª hamburguesa (+${escapeHtml(formatMoney(POS_CUPONERA_COMBO2))}): papa + bebida</button>
+        <div id="posCupSabor2" style="display:none;margin-bottom:16px;"><p style="margin:0 0 8px;font-size:.85rem;opacity:.8;">Sabor de la bebida del 2.º combo</p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">${chips('2')}</div></div>` : ''}
+        <button type="button" id="posCupOtraBebida" style="width:100%;padding:8px;margin-bottom:16px;background:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#fff;"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Agregar otra bebida (litro, etc.)</button>
         <div style="display:flex;gap:8px;">
-            <button type="button" data-cancel="1" style="flex:1;padding:12px;background:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#fff;">Cancelar</button>
-            <button type="button" id="posCupOk" disabled style="flex:2;padding:12px;border:0;border-radius:8px;background:#22a05a;color:#fff;font-weight:800;opacity:.35;">AGREGAR AL TICKET</button>
+            <button type="button" data-cancel="1" style="flex:1;padding:16px;background:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#fff;">Cancelar</button>
+            <button type="button" id="posCupOk" disabled style="flex:2;padding:16px;border:0;border-radius:8px;background:#22a05a;color:#fff;font-weight:800;opacity:.35;">AGREGAR AL TICKET</button>
         </div></div>`;
     const okBtn = ov.querySelector('#posCupOk');
     const refrescar = () => {
@@ -6026,10 +6026,10 @@ function _posCuponeraOtraBebida() {
     const ov = document.createElement('div');
     ov.id = 'posCuponeraMarcas';
     ov.style.cssText = 'position:fixed;inset:0;z-index:10800;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
-    ov.innerHTML = `<div style="background:#1b1b22;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:18px;max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;color:#fff;">
-        <h4 style="margin:0 0 10px;">🥤 Bebidas</h4>
-        <div id="posCupBebGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;overflow:auto;"></div>
-        <button type="button" data-cancel="1" style="margin-top:12px;padding:12px;background:#22a05a;border:0;border-radius:8px;color:#fff;font-weight:800;">LISTO</button></div>`;
+    ov.innerHTML = `<div style="background:#1b1b22;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;color:#fff;">
+        <h4 style="margin:0 0 8px;"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Bebidas</h4>
+        <div id="posCupBebGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;overflow:auto;"></div>
+        <button type="button" data-cancel="1" style="margin-top:16px;padding:16px;background:#22a05a;border:0;border-radius:8px;color:#fff;font-weight:800;">LISTO</button></div>`;
     ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-cancel]')) ov.remove(); });
     document.body.appendChild(ov);
     renderPosBebidasPanel(ov.querySelector('#posCupBebGrid'));
@@ -6051,15 +6051,15 @@ function _posEditarCombo(item) {
     const ov = document.createElement('div');
     ov.id = 'posComboEditOv';
     ov.style.cssText = 'position:fixed;inset:0;z-index:10500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
-    ov.innerHTML = `<div style="background:#1b1b22;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:20px;max-width:420px;width:100%;max-height:92vh;overflow:auto;color:#fff;">
-        <h4 style="margin:0 0 12px;">${escapeHtml(item.productName)}</h4>
-        ${sabor ? `<p style="margin:0 0 6px;font-size:.85rem;opacity:.8;">Sabor de la bebida</p>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">${sabores.map((s) => `<button type="button" class="pos-product-btn" data-sabor="${escapeHtml(s)}" style="padding:12px 6px;">${escapeHtml(s)}</button>`).join('')}</div>` : ''}
-        <p style="margin:0 0 6px;font-size:.85rem;opacity:.8;">Especificación del cliente (opcional)</p>
-        <textarea id="posComboNota" maxlength="200" rows="3" placeholder="Ej: sin cebolla, bien cocida, sin servilleta…" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;resize:vertical;margin-bottom:14px;">${escapeHtml(nota0)}</textarea>
+    ov.innerHTML = `<div style="background:#1b1b22;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:24px;max-width:420px;width:100%;max-height:92vh;overflow:auto;color:#fff;">
+        <h4 style="margin:0 0 16px;">${escapeHtml(item.productName)}</h4>
+        ${sabor ? `<p style="margin:0 0 8px;font-size:.85rem;opacity:.8;">Sabor de la bebida</p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;">${sabores.map((s) => `<button type="button" class="pos-product-btn" data-sabor="${escapeHtml(s)}" style="padding:16px 8px;">${escapeHtml(s)}</button>`).join('')}</div>` : ''}
+        <p style="margin:0 0 8px;font-size:.85rem;opacity:.8;">Especificación del cliente (opcional)</p>
+        <textarea id="posComboNota" maxlength="200" rows="3" placeholder="Ej: sin cebolla, bien cocida, sin servilleta…" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;resize:vertical;margin-bottom:16px;">${escapeHtml(nota0)}</textarea>
         <div style="display:flex;gap:8px;">
-            <button type="button" data-cancel="1" style="flex:1;padding:12px;background:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#fff;">Cancelar</button>
-            <button type="button" id="posComboGuardar" style="flex:2;padding:12px;border:0;border-radius:8px;background:#22a05a;color:#fff;font-weight:800;">GUARDAR</button>
+            <button type="button" data-cancel="1" style="flex:1;padding:16px;background:none;border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#fff;">Cancelar</button>
+            <button type="button" id="posComboGuardar" style="flex:2;padding:16px;border:0;border-radius:8px;background:#22a05a;color:#fff;font-weight:800;">GUARDAR</button>
         </div></div>`;
     const marcar = () => ov.querySelectorAll('[data-sabor]').forEach((b) => { b.style.outline = (sabor && b.dataset.sabor.toLowerCase() === sabor.toLowerCase()) ? '3px solid #ffaa1e' : 'none'; });
     ov.addEventListener('click', (e) => {
@@ -6130,7 +6130,7 @@ function renderPosTrifasicaQuick() {
     const price = Number(prod.precio || 0);
     slot.hidden = false;
     slot.innerHTML = `<button type="button" class="pos-trifasica-btn">
-        <span class="pos-trifasica-mano" aria-hidden="true">👉</span>
+        <span class="pos-trifasica-mano" aria-hidden="true"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg></span>
         <span class="pos-trifasica-txt"><strong>${escapeHtml(prod.nombre)}${es2x1 ? ' · 2×1' : ''}</strong>
         <small>${es2x1 ? `Llevan 2 por ${escapeHtml(formatMoney(price))} (completo ${escapeHtml(formatMoney(price * 2))})` : escapeHtml(formatMoney(price))}</small></span>
     </button>`;
@@ -6360,7 +6360,7 @@ function _posFbHace(o) {
     if (!t) return '';
     const min = Math.max(0, Math.round((Date.now() - t) / 60000));
     const txt = min < 1 ? 'hace menos de 1 min' : (min < 60 ? `hace ${min} min` : `hace ${Math.floor(min / 60)} h ${min % 60} min`);
-    return ` · <span style="opacity:.8">🕒 ${txt}</span>`;
+    return ` · <span style="opacity:.8"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> ${txt}</span>`;
 }
 // Resumen de pendientes del día (📣): feedback por pedir, cola de Reactivar, cumpleaños sin saludar y alertas de FODI.
 // Cola y alertas se leen una vez cada 5 min (y al abrir la ventana); cumpleaños sale de los clientes ya cargados.
@@ -6435,16 +6435,16 @@ function _posFbPreviaFeedback(orderId, orderOverride) {
         if (img && _fidPrevio) img.src = _fidPrevio.url;
     };
     const botones = `<button type="button" class="section-action-btn" data-fb-prev-copiar>Copiar mensaje</button>${yaEnviado
-        ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">📨 Ya marcado como enviado</span>'
-        : '<button type="button" class="feedback-pending-btn" data-fb-prev-enviado>✅ Ya lo envié</button>'}`;
+        ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700"><svg class=fx-i aria-hidden=true><use href=#i-mail /></svg> Ya marcado como enviado</span>'
+        : '<button type="button" class="feedback-pending-btn" data-fb-prev-enviado><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Ya lo envié</button>'}`;
     // Programar: el mensaje sale otro día en «Pendientes de hoy» (columna Feedback). Solo mientras no se haya enviado.
     const hoyDia = _sqDayKey(Date.now());
     const manana = _fbDiaSiguiente(hoyDia);
     const diaTxt = (d) => new Date(`${d}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' });
     const prog = _fbDiaValido(order.feedbackProgramadoDia) ? order.feedbackProgramadoDia : '';
-    const programar = yaEnviado ? '' : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:.85rem">${prog
+    const programar = yaEnviado ? '' : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:.85rem">${prog
         ? `<span style="color:#fbbf24;font-weight:700">📅 Programado para el ${escapeHtml(diaTxt(prog))}</span><button type="button" class="ghost-button" data-fb-prog-quitar>Quitar</button>`
-        : `<span style="opacity:.75">📅 ¿Enviarlo otro día?</span><input type="date" data-fb-prog-dia value="${manana}" min="${manana}" aria-label="Día para enviar el mensaje" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;color-scheme:dark;font:inherit"><button type="button" class="ghost-button" data-fb-prog>Programar</button>`}</div>`;
+        : `<span style="opacity:.75"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg> ¿Enviarlo otro día?</span><input type="date" data-fb-prog-dia value="${manana}" min="${manana}" aria-label="Día para enviar el mensaje" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 8px;color-scheme:dark;font:inherit"><button type="button" class="ghost-button" data-fb-prog>Programar</button>`}</div>`;
     ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: order.customerPhoneDigits || order.customerPhone, texto: mensaje, botones, extraDer: programar,
         hint: yaEnviado ? (fijo ? 'Esta es la misma postal que se le envió: puedes volver a copiarla y el mensaje.' : 'Este pedido se marcó como enviado antes de guardar la postal, por eso aquí se genera una nueva.') : 'Copia la imagen y el mensaje y envíalos. Cuando ya los mandes toca «Ya lo envié»: ahí se archiva y la postal queda guardada para poder reenviar la misma.' });
     if (yaEnviado && fijo) ov.querySelector('[data-fid-prev-otra]')?.remove(); // enviada: no se cambia la imagen
@@ -6502,14 +6502,14 @@ function _posFbRespuestaReact(envioId) {
     const ov = document.createElement('div');
     ov.id = 'posFbRespOverlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:1rem';
-    const B = 'border-radius:9px;padding:9px 12px;font-weight:700;font-size:13px;cursor:pointer;';
-    ov.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:16px;width:min(100%,440px);font:14px system-ui,sans-serif">
+    const B = 'border-radius:8px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer;';
+    ov.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:16px;width:min(100%,440px);font:14px system-ui,sans-serif">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>✅ ${escapeHtml(e.nombre || 'Cliente')} ya pidió</strong><button type="button" data-x style="background:none;border:0;color:inherit;font-size:22px;cursor:pointer">×</button></div>
         <div style="opacity:.8;font-size:12px">Mensaje enviado: ${escapeHtml(fh(enviadoMs))}</div>
         <div style="margin:8px 0"><b style="color:#34d399">Pidió: ${escapeHtml(fh(ped.ts))}</b> · ${escapeHtml(_fidDurTxt(ped.ts - enviadoMs))} después</div>
         <div>🍔 ${escapeHtml(nombres || 'sin detalle')} · <b>${escapeHtml(formatMoney(ped.total))}</b></div>
-        <div style="margin-top:6px;font-size:13px">${mismo === true ? '🎯 Pidió lo mismo de siempre' : (mismo === false ? '🔀 Pidió otra cosa' : '')}${regalo ? ' · 🎁 usó el regalo' : ''}${cupon && cupon.estado === 'canjeado' ? ' · 🎟️ canjeó el cupón' : ''}</div>
-        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" data-msg style="${B}border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff">👁 Ver mensaje enviado</button><button type="button" data-met style="${B}border:0;background:#ff6a00;color:#fff">📈 Ir a Métricas</button></div></div>`;
+        <div style="margin-top:8px;font-size:13px">${mismo === true ? '🎯 Pidió lo mismo de siempre' : (mismo === false ? '🔀 Pidió otra cosa' : '')}${regalo ? ' · 🎁 usó el regalo' : ''}${cupon && cupon.estado === 'canjeado' ? ' · 🎟️ canjeó el cupón' : ''}</div>
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button type="button" data-msg style="${B}border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff"><svg class=fx-i aria-hidden=true><use href=#i-eye /></svg> Ver mensaje enviado</button><button type="button" data-met style="${B}border:0;background:#ff6a00;color:#fff"><svg class=fx-i aria-hidden=true><use href=#i-trending-up /></svg> Ir a Métricas</button></div></div>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', (ev) => {
         if (ev.target === ov || ev.target.closest('[data-x]')) { ov.remove(); return; }
@@ -6529,7 +6529,7 @@ function _posFbActualizarInsignia() {
     if (!btn) return;
     const faltan = _posFbPedidosHoy().filter((o) => _posFbEstado(o).estado === 'sin_enviar').length + (_reactPausada() ? _avisosCupTandaHoy().tanda.length : _posPend.cola.length) + _posPendCumples() + _posPend.atender.length;
     let b = btn.querySelector('.pos-fb-badge');
-    if (!b) { b = document.createElement('span'); b.className = 'pos-fb-badge'; b.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#f87171;color:#111;border-radius:10px;padding:0 5px;font-size:11px;font-weight:800;line-height:16px'; btn.style.position = 'relative'; btn.appendChild(b); }
+    if (!b) { b = document.createElement('span'); b.className = 'pos-fb-badge'; b.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#f87171;color:#111;border-radius:8px;padding:0 4px;font-size:11px;font-weight:800;line-height:16px'; btn.style.position = 'relative'; btn.appendChild(b); }
     b.textContent = faltan; b.hidden = faltan === 0;
 }
 function _posFbRender() {
@@ -6538,23 +6538,23 @@ function _posFbRender() {
     const BADGE = { enviado: ['📨 Enviado, sin respuesta', '#fbbf24'], sin_enviar: ['⏳ Sin enviar', '#f87171'] };
     const items = _posFbPedidosHoy().map((o) => ({ o, ..._posFbEstado(o) })).filter((x) => x.estado === 'sin_enviar' || x.estado === 'enviado')
         .sort((a, b) => (a.estado === b.estado ? 0 : (a.estado === 'sin_enviar' ? -1 : 1)));
-    const card = 'display:block;width:100%;box-sizing:border-box;min-width:0;overflow:hidden;padding:8px 10px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:inherit;text-align:left;';
+    const card = 'display:block;width:100%;box-sizing:border-box;min-width:0;overflow:hidden;padding:8px 8px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:inherit;text-align:left;';
     const linea = (txt, extra = '') => `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${extra}">${txt}</div>`;
-    const vacio = '<p style="opacity:.55;font-size:12px;text-align:center;padding:14px 0;margin:0">Nada pendiente 🎉</p>';
+    const vacio = '<p style="opacity:.55;font-size:12px;text-align:center;padding:16px 0;margin:0">Nada pendiente 🎉</p>';
 
     const cardsFeedback = items.map(({ o, phone, estado }) => {
         const [txt, color] = BADGE[estado];
         return `<button type="button" data-posfb-prev="feedback" data-posfb-id="${escapeHtml(o.id)}" style="${card}cursor:pointer${estado === 'enviado' ? 'opacity:.7;' : ''}">
             ${linea(`<b>${escapeHtml(getOrderDisplayCustomerName(o))}</b> · ${escapeHtml(o.code)}${orderEsNovena(o) ? ' · 🎄 Novena' : ''}`, 'font-size:13px')}
-            ${linea(phone ? `📋 ${escapeHtml(phone)}` : 'Sin teléfono', 'font-size:12px;margin-top:2px')}
-            ${linea(`<span style="color:${color};font-weight:700">${txt}</span>${_posFbHace(o)}`, 'font-size:11px;margin-top:2px')}</button>`;
+            ${linea(phone ? `📋 ${escapeHtml(phone)}` : 'Sin teléfono', 'font-size:12px;margin-top:4px')}
+            ${linea(`<span style="color:${color};font-weight:700">${txt}</span>${_posFbHace(o)}`, 'font-size:11px;margin-top:4px')}</button>`;
     }).join('');
 
     const ahoraH = Number(new Date().toLocaleString('en-GB', { timeZone: 'America/Bogota', hour: '2-digit', hourCycle: 'h23' }));
     const cardsReactivar = _posPend.cola.map((e) => `<button type="button" data-posfb-prev="reactivar" data-posfb-k="${escapeHtml(e.k || '')}" style="${card}cursor:pointer">
         ${linea(`<b>${escapeHtml(e.nombre || 'Cliente')}</b>`, 'font-size:13px')}
-        ${linea(`🎁 ${escapeHtml(_fidRegaloEnProducto(e.regaloTexto, e.favorito))}`, 'font-size:12px;margin-top:2px')}
-        ${linea(`🕒 ${escapeHtml(_fidHoraTexto(e.hora))}${e.hora <= ahoraH ? ' · <b style="color:#fbbf24">es su hora</b>' : ''}`, 'font-size:11px;margin-top:2px')}</button>`).join('');
+        ${linea(`🎁 ${escapeHtml(_fidRegaloEnProducto(e.regaloTexto, e.favorito))}`, 'font-size:12px;margin-top:4px')}
+        ${linea(`🕒 ${escapeHtml(_fidHoraTexto(e.hora))}${e.hora <= ahoraH ? ' · <b style="color:#fbbf24">es su hora</b>' : ''}`, 'font-size:11px;margin-top:4px')}</button>`).join('');
 
     // Mensajes de Reactivar ya enviados (ventana de 14 días): primero los que ya pidieron (clic → su respuesta), abajo los que siguen sin responder.
     const enviadosReact = (() => {
@@ -6570,16 +6570,16 @@ function _posFbRender() {
     })();
     const cardsEnvReact = enviadosReact.map(({ e, enviadoMs, ped }) => `<button type="button" data-posfb-prev="reactenv" data-posfb-id="${escapeHtml(e.id)}" style="${card}cursor:pointer${ped ? '' : 'opacity:.7;'}">
         ${linea(`<b>${escapeHtml(e.nombre || 'Cliente')}</b>`, 'font-size:13px')}
-        ${ped ? linea(`<span style="color:#34d399;font-weight:700">✅ Ya pidió · ${escapeHtml(formatMoney(ped.total))}</span>`, 'font-size:12px;margin-top:2px') : linea('<span style="color:#fbbf24;font-weight:700">📨 Enviado, sin respuesta</span>', 'font-size:11px;margin-top:2px')}
-        ${linea(`🕒 enviado ${escapeHtml(new Date(enviadoMs).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}`, 'font-size:11px;margin-top:2px;opacity:.8')}</button>`).join('');
+        ${ped ? linea(`<span style="color:#34d399;font-weight:700">✅ Ya pidió · ${escapeHtml(formatMoney(ped.total))}</span>`, 'font-size:12px;margin-top:4px') : linea('<span style="color:#fbbf24;font-weight:700">📨 Enviado, sin respuesta</span>', 'font-size:11px;margin-top:4px')}
+        ${linea(`🕒 enviado ${escapeHtml(new Date(enviadoMs).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}`, 'font-size:11px;margin-top:4px;opacity:.8')}</button>`).join('');
 
     const cardsCumple = _posPendCumplesLista().map((c) => `<button type="button" data-posfb-prev="cumple" data-posfb-id="${escapeHtml(c.id)}" style="${card}cursor:pointer">
         ${linea(`<b>${escapeHtml(c.customerName || 'Cliente')}</b>`, 'font-size:13px')}
-        ${linea(`🎉 Hoy · ${escapeHtml(String(c.customerPhoneDigits || c.customerPhone || ''))}`, 'font-size:12px;margin-top:2px')}</button>`).join('');
+        ${linea(`🎉 Hoy · ${escapeHtml(String(c.customerPhoneDigits || c.customerPhone || ''))}`, 'font-size:12px;margin-top:4px')}</button>`).join('');
 
     const cardsAtender = _posPend.atender.map((r) => `<button type="button" data-posfb-prev="atender" data-posfb-id="${escapeHtml(r.id)}" style="${card}cursor:pointer">
         ${linea(`<b>${escapeHtml(r.name || 'Cliente')}</b>${r.code ? ` · ${escapeHtml(r.code)}` : ''}`, 'font-size:13px')}
-        ${r.motivos.length ? linea(escapeHtml(r.motivos.map((m) => (typeof m === 'string' ? m : (m && (m.label || m.texto)) || '')).filter(Boolean).join(', ')), 'font-size:11px;margin-top:2px;opacity:.8') : ''}</button>`).join('');
+        ${r.motivos.length ? linea(escapeHtml(r.motivos.map((m) => (typeof m === 'string' ? m : (m && (m.label || m.texto)) || '')).filter(Boolean).join(', ')), 'font-size:11px;margin-top:4px;opacity:.8') : ''}</button>`).join('');
 
     // Mientras Reactivar está en pausa (dic 2026), su columna muestra la tanda de hoy del aviso de horario a la cuponera:
     // tocar la tarjeta copia el mensaje con el nombre y la marca como enviada (igual que Cuponera › 📢 Avisos).
@@ -6587,18 +6587,18 @@ function _posFbRender() {
     const avisos = conAvisos ? _avisosCupTandaHoy() : { tanda: [], copiadosHoy: [] };
     const cardsAvisos = avisos.tanda.map((c) => `<button type="button" data-avisos-abrir="${escapeHtml(c.k)}" title="Abre su número, la imagen y el texto para copiarlos" style="${card}cursor:pointer">
         ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
-        ${linea(`📋 ${escapeHtml(c.k)}`, 'font-size:12px;margin-top:2px')}
-        ${linea('<span style="color:#ff9a3d;font-weight:700">Toca para avisarle</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
+        ${linea(`📋 ${escapeHtml(c.k)}`, 'font-size:12px;margin-top:4px')}
+        ${linea('<span style="color:#ff9a3d;font-weight:700">Toca para avisarle</span>', 'font-size:11px;margin-top:4px')}</button>`).join('')
         + avisos.copiadosHoy.map((c) => `<button type="button" data-avisos-abrir="${escapeHtml(c.k)}" title="Ver su mensaje o desmarcarlo" style="${card}cursor:pointer;opacity:.6">
         ${linea(`<b>${escapeHtml(c.nombreCompleto || 'Sin nombre')}</b>`, 'font-size:13px')}
-        ${linea('<span style="color:#34d399;font-weight:700">✅ Enviado hoy</span>', 'font-size:11px;margin-top:2px')}</button>`).join('')
-        + (conAvisos && !avisos.tanda.length ? `<p style="opacity:.6;font-size:12px;text-align:center;padding:10px 0;margin:0">${avisos.faltan ? 'Tanda de hoy completa ✅ Mañana siguen los demás.' : 'Ya avisaste a todos 🎉'}</p>` : '');
+        ${linea('<span style="color:#34d399;font-weight:700"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Enviado hoy</span>', 'font-size:11px;margin-top:4px')}</button>`).join('')
+        + (conAvisos && !avisos.tanda.length ? `<p style="opacity:.6;font-size:12px;text-align:center;padding:8px 0;margin:0">${avisos.faltan ? 'Tanda de hoy completa ✅ Mañana siguen los demás.' : 'Ya avisaste a todos 🎉'}</p>` : '');
 
     // Cuatro columnas: encabezado compacto (ícono · nombre · número; al tocarlo va a su sección) y debajo la tarjeta de cada cliente.
     const col = (ico, txt, n, ir, cards) => `<div style="display:flex;flex-direction:column;min-width:0;min-height:0">
-        <button type="button" data-posfb-ir="${ir}" style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;padding:6px 8px;margin-bottom:8px;border-radius:10px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font-size:12px"><span style="font-size:14px;line-height:1">${ico}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left">${txt}</span><b style="font-family:'Space Grotesk',sans-serif;font-size:14px;color:${n ? '#ff9a3d' : '#9ca3af'}">${n}</b></button>
+        <button type="button" data-posfb-ir="${ir}" style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;padding:8px 8px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font-size:12px"><span style="font-size:14px;line-height:1">${ico}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left">${txt}</span><b style="font-family:'Space Grotesk',sans-serif;font-size:14px;color:${n ? '#ff9a3d' : '#9ca3af'}">${n}</b></button>
         <div style="flex:1;min-height:0;overflow-y:auto">${cards || vacio}</div></div>`;
-    modal.querySelector('.posfb-body').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;height:100%">
+    modal.querySelector('.posfb-body').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;height:100%">
         ${col('⏳', 'Feedback', items.filter((x) => x.estado === 'sin_enviar').length, 'general', cardsFeedback)}
         ${conAvisos
             ? col('📢', 'Aviso horario', avisos.tanda.length, 'cuponera-avisos', cardsAvisos)
@@ -6612,11 +6612,11 @@ function openPosFeedbackModal() {
     if (!modal) {
         modal = document.createElement('div');
         modal.id = 'posFbModal';
-        modal.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10400;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
-        modal.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border-radius:14px;max-width:1180px;width:100%;height:min(82vh,760px);display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.5)">
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>📣 Pendientes de hoy</strong><button type="button" data-posfb-close style="background:none;border:0;color:inherit;font-size:22px;cursor:pointer">×</button></div>
-            <div class="posfb-body" style="padding:12px 16px;flex:1;min-height:0"></div>
-            <div style="padding:6px 16px 10px;font-size:11px;opacity:.6">Feedback: pedidos entregados hoy; al copiar el mensaje el pedido queda marcado como enviado. Toca el título de una columna para ir a su sección, o una tarjeta para ver su mensaje (copiar imagen y texto, marcar enviado).</div></div>`;
+        modal.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:10400;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+        modal.innerHTML = `<div style="background:#1f2430;color:#f3f4f6;border-radius:16px;max-width:1180px;width:100%;height:min(82vh,760px);display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px;border-bottom:1px solid rgba(255,255,255,.07)"><strong><svg class=fx-i aria-hidden=true><use href=#i-megaphone /></svg> Pendientes de hoy</strong><button type="button" data-posfb-close style="background:none;border:0;color:inherit;font-size:22px;cursor:pointer">×</button></div>
+            <div class="posfb-body" style="padding:16px 16px;flex:1;min-height:0"></div>
+            <div style="padding:8px 16px 8px;font-size:11px;opacity:.6">Feedback: pedidos entregados hoy; al copiar el mensaje el pedido queda marcado como enviado. Toca el título de una columna para ir a su sección, o una tarjeta para ver su mensaje (copiar imagen y texto, marcar enviado).</div></div>`;
         document.body.appendChild(modal);
         new MutationObserver(_posFbSyncBoton).observe(modal, { attributes: true, attributeFilter: ['style'] });
         modal.addEventListener('click', async (e) => {
@@ -6910,7 +6910,7 @@ function openPosBebidaPickerModal(bev, replaceKey = null, presIdInicial = null) 
     card.style.maxWidth = '380px';
 
     const body = document.createElement('div');
-    body.style.cssText = 'padding:12px 16px;display:flex;flex-direction:column;gap:14px;';
+    body.style.cssText = 'padding:16px 16px;display:flex;flex-direction:column;gap:16px;';
 
     let selectedPres = bev.presentaciones.length === 1 ? bev.presentaciones[0] : (bev.presentaciones.find((p) => p.id === presIdInicial) || null);
     // Varios sabores de una vez: cada toque en un sabor suma una unidad (mora ×2, mango ×1…); el − de al lado resta.
@@ -6954,7 +6954,7 @@ function openPosBebidaPickerModal(bev, replaceKey = null, presIdInicial = null) 
                 const menos = document.createElement('button');
                 menos.type = 'button';
                 menos.className = 'combo-sabor-chip';
-                menos.style.cssText = 'min-width:36px;padding:0 10px;font-weight:800;';
+                menos.style.cssText = 'min-width:36px;padding:0 8px;font-weight:800;';
                 menos.setAttribute('aria-label', `Quitar una ${sabor}`);
                 menos.textContent = '−';
                 menos.addEventListener('click', () => { if (n <= 1) cuentas.delete(sabor); else cuentas.set(sabor, n - 1); renderSaborChips(); refrescarConfirm(); });
@@ -7158,7 +7158,7 @@ function _renderPosAjustePanel(grid, tipo) {
         <div class="pos-cobro-extra-header">
             <span class="pos-cobro-extra-icon">${esDesc ? '🏷' : '➕'}</span>
             <span>${esDesc ? 'Descuento al ticket' : 'Cobro extra al ticket'}</span>
-            <button type="button" class="pos-cobro-extra-close-btn" aria-label="Cerrar">✕</button>
+            <button type="button" class="pos-cobro-extra-close-btn" aria-label="Cerrar"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
         </div>
         ${esDesc ? `<div class="pos-ajuste-modos" role="group" aria-label="Tipo de descuento">
             <button type="button" class="pos-ajuste-modo on" data-modo="$">Monto $</button>
@@ -7361,7 +7361,7 @@ function renderPosPromocionesPanel(grid) {
     const codeSection = document.createElement('div');
     codeSection.className = 'pos-cupon-code-section';
     codeSection.innerHTML = `
-        <h4 class="pos-cupon-code-title">🎟️ Código del cliente</h4>
+        <h4 class="pos-cupon-code-title"><svg class=fx-i aria-hidden=true><use href=#i-ticket /></svg> Código del cliente</h4>
         <div class="pos-cupon-code-input-row">
             <input type="text" class="pos-cupon-code-input" id="posCuponCodeInput"
                    maxlength="6" placeholder="A7X2K9" autocomplete="off"
@@ -7405,7 +7405,7 @@ function renderPosPromocionesPanel(grid) {
             const data = snap.data();
             if (data.status === 'used') {
                 resultDiv.innerHTML = `<div class="pos-cupon-result pos-cupon-result--err">
-                    <span class="pos-cupon-result-title">❌ Ya fue redimido</span>
+                    <span class="pos-cupon-result-title"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Ya fue redimido</span>
                     <span class="pos-cupon-result-sub">Este código ya fue usado anteriormente</span>
                 </div>`;
                 return;
@@ -7413,7 +7413,7 @@ function renderPosPromocionesPanel(grid) {
             const expiresAt = data.expiresAt?.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
             if (expiresAt < new Date()) {
                 resultDiv.innerHTML = `<div class="pos-cupon-result pos-cupon-result--err">
-                    <span class="pos-cupon-result-title">⏱️ Código expirado</span>
+                    <span class="pos-cupon-result-title"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Código expirado</span>
                     <span class="pos-cupon-result-sub">Dile al cliente que genere un nuevo código desde la app</span>
                 </div>`;
                 return;
@@ -7571,7 +7571,7 @@ async function _posMostrarCuponPana(code, resultDiv, codeInput) {
     const c = res?.cupon;
     if (!c) {
         resultDiv.innerHTML = `<div class="pos-cupon-result pos-cupon-result--err">
-            <span class="pos-cupon-result-title">❌ Código no encontrado</span>
+            <span class="pos-cupon-result-title"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Código no encontrado</span>
             <span class="pos-cupon-result-sub">Verifica que el cliente te haya dado el código correcto</span>
         </div>`;
         return;
@@ -7599,7 +7599,7 @@ async function _posMostrarCuponPana(code, resultDiv, codeInput) {
         <span class="pos-cupon-result-title">✅ Fuera del Menú — ${escapeHtml(c.titulo)} · ${formatMoney(c.precio)}</span>
         <span class="pos-cupon-result-sub">${quien}</span>
         ${eleccion ? `<span class="pos-cupon-result-sub">${eleccion}</span>` : ''}
-        ${comp ? `<span class="pos-cupon-result-sub">🍔 ${comp}</span>` : ''}
+        ${comp ? `<span class="pos-cupon-result-sub"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> ${comp}</span>` : ''}
         ${c.pedidoPreparado
         // El cliente ya dijo en la landing cómo lo quiere: un clic arma el ticket completo.
         ? `<span class="pos-cupon-result-sub pos-cupon-pedido">${_cpanaResumenPedido(c.pedidoPreparado, c.telefono)}</span>
@@ -7722,7 +7722,7 @@ function _posBuildCodigoDiaSection() {
     const section = document.createElement('div');
     section.className = 'pos-cupon-code-section pos-codigo-dia-section';
     section.innerHTML = `
-        <h4 class="pos-cupon-code-title">⭐ Código del día</h4>
+        <h4 class="pos-cupon-code-title"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Código del día</h4>
         <p class="pos-codigo-dia-hoy" id="posCodigoDiaHoy">Cargando el producto de hoy…</p>
         <div class="pos-codigo-dia-grid">
             <input type="text" class="pos-cupon-code-input" id="posCodigoDiaInput" maxlength="20" placeholder="CHAMO27"
@@ -7812,7 +7812,7 @@ function _posBuildCuponFidSection() {
     const section = document.createElement('div');
     section.className = 'pos-cupon-code-section pos-codigo-dia-section';
     section.innerHTML = `
-        <h4 class="pos-cupon-code-title">🎟️ Cupón personal del cliente</h4>
+        <h4 class="pos-cupon-code-title"><svg class=fx-i aria-hidden=true><use href=#i-ticket /></svg> Cupón personal del cliente</h4>
         <p class="pos-codigo-dia-hoy">El código que le mandaste por WhatsApp (cumpleaños, te extrañamos…).</p>
         <div class="pos-codigo-dia-grid">
             <input type="text" class="pos-cupon-code-input" id="posCuponFidInput" maxlength="24" placeholder="ROAL-ANA-K7M2"
@@ -7882,11 +7882,11 @@ function _posRegaloReactivarRefrescar() {
     if (!box) {
         box = document.createElement('div');
         box.id = 'posRegaloReactivar';
-        box.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;padding:7px 10px;border:1px solid rgba(251,146,60,.6);border-radius:9px;font-size:.85rem;font-weight:600';
+        box.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:8px 8px;border:1px solid rgba(251,146,60,.6);border-radius:8px;font-size:.85rem;font-weight:600';
         cont.parentNode.insertBefore(box, cont);
     }
     const vence = new Date(_tsMs(k.venceAt)).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Bogota' });
-    box.innerHTML = `<span>🎁 ${escapeHtml(_posRegaloReactivarNombre(k))} <small style="opacity:.7;font-weight:500">· vence ${escapeHtml(vence)}</small></span><button type="button" class="pos-note-save-btn" style="padding:5px 12px">Aplicar</button>`;
+    box.innerHTML = `<span>🎁 ${escapeHtml(_posRegaloReactivarNombre(k))} <small style="opacity:.7;font-weight:500">· vence ${escapeHtml(vence)}</small></span><button type="button" class="pos-note-save-btn" style="padding:4px 16px">Aplicar</button>`;
     box.querySelector('button').onclick = async (ev) => {
         const b = ev.currentTarget; b.disabled = true; b.textContent = '…';
         try { await _posCanjearCuponFid(k.codigo); showNotice(`🎁 ${_posRegaloReactivarNombre(k)} aplicada`, 'ok'); }
@@ -8295,7 +8295,7 @@ function renderBebidasPanel() {
     if (!bebidasState.length) {
         const empty = document.createElement('div');
         empty.className = 'bebidas-panel-empty';
-        empty.innerHTML = '<p>🥤</p><p>No hay bebidas configuradas. Crea la primera.</p>';
+        empty.innerHTML = '<p><svg class=fx-i aria-hidden=true><use href=#i-package /></svg></p><p>No hay bebidas configuradas. Crea la primera.</p>';
         wrapper.appendChild(empty);
         return;
     }
@@ -8459,7 +8459,7 @@ function renderAcompanantesPanel() {
     const createBtn = document.createElement('button');
     createBtn.type = 'button';
     createBtn.className = 'ghost-button';
-    createBtn.style.cssText = 'font-size:0.82rem;padding:6px 14px;';
+    createBtn.style.cssText = 'font-size:0.82rem;padding:8px 16px;';
     createBtn.textContent = '+ Crear acompañante';
     createBtn.addEventListener('click', () => openAcompananteModal());
     toolbar.appendChild(createBtn);
@@ -8469,7 +8469,7 @@ function renderAcompanantesPanel() {
 
     if (!acompanantesState.length) {
         const empty = document.createElement('p');
-        empty.style.cssText = 'color:rgba(255,255,255,0.35);text-align:center;padding:28px 0;';
+        empty.style.cssText = 'color:rgba(255,255,255,0.35);text-align:center;padding:32px 0;';
         empty.textContent = 'No hay acompañantes. Crea el primero.';
         list.appendChild(empty);
     } else {
@@ -8619,7 +8619,7 @@ function openAcompananteModal(acomp = null) {
     body.appendChild(imgLabel);
 
     const imgRow = document.createElement('div');
-    imgRow.style.cssText = 'display:flex;align-items:center;gap:10px;';
+    imgRow.style.cssText = 'display:flex;align-items:center;gap:8px;';
 
     const imgPreview = document.createElement('img');
     imgPreview.style.cssText = 'width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.12);display:' + (_resolvedImageUrl ? 'block' : 'none') + ';flex-shrink:0;';
@@ -8635,7 +8635,7 @@ function openAcompananteModal(acomp = null) {
     const uploadBtn = document.createElement('button');
     uploadBtn.type = 'button';
     uploadBtn.className = 'ghost-button';
-    uploadBtn.style.cssText = 'font-size:0.8rem;padding:6px 12px;';
+    uploadBtn.style.cssText = 'font-size:0.8rem;padding:8px 16px;';
     uploadBtn.textContent = _resolvedImageUrl ? '📷 Cambiar imagen' : '📷 Cargar imagen';
 
     const removeImgBtn = document.createElement('button');
@@ -8823,7 +8823,7 @@ function renderCombosPackPanel() {
     const createBtn = document.createElement('button');
     createBtn.type = 'button';
     createBtn.className = 'ghost-button';
-    createBtn.style.cssText = 'font-size:0.82rem;padding:6px 14px;';
+    createBtn.style.cssText = 'font-size:0.82rem;padding:8px 16px;';
     createBtn.textContent = '+ Crear combo';
     createBtn.addEventListener('click', () => openComboPackModal());
     toolbar.appendChild(createBtn);
@@ -8833,7 +8833,7 @@ function renderCombosPackPanel() {
 
     if (!combosPackState.length) {
         const empty = document.createElement('p');
-        empty.style.cssText = 'color:rgba(255,255,255,0.35);text-align:center;padding:28px 0;';
+        empty.style.cssText = 'color:rgba(255,255,255,0.35);text-align:center;padding:32px 0;';
         empty.textContent = 'No hay combos. Crea el primero.';
         list.appendChild(empty);
     } else {
@@ -9169,7 +9169,7 @@ function openBebidaModal(bebida = null) {
     body.appendChild(imgLabel);
 
     const imgRow = document.createElement('div');
-    imgRow.style.cssText = 'display:flex;align-items:center;gap:10px;margin-top:4px;';
+    imgRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:4px;';
 
     const imgPreview = document.createElement('img');
     imgPreview.style.cssText = 'width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.12);display:' + (_resolvedImageUrl ? 'block' : 'none') + ';flex-shrink:0;';
@@ -9185,7 +9185,7 @@ function openBebidaModal(bebida = null) {
     const uploadBtn = document.createElement('button');
     uploadBtn.type = 'button';
     uploadBtn.className = 'ghost-button';
-    uploadBtn.style.cssText = 'font-size:0.8rem;padding:6px 12px;';
+    uploadBtn.style.cssText = 'font-size:0.8rem;padding:8px 16px;';
     uploadBtn.textContent = _resolvedImageUrl ? '📷 Cambiar imagen' : '📷 Cargar imagen';
 
     const removeImgBtn = document.createElement('button');
@@ -9255,7 +9255,7 @@ function openBebidaModal(bebida = null) {
     const addPresBtn = document.createElement('button');
     addPresBtn.type = 'button';
     addPresBtn.className = 'ghost-button';
-    addPresBtn.style.cssText = 'font-size:0.78rem;padding:4px 10px;margin-top:12px;';
+    addPresBtn.style.cssText = 'font-size:0.78rem;padding:4px 8px;margin-top:16px;';
     addPresBtn.textContent = '+ Presentación';
     presSecHeader.appendChild(presSecLabel);
     presSecHeader.appendChild(addPresBtn);
@@ -9474,7 +9474,7 @@ function openBurgerClasicasPosModal(productId, productName) {
     const secLabel = _comboSectionLabel('Elige una opcion');
 
     const optGrid = document.createElement('div');
-    optGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;';
+    optGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;';
 
     const { row: noteRow, input: noteInput } = _comboNoteRow('Ej: sin cebolla, bien tostada...');
     // Igual que las ventanas de combo: quitar ingredientes / salsas y adicionales.
@@ -9483,7 +9483,7 @@ function openBurgerClasicasPosModal(productId, productName) {
     POS_BURGER_CLASICAS_OPTIONS.forEach((opt) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.style.cssText = 'padding:12px 8px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;text-align:center;font-size:0.88rem;line-height:1.35;';
+        btn.style.cssText = 'padding:16px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;text-align:center;font-size:0.88rem;line-height:1.35;';
         btn.innerHTML = `<strong style="display:block;font-size:0.9rem;">${escapeHtml(opt.label)}</strong><span style="color:var(--admin-accent,#e76f00);font-weight:700;">${formatMoney(opt.price)}</span>`;
         btn.addEventListener('click', () => {
             const note = [noteInput.value.trim(), extrasBar.state.sinText].filter(Boolean).join(' | ');
@@ -9536,7 +9536,7 @@ function _posComboExtrasBar(productId, productName) {
     const baseId = String(productId || '').split('::')[0];
     const prodBase = (productsState || []).find((p) => p.id === baseId);
     if (String(productId || '').startsWith('bebida::') || /^bebidas?$/.test(normalizeCategoryKey((prodBase && (prodBase.categoria || prodBase.categoryName)) || ''))) {
-        el.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;';
+        el.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
         [['🧊 Con hielo', 'Con hielo'], ['🌡️ Al clima', 'Al clima']].forEach(([lbl, val]) => {
             const b = document.createElement('button');
             b.type = 'button';
@@ -9616,14 +9616,14 @@ function openProductVariantesModal(productId, productName, categoryName, variant
 
     // Grid de variantes
     const grid = document.createElement('div');
-    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;';
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;';
 
     // Sección sabor (oculta hasta que se elija variante con bebida y sabores)
     const saborSection = document.createElement('div');
     saborSection.hidden = true;
     const saborLabel = _comboSectionLabel('Sabor de la bebida');
     const saborGrid = document.createElement('div');
-    saborGrid.style.cssText = 'display:flex;flex-direction:column;gap:7px;';
+    saborGrid.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
     saborSection.appendChild(saborLabel);
     saborSection.appendChild(saborGrid);
 
@@ -9666,10 +9666,10 @@ function openProductVariantesModal(productId, productName, categoryName, variant
         if (!sabores.length) return;
         const cant = Math.max(1, Number(v.cantidad_bebidas) || 1);
         selectedSabores = new Array(cant).fill(null);
-        saborGrid.style.cssText = 'display:flex;flex-direction:column;gap:7px;';
+        saborGrid.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
         for (let i = 0; i < cant; i++) {
             const row = document.createElement('div');
-            row.style.cssText = 'display:flex;align-items:center;gap:7px;';
+            row.style.cssText = 'display:flex;align-items:center;gap:8px;';
             if (cant > 1) {
                 const lbl = document.createElement('span');
                 lbl.style.cssText = 'font-size:0.68rem;color:rgba(200,200,220,0.45);min-width:20px;text-align:right;flex-shrink:0;';
@@ -9677,13 +9677,13 @@ function openProductVariantesModal(productId, productName, categoryName, variant
                 row.appendChild(lbl);
             }
             const chips = document.createElement('div');
-            chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;flex:1;';
+            chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;flex:1;';
             const slotIdx = i;
             const slotBtns = [];
             sabores.forEach((s) => {
                 const sb = document.createElement('button');
                 sb.type = 'button';
-                sb.style.cssText = 'padding:7px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;font-size:0.81rem;transition:background 0.15s;white-space:nowrap;';
+                sb.style.cssText = 'padding:8px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;font-size:0.81rem;transition:background 0.15s;white-space:nowrap;';
                 sb.textContent = s;
                 sb.addEventListener('click', () => {
                     selectedSabores[slotIdx] = s;
@@ -9705,9 +9705,9 @@ function openProductVariantesModal(productId, productName, categoryName, variant
     variantes.forEach((v) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.style.cssText = 'padding:12px 8px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;text-align:center;font-size:0.87rem;line-height:1.45;transition:background 0.15s;';
+        btn.style.cssText = 'padding:16px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;text-align:center;font-size:0.87rem;line-height:1.45;transition:background 0.15s;';
         const bebidaLine = v.con_bebida && v.bebida_nombre
-            ? `<span style="display:block;font-size:0.72rem;color:rgba(200,200,220,0.65);margin-top:2px;">🥤 ${escapeHtml(v.bebida_nombre)}${v.cantidad_bebidas > 1 ? ` ×${v.cantidad_bebidas}` : ''}</span>`
+            ? `<span style="display:block;font-size:0.72rem;color:rgba(200,200,220,0.65);margin-top:4px;">🥤 ${escapeHtml(v.bebida_nombre)}${v.cantidad_bebidas > 1 ? ` ×${v.cantidad_bebidas}` : ''}</span>`
             : '';
         btn.innerHTML = `<strong style="display:block;">${escapeHtml(v.nombre || 'Opción')}</strong><span style="color:var(--admin-accent,#e76f00);font-weight:700;">${formatMoney(v.precio || 0)}</span>${bebidaLine}`;
         btn.addEventListener('click', () => {
@@ -9799,7 +9799,7 @@ function openPosBebidaModal(productId, productName, productPrice, bebidaConfig, 
     const saborLabel = _comboSectionLabel(cant > 1 ? `Elige ${cant} sabores` : 'Sabor de la bebida');
 
     const saborGrid = document.createElement('div');
-    saborGrid.style.cssText = 'display:flex;flex-direction:column;gap:7px;';
+    saborGrid.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
 
     const { row: noteRow, input: noteInput } = _comboNoteRow('Ej: sin hielo, extra picante...');
 
@@ -9817,7 +9817,7 @@ function openPosBebidaModal(productId, productName, productPrice, bebidaConfig, 
 
     for (let i = 0; i < cant; i++) {
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;gap:7px;';
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;';
         if (cant > 1) {
             const lbl = document.createElement('span');
             lbl.style.cssText = 'font-size:0.68rem;color:rgba(200,200,220,0.45);min-width:20px;text-align:right;flex-shrink:0;';
@@ -9825,13 +9825,13 @@ function openPosBebidaModal(productId, productName, productPrice, bebidaConfig, 
             row.appendChild(lbl);
         }
         const chips = document.createElement('div');
-        chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;flex:1;';
+        chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;flex:1;';
         const slotIdx = i;
         const slotBtns = [];
         saboresDisp.forEach((s) => {
             const sb = document.createElement('button');
             sb.type = 'button';
-            sb.style.cssText = 'padding:7px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;font-size:0.81rem;transition:background 0.15s;white-space:nowrap;';
+            sb.style.cssText = 'padding:8px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);color:inherit;cursor:pointer;font-size:0.81rem;transition:background 0.15s;white-space:nowrap;';
             sb.textContent = s;
             sb.addEventListener('click', () => {
                 selectedSabores[slotIdx] = s;
@@ -10009,7 +10009,7 @@ function _openPosNoteModal(item, itemKey, container) {
             <p class="pos-note-modal-title">Nota para <strong>${escapeHtml(item.productName)}</strong></p>
             <textarea class="pos-note-modal-input" maxlength="400" placeholder="Ej: sin cebolla, extra picante…">${escapeHtml(item.note || '')}</textarea>
             <div class="pos-salsas-chips pos-note-chips" style="margin:0 0 8px;">${(posEsItemBebida(item) ? ['Sin hielo', 'Con hielo', 'Bien fría', 'Para llevar'] : _posNotasFrecuentes()).map((t) => `<button type="button" class="pos-salsa-chip" data-nota="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join('')}</div>
-            ${posIngredientesDeItem(item).length ? '<button type="button" class="pos-note-sin-link">🚫 Quitar ingredientes</button>' : ''}
+            ${posIngredientesDeItem(item).length ? '<button type="button" class="pos-note-sin-link"><svg class=fx-i aria-hidden=true><use href=#i-ban /></svg> Quitar ingredientes</button>' : ''}
             <div class="pos-note-modal-actions">
                 <button type="button" class="pos-note-cancel-btn">Cancelar</button>
                 <button type="button" class="pos-note-save-btn">Guardar</button>
@@ -10117,12 +10117,12 @@ function _posItemMenu(btn, key, onEdit) {
     if (!it) return;
     const menu = document.createElement('div');
     menu.id = 'posItemMenu';
-    menu.style.cssText = 'position:fixed;z-index:10600;background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:2px;min-width:150px';
+    menu.style.cssText = 'position:fixed;z-index:10600;background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:4px;min-width:150px';
     const mk = (txt, fn) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = txt;
-        b.style.cssText = 'background:none;border:0;color:inherit;text-align:left;padding:8px 10px;border-radius:7px;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap';
+        b.style.cssText = 'background:none;border:0;color:inherit;text-align:left;padding:8px 8px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap';
         b.addEventListener('mouseenter', () => { b.style.background = 'rgba(255,255,255,.08)'; });
         b.addEventListener('mouseleave', () => { b.style.background = 'none'; });
         b.addEventListener('click', () => { menu.remove(); fn(); });
@@ -10205,7 +10205,7 @@ function renderPosOrderItems() {
         const _noteTag = (_tieneIng && _hasSin)
             ? `<span class="pos-item-note pos-item-note-sin" data-item-key="${escapeHtml(item.itemKey)}" title="Toca para cambiar lo que se quita">`
             : '<span class="pos-item-note">';
-        const noteHTML = (item.reactivacionDoble ? '<span class="pos-item-promo-badge">🔁 DOBLE PROTEÍNA</span>' : '') + (item.cortesia ? '<span class="pos-item-promo-badge">🎁 CORTESÍA</span>' : '')
+        const noteHTML = (item.reactivacionDoble ? '<span class="pos-item-promo-badge"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> DOBLE PROTEÍNA</span>' : '') + (item.cortesia ? '<span class="pos-item-promo-badge"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg> CORTESÍA</span>' : '')
             + (item.promoLabel
             ? `<span class="pos-item-promo-badge">🏷 ${escapeHtml(item.promoLabel)}</span>`
             : (item.note ? `${_noteTag}${escapeHtml(item.note)}</span>` : ''))
@@ -10566,7 +10566,7 @@ function renderPosUpgradeStep1() {
             <div class="pus-extra-row">
                 <span class="pus-extra-name">${escapeHtml(e.name)}</span>
                 <span class="pus-extra-price">${e.price > 0 ? '+' + formatMoney(e.price) : 'incluido'}</span>
-                <button type="button" class="pus-extra-del" data-extra-idx="${i}">🗑</button>
+                <button type="button" class="pus-extra-del" data-extra-idx="${i}"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>
             </div>`).join('')}
         </div>` : '';
 
@@ -10576,13 +10576,13 @@ function renderPosUpgradeStep1() {
     const mostrarBebida = hayBebida;
 
     const avisoPromo2x1 = _posUpgradePending.promoOpts?.promo2x1
-        ? '<div style="margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:0.82rem;line-height:1.4;background:rgba(255,140,30,0.14);border:1.5px solid rgba(255,140,30,0.55);">🏷 <strong>El 2×1 es solo de la hamburguesa.</strong> Papas, bebida y adicionales se pagan completos.</div>'
+        ? '<div style="margin:0 0 8px;padding:8px 16px;border-radius:8px;font-size:0.82rem;line-height:1.4;background:rgba(255,140,30,0.14);border:1.5px solid rgba(255,140,30,0.55);"><svg class=fx-i aria-hidden=true><use href=#i-tag /></svg> <strong>El 2×1 es solo de la hamburguesa.</strong> Papas, bebida y adicionales se pagan completos.</div>'
         : '';
     body.innerHTML = `
         ${avisoPromo2x1}
         <div class="pus-home-btns">
             ${hayComboMenu  ? `<button type="button" class="pus-cat-btn combo${yaHayCombo ? ' is-change' : ''}" id="pusGoCombo">${yaHayCombo ? '🔄 Cambiar combo' : '🍔 Agregar combo'}</button>` : ''}
-            ${hayAcomp      ? `<button type="button" class="pus-cat-btn adicional" id="pusGoAdicional">🥗 Adicionales</button>` : ''}
+            ${hayAcomp      ? `<button type="button" class="pus-cat-btn adicional" id="pusGoAdicional">Adicionales</button>` : ''}
             ${mostrarBebida ? `<button type="button" class="pus-cat-btn bebida${yaHayBebida ? ' is-change' : ''}" id="pusGoBebida">${yaHayBebida ? '🔄 Cambiar bebida' : '🥤 Solo bebida'}</button>` : ''}
         </div>
         ${extrasHtml}`;
@@ -10622,7 +10622,7 @@ function _renderPosUpgradeOptionGrid({ title, items, emptyMessage, onSelect, onB
 
     if (!items.length && emptyMessage) {
         body.innerHTML = `<p style="color:rgba(255,255,255,0.4);text-align:center;padding:24px;">${emptyMessage}</p>
-            <button type="button" class="pos-upgrade-back-btn" id="posUpgradeBackBtn">← Volver</button>`;
+            <button type="button" class="pos-upgrade-back-btn" id="posUpgradeBackBtn"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Volver</button>`;
         body.querySelector('#posUpgradeBackBtn')?.addEventListener('click', onBack);
         return;
     }
@@ -10646,7 +10646,7 @@ function _renderPosUpgradeOptionGrid({ title, items, emptyMessage, onSelect, onB
                 ${it.price !== undefined ? `<span class="pos-upgrade-opt-price">${it.price}</span>` : ''}
             </button>`).join('')}
         </div>
-        <button type="button" class="pos-upgrade-back-btn" id="posUpgradeBackBtn">← Volver</button>`;
+        <button type="button" class="pos-upgrade-back-btn" id="posUpgradeBackBtn"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Volver</button>`;
 
     body.querySelectorAll('.pos-upgrade-opt[data-key]').forEach((btn) => {
         btn.addEventListener('click', () => onSelect(btn.dataset.key));
@@ -10821,7 +10821,7 @@ function _renderPosUpgradeBebidaSabores(bebida, presentacion, onBack = renderPos
             ${presentacion.sabores.filter((s, i, arr) => arr.findIndex((x) => String(x).trim().toLowerCase() === String(s).trim().toLowerCase()) === i).map((s) => `
             <button type="button" class="pos-flavor-btn" data-sabor="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}
         </div>
-        <button type="button" class="pos-upgrade-back-btn" id="posUpgradeBackBtn">← Volver</button>`;
+        <button type="button" class="pos-upgrade-back-btn" id="posUpgradeBackBtn"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Volver</button>`;
 
     body.querySelectorAll('.pos-flavor-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -11344,10 +11344,10 @@ async function _sqPedirRegistroCliente(nombreInicial = '') {
         const overlay = document.createElement('div');
         overlay.id = '_sqRegistroOverlay';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:1rem;';
-        const inputCss = "width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.18);border-radius:10px;color:#fff;padding:11px 12px;font-size:1rem;margin-bottom:0.8rem;outline:none;font-family:'Space Grotesk',sans-serif;";
+        const inputCss = "width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.18);border-radius:8px;color:#fff;padding:8px 16px;font-size:1rem;margin-bottom:0.8rem;outline:none;font-family:'Space Grotesk',sans-serif;";
         overlay.innerHTML = `
-            <div style="background:#1e1e2e;border:1.5px solid rgba(255,140,40,0.55);border-radius:18px;padding:1.6rem 1.5rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);">
-                <div style="font-size:1.8rem;text-align:center;">🏆</div>
+            <div style="background:#1e1e2e;border:1.5px solid rgba(255,140,40,0.55);border-radius:16px;padding:1.6rem 1.5rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);">
+                <div style="font-size:1.8rem;text-align:center;"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg></div>
                 <h3 style="margin:0.3rem 0 0.2rem;color:#fff;font-size:1.1rem;text-align:center;">Cliente de la Burger Trifásica</h3>
                 <p style="margin:0 0 1rem;color:rgba(255,255,255,0.6);font-size:0.85rem;text-align:center;">Sabe a Quindío · registrar al cliente es opcional (sirve para medir cuántos son nuevos).</p>
                 <input type="tel" id="_sqTel" inputmode="numeric" placeholder="Celular (opcional)" autocomplete="off" style="${inputCss}">
@@ -12502,10 +12502,10 @@ function renderCategories() {
             _renderCategoryDetailPanel(_selectedCategoryId);
         } else {
             _selectedCategoryId = null;
-            if (categoryDetailPanel) categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty">← Selecciona una categoría</div>';
+            if (categoryDetailPanel) categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Selecciona una categoría</div>';
         }
     } else {
-        if (categoryDetailPanel) categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty">← Selecciona una categoría</div>';
+        if (categoryDetailPanel) categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Selecciona una categoría</div>';
     }
 
     // Auto-initialize order in Firestore if any category lacks it
@@ -12601,45 +12601,45 @@ function _renderCarouselPanel() {
 
     panel.innerHTML = `
         <div class="upgrades-detail-topbar">
-            <span class="upgrades-detail-topbar-title" style="display:flex;align-items:center;gap:8px;"><span>🎠</span> Carrusel del menú digital</span>
-            <span style="background:rgba(255,122,26,0.25);color:#ff9a50;padding:4px 12px;border-radius:8px;font-size:0.75rem;font-weight:600;flex-shrink:0;">${carouselCount} activo${carouselCount !== 1 ? 's' : ''}</span>
+            <span class="upgrades-detail-topbar-title" style="display:flex;align-items:center;gap:8px;"><span><svg class=fx-i aria-hidden=true><use href=#i-image /></svg></span> Carrusel del menú digital</span>
+            <span style="background:rgba(255,122,26,0.25);color:#ff9a50;padding:4px 16px;border-radius:8px;font-size:0.75rem;font-weight:600;flex-shrink:0;">${carouselCount} activo${carouselCount !== 1 ? 's' : ''}</span>
         </div>
-        <div class="upgrades-detail-body" style="padding-top:10px;">
-            <div style="background:rgba(255,122,26,0.07);border:1.5px solid rgba(255,122,26,0.22);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-                <p style="font-size:0.72rem;font-weight:700;color:#ff9a50;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 7px;">Título de sección</p>
+        <div class="upgrades-detail-body" style="padding-top:8px;">
+            <div style="background:rgba(255,122,26,0.07);border:1.5px solid rgba(255,122,26,0.22);border-radius:16px;padding:16px 16px;margin-bottom:16px;">
+                <p style="font-size:0.72rem;font-weight:700;color:#ff9a50;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px;">Título de sección</p>
                 <div style="display:flex;gap:8px;align-items:center;">
-                    <input id="carouselTitleInput" type="text" value="${currentCarouselTitle.replace(/"/g, '&quot;')}" placeholder="Ej: Combos Futboleros" style="flex:1;background:rgba(0,0,0,0.30);border:1.5px solid rgba(255,122,26,0.30);border-radius:8px;padding:8px 12px;color:#eef4ff;font-size:0.85rem;outline:none;" maxlength="60">
+                    <input id="carouselTitleInput" type="text" value="${currentCarouselTitle.replace(/"/g, '&quot;')}" placeholder="Ej: Combos Futboleros" style="flex:1;background:rgba(0,0,0,0.30);border:1.5px solid rgba(255,122,26,0.30);border-radius:8px;padding:8px 16px;color:#eef4ff;font-size:0.85rem;outline:none;" maxlength="60">
                     <button id="carouselTitleSaveBtn" type="button" class="informes-action-btn informes-action-btn--primary">Guardar</button>
                 </div>
-                <p style="font-size:0.68rem;color:var(--admin-muted);margin:5px 0 0;">Se muestra encima del carrusel en el menú digital.</p>
+                <p style="font-size:0.68rem;color:var(--admin-muted);margin:4px 0 0;">Se muestra encima del carrusel en el menú digital.</p>
             </div>
-            <p style="font-size:0.78rem;color:var(--admin-muted);margin:0 0 12px;line-height:1.5;">Activa los productos que aparecerán en el carrusel del menú digital. Los cambios se ven en tiempo real.</p>
-            ${groupEntries.length ? `<div style="display:flex;flex-direction:column;gap:7px;">
+            <p style="font-size:0.78rem;color:var(--admin-muted);margin:0 0 16px;line-height:1.5;">Activa los productos que aparecerán en el carrusel del menú digital. Los cambios se ven en tiempo real.</p>
+            ${groupEntries.length ? `<div style="display:flex;flex-direction:column;gap:8px;">
                 ${groupEntries.map(([cat, prods], idx) => {
                     const catActive = prods.filter((p) => p.es_destacado).length;
                     const expanded = catActive > 0;
-                    return `<div style="border:1.5px solid rgba(${catActive > 0 ? '255,122,26,0.35' : '255,255,255,0.08'});border-radius:12px;overflow:hidden;">
-                        <button type="button" data-action="toggle-group" data-gidx="${idx}" style="width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(${catActive > 0 ? '255,122,26,0.07' : '0,0,0,0.18'});border:none;cursor:pointer;color:#eef4ff;text-align:left;">
+                    return `<div style="border:1.5px solid rgba(${catActive > 0 ? '255,122,26,0.35' : '255,255,255,0.08'});border-radius:16px;overflow:hidden;">
+                        <button type="button" data-action="toggle-group" data-gidx="${idx}" style="width:100%;display:flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(${catActive > 0 ? '255,122,26,0.07' : '0,0,0,0.18'});border:none;cursor:pointer;color:#eef4ff;text-align:left;">
                             <span style="flex:1;font-size:0.82rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${cat}</span>
                             ${catActive
-                                ? `<span style="background:rgba(255,122,26,0.22);color:#ff9a50;padding:2px 8px;border-radius:6px;font-size:0.68rem;flex-shrink:0;">${catActive} en carrusel</span>`
+                                ? `<span style="background:rgba(255,122,26,0.22);color:#ff9a50;padding:4px 8px;border-radius:8px;font-size:0.68rem;flex-shrink:0;">${catActive} en carrusel</span>`
                                 : `<span style="font-size:0.68rem;color:var(--admin-muted);flex-shrink:0;">${prods.length} prod.</span>`}
-                            <span data-arrow="${idx}" style="font-size:0.65rem;color:var(--admin-muted);flex-shrink:0;display:inline-block;transform:${expanded ? 'rotate(0deg)' : 'rotate(-90deg)'};">▼</span>
+                            <span data-arrow="${idx}" style="font-size:0.65rem;color:var(--admin-muted);flex-shrink:0;display:inline-block;transform:${expanded ? 'rotate(0deg)' : 'rotate(-90deg)'};"><svg class=fx-i aria-hidden=true><use href=#i-chevron-down /></svg></span>
                         </button>
-                        <div data-group="${idx}" style="display:${expanded ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:6px 8px 8px;">
+                        <div data-group="${idx}" style="display:${expanded ? 'flex' : 'none'};flex-direction:column;gap:4px;padding:8px 8px 8px;">
                             ${prods.map((p) => {
                                 const img = p.image_url || '';
                                 const inCarousel = p.es_destacado === true;
                                 const isPaused = p.estado === 'paused';
-                                return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;border:1.5px solid rgba(${inCarousel ? '255,122,26,0.4' : '255,255,255,0.06'});background:rgba(${inCarousel ? '255,122,26,0.06' : '0,0,0,0.2'});${isPaused ? 'opacity:0.55;' : ''}">
-                                    <div style="width:42px;height:42px;border-radius:7px;overflow:hidden;flex-shrink:0;background:rgba(0,0,0,0.4);">
-                                        ${img ? `<img src="${img}" alt="${p.nombre}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1rem;opacity:0.2;">🍔</div>`}
+                                return `<div style="display:flex;align-items:center;gap:8px;padding:8px 8px;border-radius:8px;border:1.5px solid rgba(${inCarousel ? '255,122,26,0.4' : '255,255,255,0.06'});background:rgba(${inCarousel ? '255,122,26,0.06' : '0,0,0,0.2'});${isPaused ? 'opacity:0.55;' : ''}">
+                                    <div style="width:42px;height:42px;border-radius:8px;overflow:hidden;flex-shrink:0;background:rgba(0,0,0,0.4);">
+                                        ${img ? `<img src="${img}" alt="${p.nombre}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1rem;opacity:0.2;"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg></div>`}
                                     </div>
                                     <div style="flex:1;min-width:0;">
                                         <p style="margin:0;font-size:0.78rem;color:#eef4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.nombre}</p>
                                         ${isPaused ? `<span style="font-size:0.62rem;color:#ff6b6b;">Pausado · no aparece en carrusel</span>` : ''}
                                     </div>
-                                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;">
+                                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex-shrink:0;">
                                         <span style="font-size:0.68rem;color:${inCarousel ? '#ff9a50' : 'var(--admin-muted)'};">${inCarousel ? 'Activo' : 'Activar'}</span>
                                         <input type="checkbox" data-action="toggle-carousel" data-product-id="${p.id}" ${inCarousel ? 'checked' : ''} style="width:16px;height:16px;accent-color:#ff7a1a;cursor:pointer;">
                                     </label>
@@ -12710,12 +12710,12 @@ function _cpefRenderBebidaConfig() {
         (b.presentaciones || []).map((p) => `<option value="${b.id}::${p.id}" ${_cpefBebidaIncluida.bebida_ref_id === b.id && _cpefBebidaIncluida.bebida_pres_id === p.id ? 'selected' : ''}>${escapeHtml(b.marca)} — ${escapeHtml(p.nombre)}</option>`)
     ).join('');
     container.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;">
-        <select id="cpefBebidaSel" style="flex:1;min-width:150px;background:rgba(0,0,0,0.35);color:#eef4ff;border:1px solid rgba(255,255,255,0.15);border-radius:7px;padding:5px 8px;font-size:0.78rem;">
+        <select id="cpefBebidaSel" style="flex:1;min-width:150px;background:rgba(0,0,0,0.35);color:#eef4ff;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:4px 8px;font-size:0.78rem;">
             <option value="">— Selecciona bebida —</option>${bebOpts}
         </select>
         <label style="font-size:0.75rem;color:rgba(200,200,220,0.6);flex-shrink:0;display:flex;align-items:center;gap:4px;">Cant.
             <input type="number" id="cpefBebidaCant" value="${_cpefBebidaIncluida.cantidad || 1}" min="1" max="8"
-                style="width:48px;background:rgba(0,0,0,0.35);color:#eef4ff;border:1px solid rgba(255,255,255,0.15);border-radius:7px;padding:4px 6px;font-size:0.78rem;">
+                style="width:48px;background:rgba(0,0,0,0.35);color:#eef4ff;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:4px 8px;font-size:0.78rem;">
         </label>
     </div>`;
     container.querySelector('#cpefBebidaSel').addEventListener('change', (e) => {
@@ -12738,16 +12738,16 @@ function _cpefRender2x1Config() {
 
     const previewSrc = _cpef2x1ImgUrl || _cpef2x1.image_url || '';
     container.innerHTML = `<div style="margin-top:4px;">
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
             <div id="cpef2x1ImgPreview" style="width:56px;height:56px;border-radius:8px;overflow:hidden;flex-shrink:0;border:1.5px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.4);">
-                ${previewSrc ? `<img src="${previewSrc}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;opacity:0.25;">📷</div>`}
+                ${previewSrc ? `<img src="${previewSrc}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;opacity:0.25;"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg></div>`}
             </div>
-            <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);font-size:0.72rem;color:#eef4ff;cursor:pointer;">
+            <label style="display:inline-flex;align-items:center;gap:8px;padding:8px 8px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);font-size:0.72rem;color:#eef4ff;cursor:pointer;">
                 📷 Imagen de la promo (opcional)
                 <input type="file" id="cpef2x1FileInput" accept="image/*" style="display:none;">
             </label>
         </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:#eef4ff;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.75rem;color:#eef4ff;cursor:pointer;">
             <input type="checkbox" id="cpef2x1Incremento" ${_cpef2x1.incremento ? 'checked' : ''}> Cobrar +$2.000 recoger/domicilio
         </label>
     </div>`;
@@ -12780,7 +12780,7 @@ function _cpefRenderVariantesList() {
 
     _cpefVariantes.forEach((v, idx) => {
         const card = document.createElement('div');
-        card.style.cssText = 'background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:6px 8px;margin-bottom:4px;';
+        card.style.cssText = 'background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 8px;margin-bottom:4px;';
 
         const bebOpts = bebidasState
             .filter((b) => b.estado === 'active')
@@ -12795,20 +12795,20 @@ function _cpefRenderVariantesList() {
         ].join('');
 
         card.innerHTML = `
-            <div style="display:flex;gap:7px;align-items:center;margin-bottom:${v.con_bebida ? '8px' : '0'};">
-                <input type="text" class="admin-input cpef-var-nombre" value="${escapeHtml(v.nombre || '')}" placeholder="Ej: Para 1 persona" style="flex:1;min-width:0;font-size:0.78rem;padding:6px 10px;">
-                <input type="number" class="admin-input cpef-var-precio" value="${v.precio || ''}" min="0" step="1000" placeholder="Precio" style="width:90px;font-size:0.78rem;padding:6px 8px;">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:${v.con_bebida ? '8px' : '0'};">
+                <input type="text" class="admin-input cpef-var-nombre" value="${escapeHtml(v.nombre || '')}" placeholder="Ej: Para 1 persona" style="flex:1;min-width:0;font-size:0.78rem;padding:8px 8px;">
+                <input type="number" class="admin-input cpef-var-precio" value="${v.precio || ''}" min="0" step="1000" placeholder="Precio" style="width:90px;font-size:0.78rem;padding:8px 8px;">
                 <label style="display:flex;align-items:center;gap:4px;font-size:0.75rem;color:#eef4ff;white-space:nowrap;cursor:pointer;flex-shrink:0;">
                     <input type="checkbox" class="cpef-var-con-bebida" title="Esta variante incluye bebida"${v.con_bebida ? ' checked' : ''}> 🥤
                 </label>
-                <button type="button" class="cpef-var-del" style="background:rgba(180,30,30,0.55);border:none;border-radius:6px;color:#fff;width:24px;height:24px;cursor:pointer;font-size:0.7rem;flex-shrink:0;">✕</button>
+                <button type="button" class="cpef-var-del" style="background:rgba(180,30,30,0.55);border:none;border-radius:8px;color:#fff;width:24px;height:24px;cursor:pointer;font-size:0.7rem;flex-shrink:0;"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
             </div>
             ${v.con_bebida ? `
-            <div style="display:flex;gap:7px;align-items:center;">
-                <select class="admin-input cpef-var-bebida-sel" style="flex:1;min-width:0;font-size:0.78rem;padding:6px 10px;">${bebSelectOpts}</select>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <select class="admin-input cpef-var-bebida-sel" style="flex:1;min-width:0;font-size:0.78rem;padding:8px 8px;">${bebSelectOpts}</select>
                 <label style="display:flex;align-items:center;gap:4px;font-size:0.75rem;color:#eef4ff;white-space:nowrap;flex-shrink:0;">
                     Cant.
-                    <input type="number" class="admin-input cpef-var-cant-beb" value="${v.cantidad_bebidas || 1}" min="1" max="20" style="width:52px;font-size:0.78rem;padding:6px 8px;">
+                    <input type="number" class="admin-input cpef-var-cant-beb" value="${v.cantidad_bebidas || 1}" min="1" max="20" style="width:52px;font-size:0.78rem;padding:8px 8px;">
                 </label>
             </div>` : ''}`;
 
@@ -12858,7 +12858,7 @@ function _renderCategoryDetailPanel(categoryId) {
     if (!categoryDetailPanel) return;
     const category = categoriesState.find((c) => c.id === categoryId);
     if (!category) {
-        categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty">← Selecciona una categoría</div>';
+        categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Selecciona una categoría</div>';
         return;
     }
     const products = productsState
@@ -12917,16 +12917,16 @@ function _renderCategoryDetailPanel(categoryId) {
                         value="${escapeHtml(category.parentCategory || '')}"
                         placeholder="Ej: Burger — deja vacío para no agrupar"
                         style="width:100%;box-sizing:border-box;">
-                    <div id="catParentDropdown" hidden style="position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:260px;overflow-y:auto;background:#1c1f26;border:1.5px solid rgba(255,255,255,0.16);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.4);">
+                    <div id="catParentDropdown" hidden style="position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:260px;overflow-y:auto;background:#1c1f26;border:1.5px solid rgba(255,255,255,0.16);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.4);">
                         ${[...new Set(categoriesState.map((c) => c.parentCategory).filter(Boolean))]
-                            .map((p) => `<div class="cat-parent-option" data-value="${escapeHtml(p)}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 8px 9px 12px;font-size:0.82rem;color:#eef4ff;cursor:pointer;">
+                            .map((p) => `<div class="cat-parent-option" data-value="${escapeHtml(p)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 16px;font-size:0.82rem;color:#eef4ff;cursor:pointer;">
                                 <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p)}</span>
-                                <span style="display:flex;gap:2px;flex-shrink:0;">
-                                    <button type="button" class="cat-parent-group-edit" data-group="${escapeHtml(p)}" title="Renombrar grupo" style="width:24px;height:24px;border:none;background:transparent;color:rgba(255,255,255,0.55);border-radius:6px;cursor:pointer;font-size:0.8rem;">✏️</button>
-                                    <button type="button" class="cat-parent-group-delete" data-group="${escapeHtml(p)}" title="Eliminar grupo (desagrupa las categorías)" style="width:24px;height:24px;border:none;background:transparent;color:rgba(255,255,255,0.55);border-radius:6px;cursor:pointer;font-size:0.8rem;">🗑️</button>
+                                <span style="display:flex;gap:4px;flex-shrink:0;">
+                                    <button type="button" class="cat-parent-group-edit" data-group="${escapeHtml(p)}" title="Renombrar grupo" style="width:24px;height:24px;border:none;background:transparent;color:rgba(255,255,255,0.55);border-radius:8px;cursor:pointer;font-size:0.8rem;">✏️</button>
+                                    <button type="button" class="cat-parent-group-delete" data-group="${escapeHtml(p)}" title="Eliminar grupo (desagrupa las categorías)" style="width:24px;height:24px;border:none;background:transparent;color:rgba(255,255,255,0.55);border-radius:8px;cursor:pointer;font-size:0.8rem;">🗑️</button>
                                 </span>
                             </div>`).join('')}
-                        <div id="catParentGroupCreate" style="padding:9px 12px;font-size:0.8rem;color:var(--admin-accent,#ff9540);cursor:pointer;border-top:1px solid rgba(255,255,255,0.08);font-weight:600;">➕ Crear categoría principal nueva</div>
+                        <div id="catParentGroupCreate" style="padding:8px 16px;font-size:0.8rem;color:var(--admin-accent,#ff9540);cursor:pointer;border-top:1px solid rgba(255,255,255,0.08);font-weight:600;"><svg class=fx-i aria-hidden=true><use href=#i-plus /></svg> Crear categoría principal nueva</div>
                     </div>
                 </form>
             </div>
@@ -12934,28 +12934,28 @@ function _renderCategoryDetailPanel(categoryId) {
             <div class="cat-vis-panel">
                 <div class="cat-vis-panel-label">Activar aquí:</div>
                 <div class="cat-vis-panel-row">
-                    <span class="cat-vis-panel-name">🥤 Bebidas</span>
-                    <div style="display:flex;gap:5px;">
+                    <span class="cat-vis-panel-name"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Bebidas</span>
+                    <div style="display:flex;gap:4px;">
                         <button type="button" class="cat-vis-btn${catBebPOS ? ' on' : ''}" data-cat-vis="bebidas_pos">POS</button>
                         <button type="button" class="cat-vis-btn${catBebMenu ? ' on' : ''}" data-cat-vis="bebidas_menu">Menú</button>
                     </div>
                 </div>
                 <div class="cat-vis-panel-row">
-                    <span class="cat-vis-panel-name">🥗 Acompañantes</span>
-                    <div style="display:flex;gap:5px;">
+                    <span class="cat-vis-panel-name">Acompañantes</span>
+                    <div style="display:flex;gap:4px;">
                         <button type="button" class="cat-vis-btn${catAcoPOS ? ' on' : ''}" data-cat-vis="acompanantes_pos">POS</button>
                         <button type="button" class="cat-vis-btn${catAcoMenu ? ' on' : ''}" data-cat-vis="acompanantes_menu">Menú</button>
                     </div>
                 </div>
                 <div class="cat-vis-panel-row">
-                    <span class="cat-vis-panel-name">🍔 Combos</span>
-                    <div style="display:flex;gap:5px;">
+                    <span class="cat-vis-panel-name"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Combos</span>
+                    <div style="display:flex;gap:4px;">
                         <button type="button" class="cat-vis-btn${catComboPOS ? ' on' : ''}" data-cat-vis="combos_pos">POS</button>
                         <button type="button" class="cat-vis-btn${catComboMenu ? ' on' : ''}" data-cat-vis="combos_menu">Menú</button>
                     </div>
                 </div>
             </div>
-            <div class="upgrades-section" style="margin-top:10px;">
+            <div class="upgrades-section" style="margin-top:8px;">
                 <h4 style="margin:0 0 8px;font-size:0.78rem;color:var(--admin-muted);text-transform:uppercase;letter-spacing:.5px;">Productos (${products.length})</h4>
                 ${products.length
                     ? `<div data-drag-grid style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;">
@@ -12963,16 +12963,16 @@ function _renderCategoryDetailPanel(categoryId) {
                             const img = p.image_url || '';
                             const isPaused = p.estado === 'paused';
                             const isEditing = p.id === _editingProductId;
-                            return `<div data-drag-product-id="${p.id}" style="border-radius:10px;overflow:hidden;border:1.5px solid rgba(${isEditing ? '255,122,26,0.7' : isPaused ? '255,255,255,0.06' : '255,255,255,0.12'});background:rgba(0,0,0,0.3);opacity:${isPaused && !isEditing ? '0.55' : '1'};position:relative;">
+                            return `<div data-drag-product-id="${p.id}" style="border-radius:8px;overflow:hidden;border:1.5px solid rgba(${isEditing ? '255,122,26,0.7' : isPaused ? '255,255,255,0.06' : '255,255,255,0.12'});background:rgba(0,0,0,0.3);opacity:${isPaused && !isEditing ? '0.55' : '1'};position:relative;">
                                 <div style="width:100%;aspect-ratio:1;background:rgba(0,0,0,0.4);overflow:hidden;">
-                                    ${img ? `<img src="${img}" alt="${p.nombre}" style="width:100%;height:100%;object-fit:cover;pointer-events:none;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;opacity:0.2;pointer-events:none;">🍔</div>`}
+                                    ${img ? `<img src="${img}" alt="${p.nombre}" style="width:100%;height:100%;object-fit:cover;pointer-events:none;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;opacity:0.2;pointer-events:none;"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg></div>`}
                                 </div>
-                                <button type="button" data-action="edit-product-inline" data-product-id="${p.id}" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:6px;border:none;background:rgba(0,0,0,0.65);color:#fff;font-size:0.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;" title="Editar">✏️</button>
-                                <button type="button" data-action="delete-product-inline" data-product-id="${p.id}" data-product-name="${p.nombre}" style="position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:6px;border:none;background:rgba(180,30,30,0.75);color:#fff;font-size:0.75rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;" title="Eliminar">✕</button>
-                                <div style="padding:4px 5px;">
+                                <button type="button" data-action="edit-product-inline" data-product-id="${p.id}" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:8px;border:none;background:rgba(0,0,0,0.65);color:#fff;font-size:0.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;" title="Editar"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg></button>
+                                <button type="button" data-action="delete-product-inline" data-product-id="${p.id}" data-product-name="${p.nombre}" style="position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:8px;border:none;background:rgba(180,30,30,0.75);color:#fff;font-size:0.75rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;" title="Eliminar"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
+                                <div style="padding:4px 4px;">
                                     <p style="margin:0;font-size:0.65rem;color:#eef4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${p.nombre}">${p.nombre}</p>
-                                    <div style="display:flex;gap:4px;margin-top:3px;">
-                                        ${[['menu', 'Menú', !isPaused], ['pos', 'POS', p.visible_pos !== false]].map(([k, t, on]) => `<button type="button" data-action="toggle-product-flag" data-flag="${k}" data-product-id="${p.id}" title="${on ? 'Activo en ' + t + ' (toca para desactivar)' : 'Apagado en ' + t + ' (toca para activar)'}" style="flex:1;border:1px solid ${on ? 'rgba(74,222,128,0.5)' : 'rgba(255,255,255,0.15)'};background:${on ? 'rgba(74,222,128,0.15)' : 'rgba(255,255,255,0.05)'};color:${on ? '#4ade80' : '#8a8a8a'};${on ? '' : 'text-decoration:line-through;'}border-radius:6px;font-size:0.58rem;font-weight:700;padding:2px 0;cursor:pointer;font-family:inherit;">${on ? '✓' : '✕'} ${t}</button>`).join('')}
+                                    <div style="display:flex;gap:4px;margin-top:4px;">
+                                        ${[['menu', 'Menú', !isPaused], ['pos', 'POS', p.visible_pos !== false]].map(([k, t, on]) => `<button type="button" data-action="toggle-product-flag" data-flag="${k}" data-product-id="${p.id}" title="${on ? 'Activo en ' + t + ' (toca para desactivar)' : 'Apagado en ' + t + ' (toca para activar)'}" style="flex:1;border:1px solid ${on ? 'rgba(74,222,128,0.5)' : 'rgba(255,255,255,0.15)'};background:${on ? 'rgba(74,222,128,0.15)' : 'rgba(255,255,255,0.05)'};color:${on ? '#4ade80' : '#8a8a8a'};${on ? '' : 'text-decoration:line-through;'}border-radius:8px;font-size:0.58rem;font-weight:700;padding:4px 0;cursor:pointer;font-family:inherit;">${on ? '✓' : '✕'} ${t}</button>`).join('')}
                                     </div>
                                 </div>
                             </div>`;
@@ -12981,67 +12981,67 @@ function _renderCategoryDetailPanel(categoryId) {
                     ${_editingProductId && products.find((p) => p.id === _editingProductId) ? (() => {
                         const ep = products.find((p) => p.id === _editingProductId);
                         const eImg = ep.image_url || '';
-                        return `<div id="cpefForm" style="margin-top:12px;background:rgba(255,122,26,0.07);border:1.5px solid rgba(255,122,26,0.25);border-radius:12px;padding:14px;">
-                            <div style="display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;">
-                                <div id="cpefImgPreview" style="width:70px;height:70px;border-radius:10px;overflow:hidden;flex-shrink:0;border:1.5px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.4);">
-                                    ${eImg ? `<img id="cpefImgTag" src="${eImg}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;opacity:0.25;">📷</div>`}
+                        return `<div id="cpefForm" style="margin-top:16px;background:rgba(255,122,26,0.07);border:1.5px solid rgba(255,122,26,0.25);border-radius:16px;padding:16px;">
+                            <div style="display:flex;gap:16px;margin-bottom:16px;align-items:flex-start;">
+                                <div id="cpefImgPreview" style="width:70px;height:70px;border-radius:8px;overflow:hidden;flex-shrink:0;border:1.5px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.4);">
+                                    ${eImg ? `<img id="cpefImgTag" src="${eImg}" style="width:100%;height:100%;object-fit:cover;">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;opacity:0.25;"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg></div>`}
                                 </div>
-                                <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);font-size:0.75rem;color:#eef4ff;cursor:pointer;align-self:center;">
+                                <label style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);font-size:0.75rem;color:#eef4ff;cursor:pointer;align-self:center;">
                                     📷 Cargar foto
                                     <input type="file" id="cpefFileInput" accept="image/*" style="display:none;">
                                 </label>
                             </div>
                             <div class="cpef-grid">
                                 <div>
-                                    <label style="font-size:0.7rem;color:var(--admin-muted);display:block;margin-bottom:3px;">Nombre *</label>
+                                    <label style="font-size:0.7rem;color:var(--admin-muted);display:block;margin-bottom:4px;">Nombre *</label>
                                     <input type="text" id="cpefName" class="admin-input" value="${ep.nombre}" required style="width:100%;box-sizing:border-box;">
                                 </div>
                                 <div>
-                                    <label style="font-size:0.7rem;color:var(--admin-muted);display:block;margin-bottom:3px;">Precio</label>
+                                    <label style="font-size:0.7rem;color:var(--admin-muted);display:block;margin-bottom:4px;">Precio</label>
                                     <input type="number" id="cpefPrice" class="admin-input" value="${ep.precio || ''}" placeholder="0" min="0" style="width:100%;box-sizing:border-box;">
                                 </div>
                                 <div class="cpef-full">
-                                    <label style="font-size:0.7rem;color:var(--admin-muted);display:block;margin-bottom:3px;">Descripción</label>
+                                    <label style="font-size:0.7rem;color:var(--admin-muted);display:block;margin-bottom:4px;">Descripción</label>
                                     <textarea id="cpefDesc" class="admin-input" rows="2" placeholder="Descripción opcional..." style="width:100%;box-sizing:border-box;resize:vertical;">${ep.descripcion || ''}</textarea>
                                 </div>
                             </div>
-                            ${ep.almuerzoConfigurable ? `<div style="margin-top:10px;"><label style="font-size:0.7rem;color:var(--admin-muted);text-transform:uppercase;letter-spacing:.4px;">Opciones del almuerzo (activa o desactiva lo que hay hoy)</label><div id="cpefAlmuerzoOpciones" data-alm-ficha><p class="cs-muted">Cargando opciones…</p></div></div>` : ''}
-                            <div style="margin-top:10px;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            ${ep.almuerzoConfigurable ? `<div style="margin-top:8px;"><label style="font-size:0.7rem;color:var(--admin-muted);text-transform:uppercase;letter-spacing:.4px;">Opciones del almuerzo (activa o desactiva lo que hay hoy)</label><div id="cpefAlmuerzoOpciones" data-alm-ficha><p class="cs-muted">Cargando opciones…</p></div></div>` : ''}
+                            <div style="margin-top:8px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                                     <label style="font-size:0.7rem;color:var(--admin-muted);text-transform:uppercase;letter-spacing:.4px;">Variantes de precio</label>
-                                    <button type="button" id="cpefAddVarianteBtn" style="font-size:0.7rem;padding:3px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#eef4ff;cursor:pointer;">+ Agregar</button>
+                                    <button type="button" id="cpefAddVarianteBtn" style="font-size:0.7rem;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#eef4ff;cursor:pointer;">+ Agregar</button>
                                 </div>
                                 <div id="cpefVariantesList"></div>
                             </div>
                             <div class="cpef-opts">
-                            <div style="margin-top:10px;">
+                            <div style="margin-top:8px;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                                     <label style="font-size:0.7rem;color:var(--admin-muted);text-transform:uppercase;letter-spacing:.4px;">Bebida incluida</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-size:0.75rem;color:#eef4ff;cursor:pointer;">
+                                    <label style="display:flex;align-items:center;gap:4px;font-size:0.75rem;color:#eef4ff;cursor:pointer;">
                                         <input type="checkbox" id="cpefBebidaActiva" ${ep.bebida_incluida?.activo ? 'checked' : ''}> Incluye bebida
                                     </label>
                                 </div>
                                 <div id="cpefBebidaConfig"></div>
                             </div>
-                            <div style="margin-top:10px;">
+                            <div style="margin-top:8px;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                                     <label style="font-size:0.7rem;color:var(--admin-muted);text-transform:uppercase;letter-spacing:.4px;">Promoción 2×1</label>
-                                    <label style="display:flex;align-items:center;gap:5px;font-size:0.75rem;color:#eef4ff;cursor:pointer;">
+                                    <label style="display:flex;align-items:center;gap:4px;font-size:0.75rem;color:#eef4ff;cursor:pointer;">
                                         <input type="checkbox" id="cpef2x1Activo" ${ep.promo2x1?.activo ? 'checked' : ''}> Activar 2×1
                                     </label>
                                 </div>
                                 <div id="cpef2x1Config"></div>
                             </div>
-                            <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;">
-                                <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;color:#eef4ff;cursor:pointer;">
+                            <div style="display:flex;gap:16px;margin-top:8px;flex-wrap:wrap;">
+                                <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:#eef4ff;cursor:pointer;">
                                     <input type="checkbox" id="cpefActiveMenu" ${ep.estado !== 'paused' ? 'checked' : ''}> Activo en menú
                                 </label>
-                                <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;color:#eef4ff;cursor:pointer;">
+                                <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:#eef4ff;cursor:pointer;">
                                     <input type="checkbox" id="cpefActivePos" ${ep.visible_pos !== false ? 'checked' : ''}> Activo en POS
                                 </label>
                             </div>
                             </div>
-                            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                            <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
                                 <button type="button" class="section-save-btn" id="cpefSaveBtn">Guardar</button>
                                 <button type="button" class="ghost-button" id="cpefCancelBtn">Cancelar</button>
                             </div>
@@ -13049,7 +13049,7 @@ function _renderCategoryDetailPanel(categoryId) {
                     })() : ''}`
                     : '<p class="empty-state">Sin productos aún</p>'}
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
                 <button type="button" class="section-save-btn" id="catDetailSaveBtn">Guardar</button>
             </div>
         </div>
@@ -13071,7 +13071,7 @@ function _renderCategoryDetailPanel(categoryId) {
             related.forEach((p) => batch.delete(firebaseDb.collection('productos').doc(p.id)));
             await batch.commit();
             _selectedCategoryId = null;
-            categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty">← Selecciona una categoría</div>';
+            categoryDetailPanel.innerHTML = '<div class="upgrades-detail-empty"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Selecciona una categoría</div>';
             await reloadDataAndRender();
             showNotice(related.length ? `Categoría eliminada con ${related.length} producto(s).` : 'Categoría eliminada.', 'ok');
         } catch (e) {
@@ -13703,7 +13703,7 @@ function attachRowSearch(containerEl, rowSel, placeholder, beforeEl) {
     input.className = 'metrics-search';
     input.placeholder = `${placeholder} — desde 3 letras`;
     input.autocomplete = 'off';
-    input.style.cssText = 'width:100%;max-width:420px;margin:4px 0 10px';
+    input.style.cssText = 'width:100%;max-width:420px;margin:4px 0 8px';
     (beforeEl || containerEl).insertAdjacentElement('beforebegin', input);
     const aplicar = () => containerEl.querySelectorAll(rowSel).forEach((r) => {
         if (r.querySelector('.caja-empty')) return;
@@ -13713,7 +13713,7 @@ function attachRowSearch(containerEl, rowSel, placeholder, beforeEl) {
     new MutationObserver(aplicar).observe(containerEl, { childList: true, subtree: true });
 }
 function searchBoxHtml(id, placeholder, value = '') {
-    return `<input type="search" id="${id}" class="metrics-search" placeholder="${escapeHtml(placeholder)} — desde 3 letras" value="${escapeHtml(value)}" autocomplete="off" style="width:100%;max-width:420px;margin:2px 0 10px">`;
+    return `<input type="search" id="${id}" class="metrics-search" placeholder="${escapeHtml(placeholder)} — desde 3 letras" value="${escapeHtml(value)}" autocomplete="off" style="width:100%;max-width:420px;margin:4px 0 8px">`;
 }
 
 // Buscadores inteligentes de las tablas de Informes (se reaplican solos cuando la tabla se repinta).
@@ -14078,7 +14078,7 @@ function renderMetricasSabe() {
     const feedRows = [...rows].reverse().slice(0, 12).map((r) => {
         const c = r.key ? customers.find((x) => x.key === r.key) : null;
         return `<div class="met-user-row-v2">
-            <div class="met-avatar">🍔</div>
+            <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg></div>
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2">${escapeHtml(r.o.code)} · ${escapeHtml(c?.name || r.o.customerName || 'Sin registrar')} ${c ? badge(c) : '<span class="met-badge met-badge--sin">Sin registrar</span>'}</div>
                 <div class="met-user-meta-v2">${escapeHtml(fmtHora(r.ts))} · ${escapeHtml(canalDe(r.o))}${r.promo ? ' · 2×1' : ''}</div>
@@ -14121,7 +14121,7 @@ function renderMetricasSabe() {
         : `⏳ Por ahora no se recupera: ${formatMoney(cortRecuperado)} en pedidos posteriores vs ${formatMoney(cortValor)} regalados (${cortRetornoPct}%).`;
     const cortFilas = [...cortItems].sort((a, b) => b.ts - a.ts).slice(0, 15).map((c) => `
         <div class="met-user-row-v2">
-            <div class="met-avatar">🎁</div>
+            <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg></div>
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2">${escapeHtml(c.o.code)} · ${escapeHtml(c.name)}</div>
                 <div class="met-user-meta-v2">${escapeHtml(fmtHora(c.ts))} · ${escapeHtml(c.o.customerName || 'Sin nombre')}${c.o.cajero ? ' · ' + escapeHtml(c.o.cajero) : ''}</div>
@@ -14130,7 +14130,7 @@ function renderMetricasSabe() {
         </div>`).join('');
     body.innerHTML = `${selector}
         <article class="admin-card">
-            <div class="met-section-title">🏆 Sabe a Quindío — Burger Trifásica <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· ${escapeHtml(subtitulo)}</small></div>
+            <div class="met-section-title">🏆 Sabe a Quindío — Burger Trifásica <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· ${escapeHtml(subtitulo)}</small></div>
             <div class="met-kpi-row">
                 ${kpi('met-kpi-card--hi', nf(units), 'Trifásicas vendidas')}
                 ${periodo === 'todo' ? kpi('', nf(hoyRows.reduce((s, r) => s + r.units, 0)), 'Hoy') + kpi('', promedioDia, 'Promedio por día') : ''}
@@ -14150,7 +14150,7 @@ function renderMetricasSabe() {
                 ${kpi('', `${pctShare}%`, `De todos los pedidos ${ambito}`)}
                 ${kpi('', nf(rows.filter((r) => r.o.orderType === 'mesa').length), 'Pedidos en mesa (sin cliente)')}
             </div>
-            ${sinRegistro.orders ? `<p class="met-empty-note" style="margin-top:10px">⚠️ ${nf(sinRegistro.orders)} pedido(s) con Trifásica de domicilio o recoger sin teléfono (${nf(sinRegistro.units)} unidades): no se pueden clasificar como nuevos o habituales. En caja el sistema ya pide el registro; estos vienen de antes o de un pedido editado.</p>` : ''}
+            ${sinRegistro.orders ? `<p class="met-empty-note" style="margin-top:8px"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> ${nf(sinRegistro.orders)} pedido(s) con Trifásica de domicilio o recoger sin teléfono (${nf(sinRegistro.units)} unidades): no se pueden clasificar como nuevos o habituales. En caja el sistema ya pide el registro; estos vienen de antes o de un pedido editado.</p>` : ''}
         </article>
         <article class="admin-card">
             <div class="met-section-title">Análisis</div>
@@ -14167,7 +14167,7 @@ function renderMetricasSabe() {
             </div>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">🎁 Cortesías <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· valoradas a precio de menú</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg> Cortesías <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· valoradas a precio de menú</small></div>
             <div class="met-kpi-row">
                 ${kpi('met-kpi-card--hi', escapeHtml(formatMoney(cortValor)), 'Regalado en cortesías')}
                 ${kpi('', nf(cortUnits), 'Platos de cortesía')}
@@ -14177,11 +14177,11 @@ function renderMetricasSabe() {
                 ${kpi('met-kpi-card--green', `${nf(cortVolvieron)} de ${nf(cortClientes.size)}`, 'Clientes con cortesía que volvieron a comprar')}
                 ${kpi('met-kpi-card--green', escapeHtml(formatMoney(cortRecuperado)), `Vendido después a esos clientes (${cortRetornoPct}% de lo regalado)`)}
             </div>
-            ${cortVeredicto ? `<p class="met-empty-note" style="margin-top:10px">${cortVeredicto}</p>` : '<p class="met-empty-note">Aún no hay cortesías. Se marcan con el botón 🎁 de cada plato en el POS.</p>'}
-            ${cortSinCliente ? `<p class="met-empty-note" style="margin-top:6px">⚠️ ${nf(cortSinCliente)} cortesía(s) sin cliente con teléfono: no se puede medir si volvieron.</p>` : ''}
-            <p class="met-empty-note" style="margin-top:6px;font-size:0.72rem;opacity:0.7">El valor es el precio de menú, no el costo de producción: lo realmente gastado es menor. Lo "vendido después" cuenta todo pedido posterior del cliente; no prueba que haya sido por la cortesía.</p>
-            <div id="sqCortProdChart" style="margin-top:10px"></div>
-            <div class="metrics-users-list" style="margin-top:10px">${cortFilas}</div>
+            ${cortVeredicto ? `<p class="met-empty-note" style="margin-top:8px">${cortVeredicto}</p>` : '<p class="met-empty-note">Aún no hay cortesías. Se marcan con el botón 🎁 de cada plato en el POS.</p>'}
+            ${cortSinCliente ? `<p class="met-empty-note" style="margin-top:8px"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> ${nf(cortSinCliente)} cortesía(s) sin cliente con teléfono: no se puede medir si volvieron.</p>` : ''}
+            <p class="met-empty-note" style="margin-top:8px;font-size:0.72rem;opacity:0.7">El valor es el precio de menú, no el costo de producción: lo realmente gastado es menor. Lo "vendido después" cuenta todo pedido posterior del cliente; no prueba que haya sido por la cortesía.</p>
+            <div id="sqCortProdChart" style="margin-top:8px"></div>
+            <div class="metrics-users-list" style="margin-top:8px">${cortFilas}</div>
         </article>
         <article class="admin-card">
             <div class="met-section-title">Últimos pedidos con Trifásica</div>
@@ -14320,7 +14320,7 @@ function _sqFinDiasHtml(rp, hoyKey, ayerKey) {
                 <tfoot><tr><td>Total</td><td>${nf(tot.b)}</td><td>${m(tot.v)}</td><td>${m(tot.u)}</td><td>${m(rp.vs)}</td><td></td><td>${m(rp.vr)}</td><td></td><td class="guardar">${m(rp.total)}</td><td></td></tr></tfoot>
             </table>
         </div>
-        <p class="met-empty-note" style="margin-top:10px;font-size:0.76rem;opacity:0.75">Marca la casilla de Sueldos y la de Reserva de cada día cuando ya la apartaste: cada una queda registrada por separado y su "Pendiente" baja. El día de hoy es parcial (sigue sumando mientras se vende). Los días sin utilidad no piden guardar nada.</p>`;
+        <p class="met-empty-note" style="margin-top:8px;font-size:0.76rem;opacity:0.75">Marca la casilla de Sueldos y la de Reserva de cada día cuando ya la apartaste: cada una queda registrada por separado y su "Pendiente" baja. El día de hoy es parcial (sigue sumando mientras se vende). Los días sin utilidad no piden guardar nada.</p>`;
 }
 
 function renderMetricasSqFin() {
@@ -14366,11 +14366,11 @@ function renderMetricasSqFin() {
     const rp = _sqFinReparto(dias);
     const kpi = (cls, val, lbl) => `<div class="met-kpi-card ${cls}"><span class="met-kpi-val">${val}</span><span class="met-kpi-lbl">${lbl}</span></div>`;
     const aviso = !costo
-        ? `<p class="met-empty-note" style="margin-top:10px">⚠️ ${_sqFinError ? `No se pudieron leer los costos (${escapeHtml(_sqFinError)}).` : (_costosLoaded ? `No hay costo de la Burger Trifásica: en 🧮 Costos y recetas vincula el plato "Burger TRIFASICA" con su producto del menú (pestaña Conexión). Platos cargados: ${_costos.platos.length}.` : 'Cargando los costos…')}</p>`
-        : (costo.faltantes.length ? `<p class="met-empty-note" style="margin-top:10px">⚠️ A la receta le faltan ${costo.faltantes.length} insumo(s) con precio: el costo puede estar subestimado.</p>` : '');
+        ? `<p class="met-empty-note" style="margin-top:8px">⚠️ ${_sqFinError ? `No se pudieron leer los costos (${escapeHtml(_sqFinError)}).` : (_costosLoaded ? `No hay costo de la Burger Trifásica: en 🧮 Costos y recetas vincula el plato "Burger TRIFASICA" con su producto del menú (pestaña Conexión). Platos cargados: ${_costos.platos.length}.` : 'Cargando los costos…')}</p>`
+        : (costo.faltantes.length ? `<p class="met-empty-note" style="margin-top:8px"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> A la receta le faltan ${costo.faltantes.length} insumo(s) con precio: el costo puede estar subestimado.</p>` : '');
     body.innerHTML = `
         <article class="admin-card">
-            <div class="met-section-title">💰 Finanzas — Burger Trifásica <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· desde el 30 de octubre</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Finanzas — Burger Trifásica <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· desde el 30 de octubre</small></div>
             <div class="met-kpi-row">
                 ${kpi('met-kpi-card--hi', nf(units), 'Trifásicas vendidas')}
                 ${kpi('met-kpi-card--purple', nf(burgers), 'Hamburguesas entregadas (2×1 = 2)')}
@@ -14380,13 +14380,13 @@ function renderMetricasSqFin() {
                 ${kpi('', costo ? `${margen}%` : '—', 'Margen de utilidad')}
             </div>
             ${aviso}
-            ${costo ? `<p class="met-empty-note" style="margin-top:10px">Costo por hamburguesa: <strong>${escapeHtml(formatMoney(Math.round(costo.colch)))}</strong> con colchón${_cfTag(costo.fuente)} (${escapeHtml(formatMoney(Math.round(costo.real)))} real). La receta "${escapeHtml(costo.nombre)}" (${escapeHtml(formatMoney(costo.recetaColch))} con colchón, ${escapeHtml(formatMoney(costo.recetaReal))} real) rinde ${SQ_BURGERS_POR_RECETA} hamburguesas: 2 panes y 300 g de carne. Con el costo real la utilidad sería ${escapeHtml(formatMoney(utilReal))}. ${cortBurgers ? `Incluye ${nf(cortBurgers)} hamburguesa(s) regaladas en cortesía (${escapeHtml(formatMoney(costoCort))} de costo, sin ingreso).` : ''}</p>` : ''}
+            ${costo ? `<p class="met-empty-note" style="margin-top:8px">Costo por hamburguesa: <strong>${escapeHtml(formatMoney(Math.round(costo.colch)))}</strong> con colchón${_cfTag(costo.fuente)} (${escapeHtml(formatMoney(Math.round(costo.real)))} real). La receta "${escapeHtml(costo.nombre)}" (${escapeHtml(formatMoney(costo.recetaColch))} con colchón, ${escapeHtml(formatMoney(costo.recetaReal))} real) rinde ${SQ_BURGERS_POR_RECETA} hamburguesas: 2 panes y 300 g de carne. Con el costo real la utilidad sería ${escapeHtml(formatMoney(utilReal))}. ${cortBurgers ? `Incluye ${nf(cortBurgers)} hamburguesa(s) regaladas en cortesía (${escapeHtml(formatMoney(costoCort))} de costo, sin ingreso).` : ''}</p>` : ''}
         </article>
         <article class="admin-card">
             <div class="met-section-title">¿Cómo se reparte la utilidad?</div>
-            <div class="sqfin-pcts" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:12px;">
-                <label style="display:flex;flex-direction:column;gap:4px;font-size:0.8rem;">Sueldos del equipo (%)<input type="number" min="0" max="100" step="1" id="sqFinSueldos" value="${rp.s}" style="width:110px;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:inherit;"></label>
-                <label style="display:flex;flex-direction:column;gap:4px;font-size:0.8rem;">Reserva (%)<input type="number" min="0" max="100" step="1" id="sqFinReserva" value="${rp.r}" style="width:110px;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:inherit;"></label>
+            <div class="sqfin-pcts" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-bottom:16px;">
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:0.8rem;">Sueldos del equipo (%)<input type="number" min="0" max="100" step="1" id="sqFinSueldos" value="${rp.s}" style="width:110px;padding:8px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:inherit;"></label>
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:0.8rem;">Reserva (%)<input type="number" min="0" max="100" step="1" id="sqFinReserva" value="${rp.r}" style="width:110px;padding:8px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:inherit;"></label>
                 <button type="button" class="section-action-btn" id="sqFinGuardar">Guardar porcentajes</button>
             </div>
             <div class="met-kpi-row" id="sqFinReparto">
@@ -14394,10 +14394,10 @@ function renderMetricasSqFin() {
                 ${kpi('met-kpi-card--purple', escapeHtml(formatMoney(rp.vr)), `Para la reserva (${rp.r}%)`)}
                 ${kpi('met-kpi-card--green', escapeHtml(formatMoney(rp.vd)), `Libre / reinversión (${rp.resto}%)`)}
             </div>
-            <p class="met-empty-note" style="margin-top:10px;font-size:0.76rem;opacity:0.75">${rp.s + rp.r > 100 ? '⚠️ Los porcentajes suman más de 100.' : 'Los porcentajes son un punto de partida: ajústalos a lo que de verdad necesitan guardar. '}Solo la Trifásica: no incluye combos, bebidas ni el empaque del 2×1 (esos se venden aparte y no se restan costos fijos como arriendo o servicios).</p>
+            <p class="met-empty-note" style="margin-top:8px;font-size:0.76rem;opacity:0.75">${rp.s + rp.r > 100 ? '⚠️ Los porcentajes suman más de 100.' : 'Los porcentajes son un punto de partida: ajústalos a lo que de verdad necesitan guardar. '}Solo la Trifásica: no incluye combos, bebidas ni el empaque del 2×1 (esos se venden aparte y no se restan costos fijos como arriendo o servicios).</p>
         </article>
         ${costo ? `<article class="admin-card">
-            <div class="met-section-title">📅 Día por día — cuánto guardar <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· lo más reciente arriba</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg> Día por día — cuánto guardar <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· lo más reciente arriba</small></div>
             <div id="sqFinDias">${_sqFinDiasHtml(rp, hoyKey, ayerKey)}</div>
         </article>` : ''}`;
 
@@ -14690,7 +14690,7 @@ function _fbSeguimientoHtml() {
     const todos = dias.flatMap((d) => d.items);
     const cnt = (items, e) => items.filter((x) => x.estado === e).length;
     const FILTROS = [['sin_enviar', '⏳ Por enviar'], ['enviado', '📨 Enviados'], ['respondio', '✅ Respondieron'], ['todos', 'Todos']];
-    const chips = `<div class="fb-seg-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${FILTROS.map(([id, lbl]) => {
+    const chips = `<div class="fb-seg-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">${FILTROS.map(([id, lbl]) => {
         const n = id === 'todos' ? todos.length : cnt(todos, id);
         return `<button type="button" class="menu-inner-tab${_fbSegFiltro === id ? ' active' : ''}" data-fb-segf="${id}"><span>${lbl} · ${n}</span></button>`;
     }).join('')}</div>`;
@@ -14721,7 +14721,7 @@ function _fbSeguimientoHtml() {
     // Cola de trabajo: lista plana, sin plegables, la más reciente primero.
     if (_fbSegFiltro === 'sin_enviar') {
         const cola = todos.filter((x) => x.estado === 'sin_enviar').sort((x, y) => y.t - x.t);
-        return chips + (cola.length ? `<div class="metrics-users-list">${cola.map((x) => fila(x, true)).join('')}</div>` : '<p class="met-empty-note">🎉 No hay mensajes por enviar.</p>');
+        return chips + (cola.length ? `<div class="metrics-users-list">${cola.map((x) => fila(x, true)).join('')}</div>` : '<p class="met-empty-note"><svg class=fx-i aria-hidden=true><use href=#i-sparkles /></svg> No hay mensajes por enviar.</p>');
     }
     // Historial: un renglón por día, todo plegado; se abre solo el día que se toca.
     const vista = dias
@@ -14731,8 +14731,8 @@ function _fbSeguimientoHtml() {
     return chips + vista.map((d) => {
         const etiqueta = new Date(`${d.key}T12:00:00-05:00`).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' });
         const partes = [['respondio', '✅'], ['enviado', '📨'], ['sin_enviar', '⏳'], ['programado', '📅'], ['vencido', '⌛']].map(([e, ico]) => (cnt(d.items, e) ? `${ico} ${cnt(d.items, e)}` : '')).filter(Boolean).join(' · ');
-        return `<details class="fb-dia" style="margin-top:6px">
-            <summary style="cursor:pointer;font-weight:700;padding:6px 0;text-transform:capitalize">${escapeHtml(etiqueta)} <small style="font-weight:400;opacity:.7;text-transform:none">· ${d.items.length} ${d.items.length === 1 ? 'pedido' : 'pedidos'} · ${partes}</small></summary>
+        return `<details class="fb-dia" style="margin-top:8px">
+            <summary style="cursor:pointer;font-weight:700;padding:8px 0;text-transform:capitalize">${escapeHtml(etiqueta)} <small style="font-weight:400;opacity:.7;text-transform:none">· ${d.items.length} ${d.items.length === 1 ? 'pedido' : 'pedidos'} · ${partes}</small></summary>
             <div class="metrics-users-list">${d.items.map((x) => fila(x, false)).join('')}</div>
         </details>`;
     }).join('');
@@ -14820,13 +14820,13 @@ function _fbRenderCuponera(body) {
                 🎟️ Sistema: ${escapeHtml(resp('sistema'))} · Sin cuponera: ${escapeHtml(resp('sinCupon'))} · Otra cuponera: ${escapeHtml(resp('recompra'))} · Precio: ${escapeHtml(resp('precio'))}${r.q4 ? `<br>💡 ${escapeHtml(r.q4)}` : ''}${r.q5 ? `<br>🔧 ${escapeHtml(r.q5)}` : ''}</div>
             </div></div>`;
         }).join('');
-        return `<p class="met-empty-note" style="text-align:left;margin:0 0 6px">${nf(fil.length)} respuesta${fil.length === 1 ? '' : 's'}</p>${html || '<p class="met-empty-note">Aún no hay respuestas.</p>'}`;
+        return `<p class="met-empty-note" style="text-align:left;margin:0 0 8px">${nf(fil.length)} respuesta${fil.length === 1 ? '' : 's'}</p>${html || '<p class="met-empty-note">Aún no hay respuestas.</p>'}`;
     };
     _fbRespListRef = lista;
     const nav = _fbNavTipoHtml();
     body.innerHTML = nav + rangoSelectorHtml('fb') + `
         <article class="admin-card">
-            <div class="met-section-title">🎟️ Feedback de la cuponera <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· en vivo</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-ticket /></svg> Feedback de la cuponera <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· en vivo</small></div>
             <div class="met-kpi-row">
                 ${kpi('met-kpi-card--hi', nf(total), 'Respuestas')}
                 ${kpi('', nf(solicitudes), 'Solicitudes enviadas')}
@@ -14843,7 +14843,7 @@ function _fbRenderCuponera(body) {
             </div>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">💬 Quién respondió qué <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· con lo que pidió</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-message /></svg> Quién respondió qué <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· con lo que pidió</small></div>
             ${searchBoxHtml('fbRespQ', 'Buscar cliente, teléfono, pedido o producto — desde 3 letras', _fbQ.resp)}
             <div id="fbRespLista" class="metrics-users-list">${lista()}</div>
         </article>
@@ -15020,12 +15020,12 @@ function _avisosCupHtml() {
     const msgCard = (id, titulo, txt, nota) => `<article class="admin-card">
         <div class="met-section-title">${titulo}</div>
         ${nota ? `<p class="admin-hint" style="margin:4px 0 8px">${nota}</p>` : ''}
-        <div style="white-space:pre-wrap;font-size:.86rem;line-height:1.5;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">${escapeHtml(txt)}</div>
-        <button type="button" class="feedback-pending-btn" data-avisos-msg="${id}" style="margin-top:10px">📋 Copiar</button>
+        <div style="white-space:pre-wrap;font-size:.86rem;line-height:1.5;padding:8px 16px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">${escapeHtml(txt)}</div>
+        <button type="button" class="feedback-pending-btn" data-avisos-msg="${id}" style="margin-top:8px"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Copiar</button>
     </article>`;
     if (!_avisosCupVigente()) {
         return `<article class="admin-card">
-            <div class="met-section-title">📢 Aviso de horario a la cuponera</div>
+            <div class="met-section-title">Aviso de horario a la cuponera</div>
             <p class="admin-hint" style="margin:4px 0 0">El aviso terminó el 18 de diciembre: desde el 19 atendemos de 4:00 p. m. a 10:00 p. m. Si alguien reclama por el horario de mediodía, usa la respuesta de abajo.</p>
         </article>
         ${msgCard('reclamo', '🙏 Respuesta si alguien reclama', AVISOS_CUP_MSG_RECLAMO, 'Cópiala y cambia [nombre] por el nombre de la persona.')}`;
@@ -15034,22 +15034,22 @@ function _avisosCupHtml() {
         ? `⏸️ Los mensajes de <b>Reactivar</b> están en pausa hasta el ${escapeHtml(_reactPausaFechaTexto())} para no saturar WhatsApp.`
         : '▶️ Los mensajes de <b>Reactivar</b> están activos.';
     return `<article class="admin-card">
-            <div class="met-section-title">📢 Aviso de horario a la cuponera</div>
-            <p class="admin-hint" style="margin:4px 0 10px">Toca «Avisar»: copia su número, la imagen y el texto (ya con su nombre), envíalo en WhatsApp y al final toca «Ya lo envié». Hoy tocan ${tam} para terminar el ${escapeHtml(_reactPausaFechaTexto(AVISOS_CUP_META))}.</p>
+            <div class="met-section-title">Aviso de horario a la cuponera</div>
+            <p class="admin-hint" style="margin:4px 0 8px">Toca «Avisar»: copia su número, la imagen y el texto (ya con su nombre), envíalo en WhatsApp y al final toca «Ya lo envié». Hoy tocan ${tam} para terminar el ${escapeHtml(_reactPausaFechaTexto(AVISOS_CUP_META))}.</p>
             <div class="met-kpi-row">
                 ${_fidKpi('met-kpi-card--hi', `${nf(hoyN)} / ${tam}`, 'Enviados hoy')}
                 ${_fidKpi('', nf(pendientes.length), 'Faltan')}
                 ${_fidKpi('', nf(enviados.length), 'Ya avisados')}
                 ${_fidKpi('', nf(clientes.length), 'Clientes con teléfono')}
             </div>
-            <p class="admin-hint" style="margin:10px 0 0">${pausaTxt} <button type="button" class="ghost-button" data-react-pausa="${_reactPausada() ? 'reanudar' : 'pausar'}" style="padding:2px 9px;font-size:.78rem">${_reactPausada() ? '▶️ Reanudar ahora' : `⏸️ Pausar hasta el ${escapeHtml(_reactPausaFechaTexto(REACTIVAR_PAUSA_DEFECTO))}`}</button></p>
+            <p class="admin-hint" style="margin:8px 0 0">${pausaTxt} <button type="button" class="ghost-button" data-react-pausa="${_reactPausada() ? 'reanudar' : 'pausar'}" style="padding:4px 8px;font-size:.78rem">${_reactPausada() ? '▶️ Reanudar ahora' : `⏸️ Pausar hasta el ${escapeHtml(_reactPausaFechaTexto(REACTIVAR_PAUSA_DEFECTO))}`}</button></p>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">${tandaLista && !_avisosCupVerTodos ? '✅ Tanda de hoy completa' : '🎯 Tanda de hoy'} <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· ${nf(pendientes.length)} por avisar</small></div>
+            <div class="met-section-title">${tandaLista && !_avisosCupVerTodos ? '✅ Tanda de hoy completa' : '🎯 Tanda de hoy'} <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· ${nf(pendientes.length)} por avisar</small></div>
             ${tandaLista && !_avisosCupVerTodos ? `<p class="met-empty-note" style="text-align:left">Ya enviaste ${nf(hoyN)} hoy. Mañana siguen los demás.</p>` : ''}
             <div class="metrics-users-list">${visibles.map((c) => fila(c, false)).join('') || (pendientes.length ? '' : '<p class="met-empty-note">¡Listo! Ya avisaste a todos 🎉</p>')}</div>
-            ${pendientes.length > visibles.length || _avisosCupVerTodos ? `<button type="button" class="ghost-button" data-avisos-todos style="margin-top:10px">${_avisosCupVerTodos ? '▴ Ver solo la tanda de hoy' : `▾ Ver todos los pendientes (${nf(pendientes.length)})`}</button>` : ''}
-            ${enviados.length ? `<div style="margin-top:10px"><button type="button" class="ghost-button" data-avisos-ver-env>✅ Ya avisados (${nf(enviados.length)}) ${_avisosCupVerEnviados ? '▴' : '▾'}</button>${_avisosCupVerEnviados ? `<div class="metrics-users-list" style="margin-top:8px">${enviados.map((c) => fila(c, true)).join('')}</div>` : ''}</div>` : ''}
+            ${pendientes.length > visibles.length || _avisosCupVerTodos ? `<button type="button" class="ghost-button" data-avisos-todos style="margin-top:8px">${_avisosCupVerTodos ? '▴ Ver solo la tanda de hoy' : `▾ Ver todos los pendientes (${nf(pendientes.length)})`}</button>` : ''}
+            ${enviados.length ? `<div style="margin-top:8px"><button type="button" class="ghost-button" data-avisos-ver-env><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Ya avisados (${nf(enviados.length)}) ${_avisosCupVerEnviados ? '▴' : '▾'}</button>${_avisosCupVerEnviados ? `<div class="metrics-users-list" style="margin-top:8px">${enviados.map((c) => fila(c, true)).join('')}</div>` : ''}</div>` : ''}
         </article>
         ${msgCard('todos', '💬 Mensaje para todos', AVISOS_CUP_MSG_TODOS, 'Este botón lo copia tal cual, con [nombre]. Para cada cliente usa «Avisar» en la lista: ahí ya sale con su nombre.')}
         ${msgCard('reclamo', '🙏 Respuesta si alguien reclama', AVISOS_CUP_MSG_RECLAMO, 'En la lista, «Si reclama» la copia con el nombre de esa persona.')}`;
@@ -15090,7 +15090,7 @@ function _avisosCupAbrir(k) {
     const cuando = ya ? new Date(Number(_avisosCupEnviados[k])).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
     const botones = `<button type="button" class="section-action-btn" data-avc-copiar>Copiar mensaje</button>${ya
         ? `<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">📨 Ya enviado · ${escapeHtml(cuando)}</span><button type="button" class="ghost-button" data-avc-desmarcar>↩ Desmarcar</button>`
-        : '<button type="button" class="feedback-pending-btn" data-avc-enviado>✅ Ya lo envié</button>'}<button type="button" class="ghost-button" data-avc-reclamo>🙏 Si reclama</button>`;
+        : '<button type="button" class="feedback-pending-btn" data-avc-enviado><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Ya lo envié</button>'}<button type="button" class="ghost-button" data-avc-reclamo>Si reclama</button>`;
     ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, telefono: c.k, texto: mensaje, botones,
         hint: 'Copia el número, la imagen y el mensaje, envíalo por WhatsApp y toca «Ya lo envié».' });
     ov.querySelector('[data-fid-prev-otra]')?.remove(); // la imagen es una sola (papas dobles)
@@ -15223,9 +15223,9 @@ async function _reactPausaCambiar(accion) {
 }
 function _reactPausaHtml() {
     return `<article class="admin-card">
-        <div class="met-section-title">⏸️ Reactivar está en pausa</div>
-        <p class="admin-hint" style="margin:6px 0 12px">Hasta el ${escapeHtml(_reactPausaFechaTexto())} no se arma la cola del día ni se copian mensajes de Reactivar, para no saturar WhatsApp Business mientras avisas a la cuponera del cambio de horario. El ${escapeHtml(_reactPausaFechaTexto(_diaBogota(new Date(`${_reactPausaValor()}T12:00:00-05:00`).getTime() + 86400000)))} vuelve sola.</p>
-        <button type="button" class="ghost-button" data-react-pausa="reanudar">▶️ Reanudar ahora</button>
+        <div class="met-section-title">Reactivar está en pausa</div>
+        <p class="admin-hint" style="margin:8px 0 16px">Hasta el ${escapeHtml(_reactPausaFechaTexto())} no se arma la cola del día ni se copian mensajes de Reactivar, para no saturar WhatsApp Business mientras avisas a la cuponera del cambio de horario. El ${escapeHtml(_reactPausaFechaTexto(_diaBogota(new Date(`${_reactPausaValor()}T12:00:00-05:00`).getTime() + 86400000)))} vuelve sola.</p>
+        <button type="button" class="ghost-button" data-react-pausa="reanudar"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg> Reanudar ahora</button>
     </article>`;
 }
 // SYNC:avisos-cuponera:fin
@@ -15266,7 +15266,7 @@ function renderMetricasFeedback() {
     const sugs = rows.filter((r) => r.q4 && !_fbAtendidasResp.has(r.id)); // las ya atendidas quedan archivadas
     const sugRows = sugs.slice(0, 40).map((r) => `
         <div class="met-user-row-v2">
-            <div class="met-avatar">💡</div>
+            <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-sparkles /></svg></div>
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2" style="white-space:normal">${escapeHtml(r.q4)}</div>
                 <div class="met-user-meta-v2">${escapeHtml(r.name || 'Cliente')} · ${escapeHtml(r.phone)} · ${escapeHtml(r.orderCode)} · ${escapeHtml(fmt(r.ts))}</div>
@@ -15285,7 +15285,7 @@ function renderMetricasFeedback() {
                 ${_fbAccionesHtml(r)}
             </div>
         </div>`).join('');
-        return `<p class="met-empty-note" style="text-align:left;margin:0 0 6px">${nf(filtered.length)} respuesta${filtered.length === 1 ? '' : 's'}</p>${html || '<p class="met-empty-note">No hay respuestas con esos filtros.</p>'}`;
+        return `<p class="met-empty-note" style="text-align:left;margin:0 0 8px">${nf(filtered.length)} respuesta${filtered.length === 1 ? '' : 's'}</p>${html || '<p class="met-empty-note">No hay respuestas con esos filtros.</p>'}`;
     };
     _fbRespListRef = _fbRespListHtml;
 
@@ -15300,16 +15300,16 @@ function renderMetricasFeedback() {
     </article>`;
     const secSeguimiento = `
         <article class="admin-card">
-            <div class="met-section-title">📅 Día por día — a quién se le pidió feedback <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· ${_fbTipo === 'quindio' ? 'solo pedidos con 2×1' : 'solo pedidos sin 2×1'} · solo con teléfono · incluye los ya archivados</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg> Día por día — a quién se le pidió feedback <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· ${_fbTipo === 'quindio' ? 'solo pedidos con 2×1' : 'solo pedidos sin 2×1'} · solo con teléfono · incluye los ya archivados</small></div>
             ${searchBoxHtml('fbSegQ', 'Buscar cliente, teléfono o pedido', _fbQ.seg)}
             <div id="fbSeguimiento">${_fbSeguimientoHtml()}</div>
         </article>`;
     const secDescargas = `
         <article class="admin-card">
             <div class="met-section-title">⬇️ Descargas</div>
-            <p class="admin-hint" style="margin:0 0 10px">Informe con cifras y lectura automática, y todas las respuestas en Excel.</p>
+            <p class="admin-hint" style="margin:0 0 8px">Informe con cifras y lectura automática, y todas las respuestas en Excel.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button type="button" class="section-action-btn" data-fb-action="copiar">📋 Copiar informe de mejoras</button>
+                <button type="button" class="section-action-btn" data-fb-action="copiar"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Copiar informe de mejoras</button>
                 <button type="button" class="section-action-btn" data-fb-action="informe">⬇️ Descargar informe (.md)</button>
                 <button type="button" class="section-action-btn" data-fb-action="csv">⬇️ Descargar respuestas (.csv)</button>
             </div>
@@ -15318,7 +15318,7 @@ function renderMetricasFeedback() {
     const pctRc = (g) => (g.n ? `${Math.round((g.volvio / g.n) * 100)}%` : '—');
     const secMetricas = `
         <article class="admin-card">
-            <div class="met-section-title">🔁 ¿Volvieron a pedir? <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· en los 14 días siguientes, solo pedidos con 14 días o más</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> ¿Volvieron a pedir? <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· en los 14 días siguientes, solo pedidos con 14 días o más</small></div>
             <div class="met-kpi-row">
                 ${kpi('met-kpi-card--green', pctRc(rc.con), `Con mensaje (${nf(rc.con.volvio)} de ${nf(rc.con.n)})`)}
                 ${kpi('', pctRc(rc.sin), `Sin mensaje (${nf(rc.sin.volvio)} de ${nf(rc.sin.n)})`)}
@@ -15328,7 +15328,7 @@ function renderMetricasFeedback() {
             <p class="met-empty-note" style="margin-top:8px;font-size:0.76rem;opacity:0.75">Compara a quienes recibieron el mensaje con quienes no. Sirve como referencia, no es una prueba exacta: con pocos pedidos la diferencia puede ser casualidad.</p>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">⭐ Feedback de clientes <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· en vivo</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Feedback de clientes <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· en vivo</small></div>
             <div class="met-kpi-row">
                 ${kpi('met-kpi-card--hi', nf(total), 'Respuestas')}
                 ${kpi('', nf(solicitudes), 'Solicitudes enviadas')}
@@ -15343,9 +15343,9 @@ function renderMetricasFeedback() {
                 <div class="met-analytics-card"><div class="met-analytics-title">¿Qué tal el sabor y la calidad?</div><div id="fbQ1Chart"></div></div>
                 <div class="met-analytics-card"><div class="met-analytics-title">${M.c2}</div><div id="fbQ2Chart"></div></div>
                 ${_fbTipo === 'general'
-        ? `<div class="met-analytics-card"><div class="met-analytics-title">🔧 Qué falló (sabor normalito o malo) · ${nf(rows.filter(_fbBajo).length)} resp.</div><div id="fbQ1dFalloChart"></div></div>
-                <div class="met-analytics-card"><div class="met-analytics-title">👍 Qué fue lo que más gustó · ${nf(rows.filter((r) => !_fbBajo(r)).length)} resp.</div><div id="fbQ1dGustoChart"></div></div>
-                <div class="met-analytics-card"><div class="met-analytics-title">🛵 Qué pasó con el servicio o la entrega · ${nf(rows.filter((r) => r.q2 === 'mejorable' || r.q2 === 'mal').length)} resp.</div><div id="fbQ2dChart"></div></div>`
+        ? `<div class="met-analytics-card"><div class="met-analytics-title">Qué falló (sabor normalito o malo) · ${nf(rows.filter(_fbBajo).length)} resp.</div><div id="fbQ1dFalloChart"></div></div>
+                <div class="met-analytics-card"><div class="met-analytics-title">Qué fue lo que más gustó · ${nf(rows.filter((r) => !_fbBajo(r)).length)} resp.</div><div id="fbQ1dGustoChart"></div></div>
+                <div class="met-analytics-card"><div class="met-analytics-title"><svg class=fx-i aria-hidden=true><use href=#i-bike /></svg> Qué pasó con el servicio o la entrega · ${nf(rows.filter((r) => r.q2 === 'mejorable' || r.q2 === 'mal').length)} resp.</div><div id="fbQ2dChart"></div></div>`
         : `<div class="met-analytics-card"><div class="met-analytics-title">${M.c3}</div><div id="fbQ3Chart"></div></div>`}
                 <div class="met-analytics-card"><div class="met-analytics-title">Respuestas por día</div><div id="fbDayChart"></div></div>
                 <div class="met-analytics-card"><div class="met-analytics-title">${M.x2}</div><div id="fbCruceChart"></div></div>
@@ -15354,13 +15354,13 @@ function renderMetricasFeedback() {
         </article>`;
     const secRespuestas = `
         <article class="admin-card">
-            <div class="met-section-title">💡 Sugerencias de productos y mejoras <small style="font-size:0.72rem;opacity:0.55;font-weight:400">· ${nf(sugs.length)}</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-sparkles /></svg> Sugerencias de productos y mejoras <small style="font-size:0.72rem;opacity:0.55;font-weight:400">· ${nf(sugs.length)}</small></div>
             <div class="metrics-users-list">${sugRows || '<p class="met-empty-note">Aún no hay sugerencias.</p>'}</div>
         </article>
         <article class="admin-card">
             <div class="met-section-title">Respuestas de cada cliente</div>
             ${searchBoxHtml('fbRespQ', 'Buscar por nombre, teléfono, pedido o comentario', _fbQ.resp)}
-            <select id="fbFilter" class="admin-input" style="margin:6px 0 10px;max-width:260px" aria-label="Filtrar por sabor y calidad">
+            <select id="fbFilter" class="admin-input" style="margin:8px 0 8px;max-width:260px" aria-label="Filtrar por sabor y calidad">
                 <option value="todos"${_fbFilter === 'todos' ? ' selected' : ''}>Todas</option>
                 ${Object.keys(FB_Q1).map((k) => `<option value="${k}"${_fbFilter === k ? ' selected' : ''}>${FB_Q1[k][0]} ${FB_Q1[k][1]}</option>`).join('')}
             </select>
@@ -15494,8 +15494,8 @@ function _tempHtml() {
     const errores = cols.filter((c) => _sqEstado[c] && _sqEstado[c] !== 'ok');
     const listos = cols.every((c) => _sqEstado[c] === 'ok') && _metricsOrdersLoadedAt > 0;
     const aviso = errores.length
-        ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border-radius:12px;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35);font-size:.85rem">⚠️ <span>No se pudieron leer los pedidos (${errores.map((c) => `${c}: ${escapeHtml(_sqEstado[c])}`).join(' · ')}). Las cifras están incompletas.</span> <button type="button" class="ghost-button" data-temp-reintentar>Reintentar</button></div>`
-        : (listos ? '' : '<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;margin-bottom:12px;border-radius:999px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);font-size:.8rem">⏳ Cargando cifras… se actualizan solas</div>');
+        ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;margin-bottom:16px;border-radius:16px;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35);font-size:.85rem">⚠️ <span>No se pudieron leer los pedidos (${errores.map((c) => `${c}: ${escapeHtml(_sqEstado[c])}`).join(' · ')}). Las cifras están incompletas.</span> <button type="button" class="ghost-button" data-temp-reintentar>Reintentar</button></div>`
+        : (listos ? '' : '<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;margin-bottom:16px;border-radius:999px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);font-size:.8rem"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Cargando cifras… se actualizan solas</div>');
     const nf = (n) => Number(n || 0).toLocaleString('es-CO');
     const fecha = (ms) => new Date(ms).toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric' });
     // La más nueva arriba. Las cerradas se ocultan (con su columna en la tabla) hasta pulsar «Ver ediciones cerradas».
@@ -15509,18 +15509,18 @@ function _tempHtml() {
     const cartas = stats.map(({ e, s }) => {
         const enCurso = !e.fin; // con fecha de cierre ya está cerrada (si el cierre es hoy, se dice «termina hoy»)
         const cierraHoy = !!e.fin && e.fin > Date.now();
-        return `<div style="border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,.03)">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        return `<div style="border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px;margin-bottom:16px;background:rgba(255,255,255,.03)">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <div style="font-size:1.4rem">${enCurso ? '🟢' : '🏁'}</div>
                 <div style="flex:1;min-width:180px">
                     <div style="font-weight:700;font-size:1rem">${escapeHtml(e.nombre)}</div>
-                    <div class="admin-hint" style="margin:2px 0 0">${fecha(e.inicio)} → ${e.fin ? fecha(e.fin - 86400000) : 'sin cierre'} · ${s.dias} día${s.dias === 1 ? '' : 's'} · producto «${escapeHtml(e.palabra || '—')}»</div>
+                    <div class="admin-hint" style="margin:4px 0 0">${fecha(e.inicio)} → ${e.fin ? fecha(e.fin - 86400000) : 'sin cierre'} · ${s.dias} día${s.dias === 1 ? '' : 's'} · producto «${escapeHtml(e.palabra || '—')}»</div>
                 </div>
-                <span style="padding:3px 12px;border-radius:999px;font-size:.75rem;font-weight:700;background:${enCurso ? 'rgba(52,211,153,.15);color:#34d399' : (cierraHoy ? 'rgba(251,191,36,.15);color:#fbbf24' : 'rgba(255,255,255,.08);color:rgba(255,255,255,.7)')}">${enCurso ? 'En curso' : (cierraHoy ? 'Termina hoy' : 'Cerrada')}</span>
+                <span style="padding:4px 16px;border-radius:999px;font-size:.75rem;font-weight:700;background:${enCurso ? 'rgba(52,211,153,.15);color:#34d399' : (cierraHoy ? 'rgba(251,191,36,.15);color:#fbbf24' : 'rgba(255,255,255,.08);color:rgba(255,255,255,.7)')}">${enCurso ? 'En curso' : (cierraHoy ? 'Termina hoy' : 'Cerrada')}</span>
                 ${enCurso ? `<button type="button" class="ghost-button" data-temp-cerrar="${escapeHtml(e.id)}">Cerrar hoy</button>` : `<button type="button" class="ghost-button" data-temp-reabrir="${escapeHtml(e.id)}" title="Quitar la fecha de cierre">Reabrir</button>`}
                 ${lista.length > 1 ? `<button type="button" class="ghost-button" data-temp-borrar="${escapeHtml(e.id)}" title="Quitar esta edición de la lista (no borra pedidos)">🗑️</button>` : ''}
             </div>
-            <div class="met-kpi-row" style="margin-top:12px">
+            <div class="met-kpi-row" style="margin-top:16px">
                 ${kp('met-kpi-card--hi', nf(s.pedidos), 'Pedidos')}
                 ${kp('', formatMoney(s.ventas), 'Ventas')}
                 ${kp('met-kpi-card--purple', `${s.pctNuevos}%`, 'Clientes nuevos')}
@@ -15545,9 +15545,9 @@ function _tempHtml() {
         const celdas = stats.map(({ s }, i) => {
             let flecha = '';
             if (cmp && i < stats.length - 1 && stats[i + 1].e.palabra === stats[i].e.palabra) { const a = cmp(stats[i + 1].s), b = cmp(s); if (a > 0 && b !== a) flecha = ` <small style="color:${b > a ? '#34d399' : '#f87171'}">${b > a ? '▲' : '▼'} ${Math.abs(Math.round((b - a) / a * 100))}%</small>`; }
-            return `<td style="padding:7px 10px;text-align:right;white-space:nowrap">${fmt(s)}${flecha}</td>`;
+            return `<td style="padding:8px 8px;text-align:right;white-space:nowrap">${fmt(s)}${flecha}</td>`;
         }).join('');
-        return `<tr><td style="padding:7px 10px;opacity:.8">${lbl}</td>${celdas}</tr>`;
+        return `<tr><td style="padding:8px 8px;opacity:.8">${lbl}</td>${celdas}</tr>`;
     }).join('');
     // Diagnóstico visible: cuántos pedidos se leyeron y qué productos con 2×1 existen (para confirmar la «palabra» del producto estrella).
     const leidos = new Map(); [..._metricsOrdersState, ..._fbArchOrders, ...ordersState, ..._sqArchived, ..._sqActive].forEach((o) => { if (o && o.id && (_orderTs(o) || 0) >= SQ_INICIO_MS) leidos.set(o.id, o); });
@@ -15556,28 +15556,28 @@ function _tempHtml() {
     const top2x1 = [...nombres2x1.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, c]) => `${escapeHtml(n)} (${c})`).join(', ');
     const diag = `<p class="admin-hint" style="margin-top:8px;opacity:.75">🔎 Pedidos desde el 30 de oct: ${nf(leidos.size)} (en vivo: ${nf(_sqActive.length)} activos + ${nf(_sqArchived.length)} archivados; historial: ${nf(_metricsOrdersState.length)}, ${_metricsOrdersLoadedAt ? 'cargado' : 'sin cargar'}; pedidos de hoy en pantalla: ${nf(ordersState.length)}; cerrados con encuesta: ${nf(_fbArchOrders.length)}). Estado de lectura: ${cols.map((c) => `${c}=${escapeHtml(_sqEstado[c] || 'esperando')}${_metricsOrdersErr[c] ? ` (historial: ${escapeHtml(_metricsOrdersErr[c])})` : ''}`).join(', ')}. ${cols.map((c) => (_sqMalos[c] && _sqMalos[c].malos ? `${_sqMalos[c].malos} de ${_sqMalos[c].leidos} pedidos de ${c} no se pudieron interpretar (${escapeHtml(_sqMalos[c].ultimo)}).` : '')).join(' ')} Productos con 2×1 encontrados: ${top2x1 || 'ninguno'}.</p>`;
     const tabla = stats.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.88rem">
-        <thead><tr><th style="padding:7px 10px;text-align:left;opacity:.6;font-weight:600">Métrica</th>${stats.map(({ e }) => `<th style="padding:7px 10px;text-align:right">${escapeHtml(e.nombre.replace(/^Sabe a Quindío · /, ''))}</th>`).join('')}</tr></thead>
+        <thead><tr><th style="padding:8px 8px;text-align:left;opacity:.6;font-weight:600">Métrica</th>${stats.map(({ e }) => `<th style="padding:8px 8px;text-align:right">${escapeHtml(e.nombre.replace(/^Sabe a Quindío · /, ''))}</th>`).join('')}</tr></thead>
         <tbody>${filasMetricas}</tbody></table></div>
         <p class="admin-hint" style="margin-top:8px">Las flechas comparan cada edición con la anterior usando promedios por día, para que una edición más corta no salga perdiendo. Clientes «nuevos» = su primer pedido fue durante esa edición.${stats.length < 2 && nCerradas ? ' Para comparar con una edición anterior, abre «Ver ediciones cerradas».' : ''}</p>` : '';
     const plegable = (flag, id, titulo, contenido) => `<article class="admin-card">
             <button type="button" class="ghost-button" data-temp-plegar="${id}" style="width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:700">${titulo}<span>${flag ? '▲' : '▼'}</span></button>
-            ${flag ? `<div style="margin-top:12px">${contenido}</div>` : ''}
+            ${flag ? `<div style="margin-top:16px">${contenido}</div>` : ''}
         </article>`;
-    const formNueva = `<p class="admin-hint" style="margin:0 0 10px">Úsala cuando vuelva el evento (ej. la 2.ª temporada de las cuponeras). Si hay una edición en curso, se cierra sola el día anterior al inicio de la nueva.</p>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+    const formNueva = `<p class="admin-hint" style="margin:0 0 8px">Úsala cuando vuelva el evento (ej. la 2.ª temporada de las cuponeras). Si hay una edición en curso, se cierra sola el día anterior al inicio de la nueva.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
                 <label class="admin-hint">Nombre<input type="text" id="tempNombre" class="admin-input" maxlength="80" placeholder="Sabe a Quindío · Edición 2 (2027)"></label>
                 <label class="admin-hint">Inicio<input type="date" id="tempInicio" class="admin-input"></label>
                 <label class="admin-hint">Producto estrella (palabra)<input type="text" id="tempPalabra" class="admin-input" maxlength="40" placeholder="trifásica"></label>
                 <button type="button" class="section-action-btn" data-temp-nueva>Crear edición</button>
             </div>`;
     return `${aviso}<article class="admin-card">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-                <div class="met-section-title" style="margin:0;flex:1">🏆 Ediciones <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· cada una se mide sola</small></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+                <div class="met-section-title" style="margin:0;flex:1"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Ediciones <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· cada una se mide sola</small></div>
                 ${nCerradas && hayEnCurso ? `<button type="button" class="ghost-button" data-temp-toggle>${_tempVerCerradas ? '▲ Ocultar cerradas' : `▼ Ver cerradas (${nCerradas})`}</button>` : ''}
             </div>
             ${cartas || '<p class="met-empty-note">No hay ediciones. Crea una abajo.</p>'}
         </article>
-        ${stats.length > 1 ? `<article class="admin-card"><div class="met-section-title">📈 Comparar ediciones</div>${tabla}</article>` : ''}
+        ${stats.length > 1 ? `<article class="admin-card"><div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-trending-up /></svg> Comparar ediciones</div>${tabla}</article>` : ''}
         ${plegable(_tempNueva, 'nueva', '➕ Nueva edición', formNueva)}
         ${plegable(_tempDiag, 'diag', '🔎 Detalle técnico de la lectura de datos', diag)}`;
 }
@@ -15653,17 +15653,17 @@ function _fbNavTipoHtml() {
     const pend = _fidAtenderPendientes();
     const anioNav = Number(_sqDayKey(Date.now()).slice(0, 4));
     const cumplesHoy = (clientsState || []).filter((c) => /^\d{2}-\d{2}$/.test(c.fechaCumple) && String(c.customerPhoneDigits || c.customerPhone || '').replace(/\D/g, '').length >= 10 && _cumpleDiasFaltan(c.fechaCumple) === 0 && Number(c.cumpleSaludoAnio) !== anioNav).length;
-    const badge = (n) => (n ? ` <b style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:.72rem">${n}</b>` : '');
+    const badge = (n) => (n ? ` <b style="background:#ef4444;color:#fff;border-radius:8px;padding:4px 8px;font-size:.72rem">${n}</b>` : '');
     const subHtml = grupoActivo[3].length > 1
-        ? `<nav class="menu-inner-tabs-nav" role="tablist" aria-label="Vistas de ${escapeHtml(grupoActivo[2])}" style="margin-top:6px">${grupoActivo[3].map(([id, lbl]) => `<button type="button" class="menu-inner-tab${_fbTipo === id ? ' active' : ''}" data-fb-tipo="${id}" role="tab" aria-selected="${_fbTipo === id}"><span>${lbl}${id === 'atender' ? badge(pend) : ''}${id === 'cumple' ? badge(cumplesHoy) : ''}</span></button>`).join('')}</nav>`
+        ? `<nav class="menu-inner-tabs-nav" role="tablist" aria-label="Vistas de ${escapeHtml(grupoActivo[2])}" style="margin-top:8px">${grupoActivo[3].map(([id, lbl]) => `<button type="button" class="menu-inner-tab${_fbTipo === id ? ' active' : ''}" data-fb-tipo="${id}" role="tab" aria-selected="${_fbTipo === id}"><span>${lbl}${id === 'atender' ? badge(pend) : ''}${id === 'cumple' ? badge(cumplesHoy) : ''}</span></button>`).join('')}</nav>`
         : '';
     const titulo = grupoActivo[3].length > 1 ? `${grupoActivo[2]} <span style="opacity:.45;font-weight:400">›</span> ${vistaActiva[1]}` : grupoActivo[2];
-    return `<article class="admin-card menu-section-card" style="padding-bottom:12px">
+    return `<article class="admin-card menu-section-card" style="padding-bottom:16px">
         <nav class="menu-inner-tabs-nav" role="tablist" aria-label="Secciones de Feedback">
             ${GRUPOS.map(([gid, ico, lbl, subs]) => `<button type="button" class="menu-inner-tab${grupoActivo[0] === gid ? ' active' : ''}" data-fb-tipo="${grupoActivo[0] === gid ? _fbTipo : subs[0][0]}" role="tab" aria-selected="${grupoActivo[0] === gid}"><span class="menu-inner-tab-icon">${ico}</span><span>${lbl}${gid === 'atender' ? badge(pend) : ''}</span></button>`).join('')}
         </nav>
         ${subHtml}
-        ${`<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)">
+        ${`<div style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">
             <div style="font-size:1.15rem;font-weight:800">${grupoActivo[1]} ${titulo}</div>
             <p class="admin-hint" style="margin:4px 0 0">${escapeHtml(FB_AYUDA[_fbTipo] || '')}</p>
         </div>`}
@@ -15734,7 +15734,7 @@ function _fbRenderCumple(body) {
         const badge = dias === 0 ? '🎉 Hoy' : (dias === 1 ? 'Mañana' : `En ${dias} días`);
         const phone = String(c.customerPhoneDigits || c.customerPhone || '').replace(/\D/g, '');
         return `<div class="met-user-row-v2">
-            <div class="met-avatar">🎂</div>
+            <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg></div>
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2"><button type="button" class="feedback-pending-phone" data-fb-nombre="${escapeHtml(c.customerName)}" title="Tocar para copiar el nombre">${escapeHtml(c.customerName)}</button> · ${escapeHtml(_cumpleFechaLarga(c.fechaCumple))}</div>
                 <div class="met-user-meta-v2">${phone ? `<button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button>` : 'Sin teléfono'} · <strong>${badge}</strong>${saludado ? ' · <span style="color:#34d399;font-weight:700">✅ Saludado</span>' : ''}</div>
@@ -15747,18 +15747,18 @@ function _fbRenderCumple(body) {
     }).join('');
     body.innerHTML = _fbNavTipoHtml() + `
         <article class="admin-card">
-            <div class="met-section-title">🎂 Cumpleaños</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg> Cumpleaños</div>
             <div class="met-kpi-row">
                 ${kpi('met-kpi-card--hi', nf(conCumple.length), 'Clientes con cumpleaños')}
                 ${kpi('', nf(saludados), `Saludados en ${anio}`)}
                 ${kpi('met-kpi-card--green', `${saludados ? Math.round((volvieron / saludados) * 100) : 0}%`, `Pidieron en los 7 días siguientes (${nf(volvieron)})`)}
                 ${kpi('met-kpi-card--purple', formatMoney(ventas), 'Ventas de ese pedido')}
             </div>
-            <div style="margin-top:12px"><label class="admin-hint" for="cumpleRegalo" style="display:block;margin-bottom:4px">Regalo que dice el saludo («…queremos celebrarlo contigo: <em>regalo</em>»)</label>
+            <div style="margin-top:16px"><label class="admin-hint" for="cumpleRegalo" style="display:block;margin-bottom:4px">Regalo que dice el saludo («…queremos celebrarlo contigo: <em>regalo</em>»)</label>
                 <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="cumpleRegalo" class="admin-input" style="flex:1;min-width:220px" maxlength="120" value="${escapeHtml(_cumpleRegalo)}"><button type="button" class="section-action-btn" data-cumple-guardar-regalo>Guardar</button></div></div>
         </article>
         <article class="admin-card">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${chips}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${chips}</div>
             ${searchBoxHtml('cumpleQ', 'Buscar cliente o teléfono', _cumpleQ)}
             <div class="metrics-users-list" id="cumpleLista">${rows || '<p class="met-empty-note">No hay cumpleaños en ese período (o nadie ha dejado el suyo todavía).</p>'}</div>
         </article>`;
@@ -16345,20 +16345,20 @@ let _fidPrevio = null; // { blob, url }
 // texto con sus botones. Mismo ancho (--modal-w-grande), mismos botones de imagen y mismo pie, para que no cambie de una a otra.
 function _fidPreviaMarcoHtml({ titulo, texto, botones, hint, idTexto = '', telefono = '', encabezado = '', extraDer = '', contenido = '', sinImagen = false }) {
     const tel = String(telefono || '').replace(/\D/g, '');
-    return `<div style="background:#1a1210;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:20px;width:min(100%,1180px);box-sizing:border-box;max-height:94vh;overflow:auto;color:#fff">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="font-size:1.05rem">${encabezado ? escapeHtml(encabezado) : `👁 Vista previa para ${escapeHtml(titulo)}`}</strong><button type="button" class="ghost-button" data-fid-prev-cerrar>✕ Cerrar</button></div>
-        <div style="display:grid;grid-template-columns:${sinImagen ? 'minmax(0,1fr)' : 'minmax(0,360px) minmax(0,1fr)'};gap:22px;align-items:start">
+    return `<div style="background:#1a1210;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:24px;width:min(100%,1180px);box-sizing:border-box;max-height:94vh;overflow:auto;color:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><strong style="font-size:1.05rem">${encabezado ? escapeHtml(encabezado) : `👁 Vista previa para ${escapeHtml(titulo)}`}</strong><button type="button" class="ghost-button" data-fid-prev-cerrar>✕ Cerrar</button></div>
+        <div style="display:grid;grid-template-columns:${sinImagen ? 'minmax(0,1fr)' : 'minmax(0,360px) minmax(0,1fr)'};gap:24px;align-items:start">
             <div${sinImagen ? ' hidden' : ''}>
-                <div style="position:relative;width:100%;aspect-ratio:1080/1350;max-height:calc(94vh - 210px);margin:0 auto;border-radius:12px;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center"><span style="position:absolute;font-size:.85rem;opacity:.6">Preparando la postal…</span><img id="fidPreviaImg" alt="Postal del mensaje" style="position:relative;display:block;width:100%;height:100%;object-fit:contain"></div>
-                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="section-action-btn" data-fid-prev-imgcopiar>Copiar imagen + mensaje</button><button type="button" class="ghost-button" data-fid-prev-otra>🔄 Otra imagen</button></div>
+                <div style="position:relative;width:100%;aspect-ratio:1080/1350;max-height:calc(94vh - 210px);margin:0 auto;border-radius:16px;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center"><span style="position:absolute;font-size:.85rem;opacity:.6">Preparando la postal…</span><img id="fidPreviaImg" alt="Postal del mensaje" style="position:relative;display:block;width:100%;height:100%;object-fit:contain"></div>
+                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="section-action-btn" data-fid-prev-imgcopiar>Copiar imagen + mensaje</button><button type="button" class="ghost-button" data-fid-prev-otra><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Otra imagen</button></div>
             </div>
             <div style="min-width:0">
-                ${tel ? `<button type="button" class="ghost-button" data-fid-prev-tel="${tel}" title="Copiar el número del cliente" style="margin-bottom:10px">📋 Copiar número · ${tel}</button>` : ''}
+                ${tel ? `<button type="button" class="ghost-button" data-fid-prev-tel="${tel}" title="Copiar el número del cliente" style="margin-bottom:8px"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Copiar número · ${tel}</button>` : ''}
                 ${extraDer}
-                ${contenido || `<div style="font-size:.78rem;opacity:.6;margin-bottom:6px">MENSAJE (así le llega por WhatsApp)</div>
-                <div data-fid-prev-texto${idTexto ? ` id="${idTexto}"` : ''} style="white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(255,255,255,0.07);border-radius:12px;padding:14px;line-height:1.45">${escapeHtml(texto)}</div>`}
-                <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${botones}</div>
-                <p class="admin-hint"${String(hint).length >= 70 ? ' hidden' : ''} style="margin-top:10px">${hint}</p>
+                ${contenido || `<div style="font-size:.78rem;opacity:.6;margin-bottom:8px">MENSAJE (así le llega por WhatsApp)</div>
+                <div data-fid-prev-texto${idTexto ? ` id="${idTexto}"` : ''} style="white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(255,255,255,0.07);border-radius:16px;padding:16px;line-height:1.45">${escapeHtml(texto)}</div>`}
+                <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${botones}</div>
+                <p class="admin-hint"${String(hint).length >= 70 ? ' hidden' : ''} style="margin-top:8px">${hint}</p>
             </div>
         </div></div>`;
 }
@@ -16386,13 +16386,13 @@ function _btnHecho(btn, texto) {
 function _fidUltimoPedidoHtml(telefono, dias) {
     const tel = String(telefono || '').replace(/\D/g, '');
     if (!tel) return '';
-    return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:.85rem"><span>🕒 Último pedido${Number.isFinite(Number(dias)) && dias !== '' && dias != null ? `: hace <b>${Number(dias)} días</b>` : ''}</span><button type="button" class="ghost-button" data-fid-ult-ticket="${tel}" title="Ver el ticket de su último pedido" style="padding:4px 10px;font-size:.78rem">🧾 Ver ticket</button></div>`;
+    return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:.85rem"><span><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Último pedido${Number.isFinite(Number(dias)) && dias !== '' && dias != null ? `: hace <b>${Number(dias)} días</b>` : ''}</span><button type="button" class="ghost-button" data-fid-ult-ticket="${tel}" title="Ver el ticket de su último pedido" style="padding:4px 8px;font-size:.78rem"><svg class=fx-i aria-hidden=true><use href=#i-receipt /></svg> Ver ticket</button></div>`;
 }
 // Respuestas de Feedback: botones «Ver pedido» y «Responder» + mensaje sugerido según lo que escribió el cliente.
 function _fbAccionesHtml(r) {
     const tel = String(r.phone || '').replace(/\D/g, '');
     if (!tel) return '';
-    return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="ghost-button" data-fid-ult-ticket="${tel}" data-fid-ult-code="${escapeHtml(r.orderCode || '')}" style="padding:4px 10px;font-size:.78rem">🧾 Ver pedido</button><button type="button" class="ghost-button" data-fid-prev-tel="${tel}" title="Copiar el número del cliente" style="padding:4px 10px;font-size:.78rem">📋 Copiar número</button><button type="button" class="ghost-button" data-fb-responder="${escapeHtml(r.id || '')}" style="padding:4px 10px;font-size:.78rem">✉️ Responder</button>${_fidEncuestasAtendidas('respuesta').has(r.id) ? '<span style="align-self:center;font-size:.78rem;color:#34d399;font-weight:700">✅ Atendido</span>' : ''}</div>`;
+    return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="ghost-button" data-fid-ult-ticket="${tel}" data-fid-ult-code="${escapeHtml(r.orderCode || '')}" style="padding:4px 8px;font-size:.78rem">🧾 Ver pedido</button><button type="button" class="ghost-button" data-fid-prev-tel="${tel}" title="Copiar el número del cliente" style="padding:4px 8px;font-size:.78rem">📋 Copiar número</button><button type="button" class="ghost-button" data-fb-responder="${escapeHtml(r.id || '')}" style="padding:4px 8px;font-size:.78rem">✉️ Responder</button>${_fidEncuestasAtendidas('respuesta').has(r.id) ? '<span style="align-self:center;font-size:.78rem;color:#34d399;font-weight:700">✅ Atendido</span>' : ''}</div>`;
 }
 function _fbMensajeRespuesta(r) {
     const nombre = String(r.name || '').trim().split(/\s+/)[0] || '';
@@ -16499,17 +16499,17 @@ function _fbAbrirHistoria(r, postalBlob) {
     const ov = document.createElement('div');
     ov.id = 'fbHistoriaOverlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;padding:1rem;';
-    ov.innerHTML = `<div style="background:#1a1210;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:20px;width:min(100%,1000px);max-height:94vh;overflow:auto;color:#fff;box-sizing:border-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>📸 Historia con el chat de ${escapeHtml(nombre)}</strong><button type="button" class="ghost-button" data-fbh-cerrar>✕ Cerrar</button></div>
-        <div style="display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start">
-            <div style="aspect-ratio:1080/1920;background:#000;border-radius:12px;overflow:hidden"><img id="fbHistoriaImg" alt="Historia" style="width:100%;height:100%;object-fit:contain"></div>
+    ov.innerHTML = `<div style="background:#1a1210;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:24px;width:min(100%,1000px);max-height:94vh;overflow:auto;color:#fff;box-sizing:border-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><strong>📸 Historia con el chat de ${escapeHtml(nombre)}</strong><button type="button" class="ghost-button" data-fbh-cerrar>✕ Cerrar</button></div>
+        <div style="display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start">
+            <div style="aspect-ratio:1080/1920;background:#000;border-radius:16px;overflow:hidden"><img id="fbHistoriaImg" alt="Historia" style="width:100%;height:100%;object-fit:contain"></div>
             <div>
                 <div style="font-size:.78rem;opacity:.6;margin:0 0 4px">LO QUE ESCRIBIÓ EL CLIENTE (puedes recortarlo o corregirlo)</div>
                 <textarea id="fbHistoriaCom" class="admin-input" rows="5" style="width:100%;box-sizing:border-box;resize:vertical">${escapeHtml(r.q4 || '')}</textarea>
-                <div style="font-size:.78rem;opacity:.6;margin:10px 0 4px">NUESTRA RESPUESTA</div>
+                <div style="font-size:.78rem;opacity:.6;margin:8px 0 4px">NUESTRA RESPUESTA</div>
                 <textarea id="fbHistoriaRes" class="admin-input" rows="5" style="width:100%;box-sizing:border-box;resize:vertical">${escapeHtml(`¡Gracias ${nombre}! 🧡 Nos alegra mucho y aquí estamos para cuando quieras volver. 🍔`)}</textarea>
-                <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost-button" data-fbh-ver>🔄 Actualizar vista</button><button type="button" class="section-action-btn" data-fbh-bajar>⬇️ Descargar imagen</button></div>
-                <p class="admin-hint" style="margin-top:10px">Solo sale el primer nombre del cliente. Pide su permiso antes de publicar.</p>
+                <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost-button" data-fbh-ver>🔄 Actualizar vista</button><button type="button" class="section-action-btn" data-fbh-bajar>⬇️ Descargar imagen</button></div>
+                <p class="admin-hint" style="margin-top:8px">Solo sale el primer nombre del cliente. Pide su permiso antes de publicar.</p>
             </div>
         </div></div>`;
     document.body.appendChild(ov);
@@ -16564,19 +16564,19 @@ function _fbAbrirResponder(id) {
     const _fila = (t, v) => (v ? `<div><span style="opacity:.6">${escapeHtml(t)}:</span> <b>${escapeHtml(v)}</b></div>` : '');
     const _ord = [..._fbArchOrders, ...ordersState].find((o) => o.id === r.id);
     const _items = _ord && Array.isArray(_ord.items) ? _ord.items.map((i) => `${Number(i.quantity) > 1 ? `${i.quantity}× ` : ''}${i.productName || i.nombre || ''}${i.notes ? ` (${i.notes})` : ''}`).join('<br>') : '';
-    const resumen = `<div style="font-size:.84rem;background:rgba(255,255,255,0.06);border-radius:10px;padding:10px;margin-bottom:10px;display:grid;gap:3px">
-        <div style="font-weight:800;margin-bottom:2px">📋 Encuesta ${_gen ? 'de fidelización' : 'Sabe a Quindío (2×1)'}${r.ts ? ` · ${escapeHtml(new Date(r.ts).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}` : ''}</div>
+    const resumen = `<div style="font-size:.84rem;background:rgba(255,255,255,0.06);border-radius:8px;padding:8px;margin-bottom:8px;display:grid;gap:4px">
+        <div style="font-weight:800;margin-bottom:4px">📋 Encuesta ${_gen ? 'de fidelización' : 'Sabe a Quindío (2×1)'}${r.ts ? ` · ${escapeHtml(new Date(r.ts).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}` : ''}</div>
         ${_fila('Sabor / calidad', FB_Q1[r.q1] ? FB_Q1[r.q1][1] : r.q1)}
         ${_fila(_fbBajo(r) ? 'Qué falló' : 'Qué le gustó',_nm(_fbBajo(r) ? FB_Q1D_FALLO : FB_Q1D_GUSTO, r.q1d))}
         ${_fila(_mp.t2, _mp.q2[r.q2] ? _mp.q2[r.q2][1] : r.q2)}
         ${_fila('Problemas de servicio', _nm(FB_Q2D_PROBLEMA, r.q2d))}
         ${_fila(_mp.t3, _mp.q3[r.q3] ? _mp.q3[r.q3][1] : r.q3)}
         ${_fila('Pedido', `${r.orderCode || ''}${_ord ? ` · ${formatMoney(_ord.total)}` : ''}`)}
-        ${_items ? `<div style="margin-top:4px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.1)"><span style="opacity:.6">🧾 Lo que pidió:</span><br>${_items}</div>` : ''}
-        ${!_gen ? '<div style="margin-top:4px;color:#fbbf24;font-size:.78rem">⚠️ Campaña 2×1: no se regala ni se ofrece nada; solo agradecer y mostrar que estamos mejorando.</div>' : ''}
+        ${_items ? `<div style="margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1)"><span style="opacity:.6"><svg class=fx-i aria-hidden=true><use href=#i-receipt /></svg> Lo que pidió:</span><br>${_items}</div>` : ''}
+        ${!_gen ? '<div style="margin-top:4px;color:#fbbf24;font-size:.78rem"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Campaña 2×1: no se regala ni se ofrece nada; solo agradecer y mostrar que estamos mejorando.</div>' : ''}
     </div>`;
-    const contenido = `${resumen}${r.q4 ? `<div style="font-size:.82rem;opacity:.85;background:rgba(255,255,255,0.07);border-radius:10px;padding:10px;margin-bottom:10px">💬 «${escapeHtml(r.q4)}»</div>` : ''}
-        <div style="font-size:.78rem;opacity:.6;margin-bottom:6px">MENSAJE (edítalo antes de enviarlo)</div>
+    const contenido = `${resumen}${r.q4 ? `<div style="font-size:.82rem;opacity:.85;background:rgba(255,255,255,0.07);border-radius:8px;padding:8px;margin-bottom:8px">💬 «${escapeHtml(r.q4)}»</div>` : ''}
+        <div style="font-size:.78rem;opacity:.6;margin-bottom:8px">MENSAJE (edítalo antes de enviarlo)</div>
         <textarea data-fid-prev-texto id="fbResponderTexto" class="admin-input" rows="10" style="width:100%;box-sizing:border-box;resize:vertical">${escapeHtml(_fbMensajeRespuesta(r))}</textarea>`;
     const botones = '<button type="button" class="ghost-button" data-fbr-historia>📸 Historia</button><button type="button" class="section-action-btn" data-fbr-wa>💬 Abrir en WhatsApp</button><button type="button" class="ghost-button" data-fbr-copiar>📋 Copiar mensaje</button>' + (_fidEncuestasAtendidas('respuesta').has(r.id) ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">✅ Ya atendido</span>' : '<button type="button" class="feedback-pending-btn" data-fbr-atendido>✅ Ya fue atendido</button>') + '<button type="button" class="ghost-button" data-fid-ult-ticket="' + String(r.phone || '').replace(/\D/g, '') + '" data-fid-ult-code="' + escapeHtml(r.orderCode || '') + '">🧾 Ver pedido</button>';
     ov.innerHTML = _fidPreviaMarcoHtml({ titulo: nombre, encabezado: `✉️ Responder a ${nombre}`, telefono: r.phone, contenido, botones, hint: 'Pega primero la imagen en el chat y luego el mensaje. «Copiar imagen + mensaje» pega los dos juntos.' });
@@ -16648,7 +16648,7 @@ async function _fidAbrirPrevia(tipo, clienteId) {
     const ov = document.createElement('div');
     ov.id = 'fidPreviaOverlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:1rem;';
-    ov.innerHTML = '<div style="background:#1a1210;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:20px;width:min(100%,1180px);box-sizing:border-box;min-height:380px;color:#fff">Preparando la vista previa…</div>';
+    ov.innerHTML = '<div style="background:#1a1210;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:24px;width:min(100%,1180px);box-sizing:border-box;min-height:380px;color:#fff">Preparando la vista previa…</div>';
     document.body.appendChild(ov);
     _bindOverlayClose(ov, _fidCerrarPrevia);
     const esCumple = tipo === 'cumple';
@@ -16683,7 +16683,7 @@ async function _fidAbrirPrevia(tipo, clienteId) {
     // «copiado, falta enviar» y la ventana pasa sola a la vista con «Ya lo envié» (misma postal).
     const btnCopiar = esCumple
         ? `<button type="button" class="section-action-btn" data-cumple-copytxt>Copiar mensaje</button>${yaSaludado
-            ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">📨 Saludo ya enviado</span>'
+            ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700"><svg class=fx-i aria-hidden=true><use href=#i-mail /></svg> Saludo ya enviado</span>'
             : `<button type="button" class="feedback-pending-btn" data-cumple-copy="${escapeHtml(cliente.id)}">✅ Ya lo envié</button>`}`
         : `<button type="button" class="section-action-btn" data-fid-reactivar="${escapeHtml(cliente.id)}">Copiar mensaje</button>`;
     ov.innerHTML = _fidPreviaMarcoHtml({ titulo: cliente.customerName, telefono: cliente.customerPhoneDigits || cliente.customerPhone, extraDer: esCumple ? '' : _fidUltimoPedidoHtml(cliente.customerPhoneDigits || cliente.customerPhone, _tsMs(cliente.lastOrderAt) ? Math.floor((Date.now() - _tsMs(cliente.lastOrderAt)) / 86400000) : null), texto, botones: btnCopiar, hint: 'Pega primero la imagen en el chat y luego el mensaje como texto. Al copiar el mensaje, la persona sale de la cola.' });
@@ -16830,7 +16830,7 @@ function _fidAtenderHtml() {
                 <div class="met-user-name-v2">${escapeHtml(r.name || 'Cliente')} · ${escapeHtml(r.orderCode)} · ${escapeHtml(fecha(r.ts))}</div>
                 <div class="met-user-meta-v2">${phone ? `<button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · ` : ''}${detalle}${hecho ? ' · <span style="color:#34d399;font-weight:700">✅ Atendido</span>' : ''}${r.q4 ? `<br>💬 ${escapeHtml(r.q4)}` : ''}</div>
             </div>
-            ${phone ? `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="${hecho ? 'ghost-button' : 'feedback-pending-btn'}" ${hecho ? 'style="padding:6px 10px" ' : ''}data-fid-atender="${escapeHtml(r.id)}" data-fid-atender-tipo="${_fidAtenderVista}">${hecho ? 'Volver a copiar' : (_fidAtenderVista === 'baja' ? 'Copiar disculpa + cupón' : 'Copiar pedido de reseña')}</button>${hecho && _fidAtenderVista === 'baja' ? `<button type="button" class="feedback-pending-btn" style="padding:6px 10px" data-fid-regenerar="${escapeHtml(r.id)}" title="Crea un mensaje y un cupón nuevos; el anterior queda anulado">🔄 Regenerar</button>` : ''}</div>` : ''}
+            ${phone ? `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="${hecho ? 'ghost-button' : 'feedback-pending-btn'}" ${hecho ? 'style="padding:8px 8px" ' : ''}data-fid-atender="${escapeHtml(r.id)}" data-fid-atender-tipo="${_fidAtenderVista}">${hecho ? 'Volver a copiar' : (_fidAtenderVista === 'baja' ? 'Copiar disculpa + cupón' : 'Copiar pedido de reseña')}</button>${hecho && _fidAtenderVista === 'baja' ? `<button type="button" class="feedback-pending-btn" style="padding:8px 8px" data-fid-regenerar="${escapeHtml(r.id)}" title="Crea un mensaje y un cupón nuevos; el anterior queda anulado">🔄 Regenerar</button>` : ''}</div>` : ''}
         </div>`;
     }).join('');
     const chips = [['baja', `⚠️ Mala calificación (${nf(bajas.length - bajas.filter((r) => disculpadas.has(r.id)).length)} por atender)`], ['resena', `⭐ Pedir reseña (${nf(felices.filter((r) => !resenadas.has(r.id)).length)})`]]
@@ -16840,9 +16840,9 @@ function _fidAtenderHtml() {
            <label class="admin-hint">Producto regalo<select id="fidDisculpaProducto" class="admin-input">${_fidOpcionesProducto(_fidCfg.disculpaProductoId)}</select></label>`
         : `<label class="admin-hint">Link para dejar la reseña en Google<input type="url" id="fidResenaUrl" class="admin-input" maxlength="300" placeholder="https://g.page/r/…/review" value="${escapeHtml(_fidCfg.googleResenaUrl)}"></label>`;
     return `<article class="admin-card">
-        <div class="met-section-title">⚠️ Atender</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${chips}</div>
-        <div style="display:grid;gap:8px;margin-bottom:10px">${config}<div><button type="button" class="section-action-btn" data-fid-guardar-atender>Guardar</button></div></div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Atender</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${chips}</div>
+        <div style="display:grid;gap:8px;margin-bottom:8px">${config}<div><button type="button" class="section-action-btn" data-fid-guardar-atender>Guardar</button></div></div>
         ${searchBoxHtml('fidQatender', 'Buscar por nombre, teléfono o pedido', _fidAtenderQ)}
         <div class="metrics-users-list" id="fidLista">${filas || '<p class="met-empty-note">No hay respuestas en esta lista.</p>'}</div>
     </article>`;
@@ -16902,8 +16902,8 @@ function _fidAtenderEstatico(r, cliente, vista, yaHecho) {
         if (img && _fidPrevio) img.src = _fidPrevio.url;
     };
     const botones = `<button type="button" class="section-action-btn" data-at-copiar>Copiar mensaje</button>${yaHecho
-        ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700">📨 Ya marcado como enviado</span>'
-        : '<button type="button" class="feedback-pending-btn" data-at-enviado>✅ Ya lo envié</button>'}`;
+        ? '<span style="align-self:center;font-size:.85rem;color:#34d399;font-weight:700"><svg class=fx-i aria-hidden=true><use href=#i-mail /></svg> Ya marcado como enviado</span>'
+        : '<button type="button" class="feedback-pending-btn" data-at-enviado><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Ya lo envié</button>'}`;
     ov.innerHTML = _fidPreviaMarcoHtml({
         titulo: r.name || 'el cliente', encabezado: `${esResena ? '⭐ Pedir reseña a' : '⚠️ Disculpa para'} ${r.name || 'el cliente'}`, telefono: r.phone, texto: mensaje, botones, sinImagen: sinPostal,
         hint: sinPostal ? 'Caso grave: va solo el mensaje personal, sin postal. Cuando lo envíes toca «Ya lo envié».' : (yaHecho ? 'Es el mismo mensaje y la misma postal que ya se enviaron.' : 'Copia la imagen y el mensaje y envíalos. Cuando ya los mandes toca «Ya lo envié»: se archiva y la postal queda guardada.')
@@ -16946,20 +16946,20 @@ function _fidAbrirDisculpa(r, cliente, regenerar = false) {
     overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:1rem;';
     document.body.appendChild(overlay);
     _bindOverlayClose(overlay, _fidCerrarPrevia);
-    const info = `<p style="margin:0 0 10px;font-size:0.82rem;opacity:0.65">Pedido ${escapeHtml(r.orderCode)}${orden ? ` · ${escapeHtml(formatMoney(orden.total))}` : ''}${ficha ? ` · ${ficha.totalOrders} pedido${ficha.totalOrders === 1 ? '' : 's'} en total` : ''}</p>
-        ${r.q4 ? `<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:0.88rem">💬 «${escapeHtml(r.q4)}»</div>` : ''}
-        <div style="border:1.5px solid ${nivel.color};border-radius:12px;padding:9px 11px;margin-bottom:12px">
+    const info = `<p style="margin:0 0 8px;font-size:0.82rem;opacity:0.65">Pedido ${escapeHtml(r.orderCode)}${orden ? ` · ${escapeHtml(formatMoney(orden.total))}` : ''}${ficha ? ` · ${ficha.totalOrders} pedido${ficha.totalOrders === 1 ? '' : 's'} en total` : ''}</p>
+        ${r.q4 ? `<div style="background:rgba(255,255,255,0.06);border-radius:8px;padding:8px 8px;margin-bottom:8px;font-size:0.88rem">💬 «${escapeHtml(r.q4)}»</div>` : ''}
+        <div style="border:1.5px solid ${nivel.color};border-radius:16px;padding:8px 8px;margin-bottom:16px">
             <div style="font-weight:800;color:${nivel.color}">Gravedad: ${nivel.etiqueta} <span style="opacity:.6;font-weight:400">(${g.puntos} punto${g.puntos === 1 ? '' : 's'})</span></div>
-            <div style="font-size:0.82rem;opacity:.85;margin:2px 0 4px">${escapeHtml(nivel.texto)}</div>
-            <ul style="margin:0;padding-left:18px;font-size:0.8rem;opacity:.8">${(g.razones.length ? g.razones : ['Calificación baja sin más detalles']).map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+            <div style="font-size:0.82rem;opacity:.85;margin:4px 0 4px">${escapeHtml(nivel.texto)}</div>
+            <ul style="margin:0;padding-left:16px;font-size:0.8rem;opacity:.8">${(g.razones.length ? g.razones : ['Calificación baja sin más detalles']).map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
         </div>`;
     const contenido = `<label style="display:block;font-size:0.82rem;margin-bottom:4px">🎁 Obsequio sugerido <span style="opacity:.6">— ${escapeHtml(sug.motivo)}</span></label>
-        <select id="fidDisculpaSel" class="admin-input" style="width:100%;margin-bottom:10px"><option value="">Sin producto (solo la disculpa)</option>${prods.map((p) => `<option value="${escapeHtml(p.id)}"${sug.producto && sug.producto.id === p.id ? ' selected' : ''}>${escapeHtml(p.nombre)} — ${escapeHtml(String(p.categoria || ''))} · ${escapeHtml(formatMoney(p.precio))}</option>`).join('')}</select>
+        <select id="fidDisculpaSel" class="admin-input" style="width:100%;margin-bottom:8px"><option value="">Sin producto (solo la disculpa)</option>${prods.map((p) => `<option value="${escapeHtml(p.id)}"${sug.producto && sug.producto.id === p.id ? ' selected' : ''}>${escapeHtml(p.nombre)} — ${escapeHtml(String(p.categoria || ''))} · ${escapeHtml(formatMoney(p.precio))}</option>`).join('')}</select>
         <label style="display:block;font-size:0.82rem;margin-bottom:4px">Mensaje (puedes editarlo)</label>
         <textarea id="fidDisculpaMsg" class="admin-input" rows="7" style="width:100%;resize:vertical;box-sizing:border-box"></textarea>`;
     overlay.innerHTML = _fidPreviaMarcoHtml({
         titulo: r.name || 'el cliente', encabezado: `${regenerar ? '🔄 Regenerar la compensación de' : '⚠️ Compensar a'} ${r.name || 'el cliente'}`, telefono: r.phone, extraDer: info, contenido, sinImagen: sinPostal,
-        botones: '<button type="button" class="section-action-btn" data-at-copiar>Copiar mensaje</button><button type="button" class="feedback-pending-btn" data-at-enviado>✅ Ya lo envié</button>',
+        botones: '<button type="button" class="section-action-btn" data-at-copiar>Copiar mensaje</button><button type="button" class="feedback-pending-btn" data-at-enviado><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Ya lo envié</button>',
         hint: sinPostal ? 'Caso grave: va solo el mensaje personal, sin postal. Copia el mensaje y, cuando lo envíes, toca «Ya lo envié» (ahí se crea el cupón y queda registrado).' : 'Copia la imagen y el mensaje y envíalos. Cuando ya los mandes toca «Ya lo envié»: ahí se crea el cupón, se archiva y la postal queda guardada.'
     });
     const sel = overlay.querySelector('#fidDisculpaSel');
@@ -17028,7 +17028,7 @@ function _fidReferidosHtml() {
     const filasInv = buenos.slice(0, 80).map((c) => {
         const phone = String(c.customerPhoneDigits || c.customerPhone || '').replace(/\D/g, '');
         return `<div class="met-user-row-v2">
-            <div class="met-avatar">🤝</div>
+            <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-users /></svg></div>
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2"><button type="button" class="feedback-pending-phone" data-fb-nombre="${escapeHtml(c.customerName)}" title="Tocar para copiar el nombre">${escapeHtml(c.customerName)}</button></div>
                 <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · ${nf(c.totalOrders)} pedidos · ${escapeHtml(formatMoney(c.totalSpent))}</div>
@@ -17039,7 +17039,7 @@ function _fidReferidosHtml() {
     const filasRec = porEnviar.map((k) => {
         const phone = String(k.telefono || '').replace(/\D/g, '');
         return `<div class="met-user-row-v2">
-            <div class="met-avatar">🎁</div>
+            <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg></div>
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2">${escapeHtml(k.nombre || 'Cliente')} · ${escapeHtml(k.codigo)}</div>
                 <div class="met-user-meta-v2">${phone ? `<button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}">📋 ${escapeHtml(phone)}</button> · ` : ''}Su amigo ya canjeó la invitación · recompensa: ${escapeHtml(k.beneficio || '')}</div>
@@ -17048,14 +17048,14 @@ function _fidReferidosHtml() {
         </div>`;
     }).join('');
     return `<article class="admin-card">
-        <div class="met-section-title">🤝 Referidos</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-users /></svg> Referidos</div>
         <div class="met-kpi-row">
             ${_fidKpi('met-kpi-card--hi', nf(invitaciones.length), 'Invitaciones enviadas')}
             ${_fidKpi('met-kpi-card--green', nf(canjeadas.length), `Amigos que vinieron (${invitaciones.length ? Math.round((canjeadas.length / invitaciones.length) * 100) : 0}%)`)}
             ${_fidKpi('', nf(recompensas.length), 'Recompensas generadas')}
             ${_fidKpi('met-kpi-card--purple', nf(porEnviar.length), 'Recompensas por enviar')}
         </div>
-        <div style="margin-top:12px;display:grid;gap:8px">
+        <div style="margin-top:16px;display:grid;gap:8px">
             <label class="admin-hint">Qué recibe el amigo (primer pedido)<input type="text" id="fidRefAmigo" class="admin-input" maxlength="120" value="${escapeHtml(_fidCfg.referidoAmigo)}"></label>
             <label class="admin-hint">Producto regalo del amigo<select id="fidRefAmigoProducto" class="admin-input">${_fidOpcionesProducto(_fidCfg.referidoAmigoProductoId)}</select></label>
             <label class="admin-hint">Qué recibe quien lo invitó<input type="text" id="fidRefRecompensa" class="admin-input" maxlength="120" value="${escapeHtml(_fidCfg.referidoRecompensa)}"></label>
@@ -17063,9 +17063,9 @@ function _fidReferidosHtml() {
             <div><button type="button" class="section-action-btn" data-fid-guardar-ref>Guardar</button></div>
         </div>
     </article>
-    ${porEnviar.length ? `<article class="admin-card"><div class="met-section-title">🎁 Recompensas por enviar</div><div class="metrics-users-list" id="fidLista">${filasRec}</div></article>` : ''}
+    ${porEnviar.length ? `<article class="admin-card"><div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg> Recompensas por enviar</div><div class="metrics-users-list" id="fidLista">${filasRec}</div></article>` : ''}
     <article class="admin-card">
-        <div class="met-section-title">Invitar a un cliente <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· clientes con 3 o más pedidos, sin invitación en los últimos 30 días</small></div>
+        <div class="met-section-title">Invitar a un cliente <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· clientes con 3 o más pedidos, sin invitación en los últimos 30 días</small></div>
         ${searchBoxHtml('fidQref', 'Buscar cliente o teléfono', _fidRefQ)}
         <div class="metrics-users-list" id="fidListaInv">${filasInv || '<p class="met-empty-note">No hay clientes para invitar con estos filtros.</p>'}</div>
     </article>`;
@@ -17076,14 +17076,14 @@ function _fidLineaBaseHtml() {
     const nf = (n) => Number(n || 0).toLocaleString('es-CO');
     const sug = b.clientes ? Math.max(1, Math.round(b.sinVolver30 * 0.1)) : 0;
     return `<article class="admin-card">
-        <div class="met-section-title">📐 Línea base <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· con tus datos reales, para fijar metas que se puedan cumplir</small></div>
+        <div class="met-section-title">Línea base <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· con tus datos reales, para fijar metas que se puedan cumplir</small></div>
         <div class="met-kpi-row">
             ${_fidKpi('met-kpi-card--hi', nf(b.clientes), 'Clientes con pedidos')}
             ${_fidKpi('met-kpi-card--green', `${b.pctRepiten}%`, `Han pedido 2 veces o más (${nf(b.repiten)})`)}
             ${_fidKpi('', b.mediana == null ? '—' : `${Math.round(b.mediana)} días`, 'Tiempo típico entre pedidos')}
             ${_fidKpi('', nf(b.sinVolver30), 'Pidieron 1 vez y llevan +30 días sin volver')}
         </div>
-        <div class="met-kpi-row" style="margin-top:10px">
+        <div class="met-kpi-row" style="margin-top:8px">
             ${_fidKpi('', nf(Math.round(b.pedidosSemana)), 'Pedidos por semana (promedio)')}
             ${_fidKpi('met-kpi-card--purple', formatMoney(Math.round(b.ventasSemana)), 'Ventas por semana (promedio)')}
         </div>
@@ -17165,7 +17165,7 @@ function _fidNuevoHtml() {
     </div>`).join('');
     const pend = envios.filter((e) => e.pendiente === true).sort((a, b) => _tsMs(b.creadoAt) - _tsMs(a.creadoAt));
     const filasPend = pend.map((e) => `<div class="met-user-row-v2">
-        <div class="met-avatar">⏳</div>
+        <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg></div>
         <div class="met-user-info-v2">
             <div class="met-user-name-v2">${escapeHtml(e.nombre || 'Sin nombre')}</div>
             <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(e.telefono || '')}" title="Tocar para copiar el número">📋 ${escapeHtml(e.telefono || '')}</button> · copiado hace ${hace(_tsMs(e.creadoAt))}</div>
@@ -17174,16 +17174,16 @@ function _fidNuevoHtml() {
         <button type="button" class="feedback-pending-btn" data-fid-enviado="${escapeHtml(e.id)}">✅ Ya lo envié</button>
         <button type="button" class="ghost-button" data-fid-descartar="${escapeHtml(e.id)}" title="No lo envié: anula el cupón y la persona vuelve a la lista">Descartar</button>
     </div>`).join('');
-    return `${pend.length ? `<article class="admin-card"><div class="met-section-title">⏳ Copiados, falta enviar (${pend.length})</div><div class="metrics-users-list">${filasPend}</div></article>` : ''}<article class="admin-card">
-        <div class="met-section-title">🆕 Escribieron y no pidieron <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· no registrados, hace ${Number(_fidCfg.nuevoEsperaMin) || 30} min a ${NUEVO_MAX_HORAS} h</small></div>
+    return `${pend.length ? `<article class="admin-card"><div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Copiados, falta enviar (${pend.length})</div><div class="metrics-users-list">${filasPend}</div></article>` : ''}<article class="admin-card">
+        <div class="met-section-title">🆕 Escribieron y no pidieron <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· no registrados, hace ${Number(_fidCfg.nuevoEsperaMin) || 30} min a ${NUEVO_MAX_HORAS} h</small></div>
         <div class="met-kpi-row">
             ${_fidKpi('met-kpi-card--hi', nf(lista.length), 'Para escribir ahora')}
             ${_fidKpi('', nf(envios.length), 'Ofertas enviadas')}
             ${_fidKpi('', nf(compraron), 'Compraron después')}
             ${_fidKpi('', escapeHtml(formatMoney(ventas)), 'Ventas recuperadas')}
         </div>
-        <button type="button" class="ghost-button" data-fb-tipo="config" style="margin-top:12px">⚙️ Cambiar regalo, espera y vigencia en Ajustes →</button>
-        <div class="metrics-users-list" style="margin-top:12px">${filas || '<p class="admin-hint" style="padding:14px">Nadie por ahora: aquí aparecen quienes escribieron, no están registrados y no han pedido.</p>'}</div>
+        <button type="button" class="ghost-button" data-fb-tipo="config" style="margin-top:16px"><svg class=fx-i aria-hidden=true><use href=#i-sliders /></svg> Cambiar regalo, espera y vigencia en Ajustes →</button>
+        <div class="metrics-users-list" style="margin-top:16px">${filas || '<p class="admin-hint" style="padding:16px">Nadie por ahora: aquí aparecen quienes escribieron, no están registrados y no han pedido.</p>'}</div>
     </article>`;
 }
 
@@ -17199,17 +17199,17 @@ function _wrapKpis(m) {
 }
 function _wrapHtml() {
     return `<article class="admin-card">
-        <div class="met-section-title">🎁 Tu 2026 en ROAL</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg> Tu 2026 en ROAL</div>
         <p class="admin-hint">Resumen del año para cada cliente con 2 o más pedidos en 2026: cuántas veces pidió, su favorito, su día de antojos, cuánto menú probó y su perfil. Sin montos de dinero, sin puntos y sin regalo. «Generar» calcula todos los resúmenes con los pedidos reales (se puede repetir las veces que quieras: no borra las métricas). Cada cliente lo ve en roalburger.com/wrapped con su enlace personal, o desde la entrada del menú si tiene sesión.</p>
         <div id="wrapKpis">${_wrapKpis(_wrapMet)}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
             <button type="button" class="section-action-btn primary" data-wr-generar>Generar resúmenes</button>
             <button type="button" class="ghost-button" data-wr-metricas>Actualizar métricas</button>
         </div>
         <p id="wrapEstado" class="met-empty-note" style="margin-top:8px"></p>
     </article>
     <article class="admin-card">
-        <div class="met-section-title">🔗 Enlace de un cliente</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-link /></svg> Enlace de un cliente</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <input id="wrapTel" class="admin-input" type="tel" inputmode="numeric" placeholder="Celular del cliente (10 dígitos)" style="flex:1;min-width:200px">
             <button type="button" class="ghost-button" data-wr-enlace="url">Copiar enlace</button>
@@ -17274,9 +17274,9 @@ function _fidPedirMotivoDescarte(nombre) {
         const fondo = document.createElement('div');
         fondo.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;box-sizing:border-box;z-index:2147483000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px';
         const caja = document.createElement('div');
-        caja.style.cssText = 'width:min(420px,100%);border-radius:12px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:18px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
-        const B = 'border:1px solid rgba(255,255,255,.25);border-radius:9px;padding:11px;font-weight:700;font-size:14px;cursor:pointer;color:#fff;width:100%;background:rgba(255,255,255,.08);text-align:left;margin-top:8px;';
-        caja.innerHTML = `<div style="font-weight:800;font-size:17px">🚫 Descartar a ${escapeHtml(nombre)}</div><div style="opacity:.75;font-size:13px;margin:4px 0 6px">No volverá a aparecer en Reactivar. Puedes restaurarlo después. ¿Por qué?</div>`
+        caja.style.cssText = 'width:min(420px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:16px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
+        const B = 'border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px;font-weight:700;font-size:14px;cursor:pointer;color:#fff;width:100%;background:rgba(255,255,255,.08);text-align:left;margin-top:8px;';
+        caja.innerHTML = `<div style="font-weight:800;font-size:17px">🚫 Descartar a ${escapeHtml(nombre)}</div><div style="opacity:.75;font-size:13px;margin:4px 0 8px">No volverá a aparecer en Reactivar. Puedes restaurarlo después. ¿Por qué?</div>`
             + _FID_MOTIVOS_DESC.map((m) => `<button type="button" data-m="${m[0]}" style="${B}">${m[1]}</button>`).join('')
             + `<button type="button" data-m="" style="${B}text-align:center;background:transparent">Cancelar</button>`;
         fondo.appendChild(caja); document.body.appendChild(fondo);
@@ -17329,7 +17329,7 @@ function _fidHoraTexto(h) { return `${h % 12 || 12}:00 ${h >= 12 ? 'pm' : 'am'}`
 function _fidColaHtml() {
     const nf = (n) => Number(n || 0).toLocaleString('es-CO');
     const c = _fidCola;
-    if (!c) return `<article class="admin-card"><div class="met-section-title">🎯 Cola del día</div><p class="met-empty-note">La cola de hoy se arma sola a las 6 a. m. Si ya pasó esa hora y no aparece, hoy no había clientes por reactivar.</p></article>`;
+    if (!c) return `<article class="admin-card"><div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-target /></svg> Cola del día</div><p class="met-empty-note">La cola de hoy se arma sola a las 6 a. m. Si ya pasó esa hora y no aparece, hoy no había clientes por reactivar.</p></article>`;
     if (!_avisosCupArchCargado) _avisosCupCargarArchivo().then(() => { if (_avisosCupArchCargado) renderMetricasFeedback(); });
     const ent = _reactSinCuponera(c.entradas || []);
     const n = (s) => ent.filter((e) => e.estado === s).length;
@@ -17338,10 +17338,10 @@ function _fidColaHtml() {
     const enviadosHoy = ent.filter((e) => e.estado === 'enviado');
     const horaEnv = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' }) : '');
     const filasEnv = enviadosHoy.map((e) => `<div class="met-user-row-v2" style="opacity:.8"><div class="met-avatar">✅</div><div class="met-user-info-v2"><div class="met-user-name-v2">${escapeHtml(e.nombre)}${e.enviadoAt ? ` · enviado ${escapeHtml(horaEnv(e.enviadoAt))}` : ''}</div><div class="met-user-meta-v2">🎁 ${escapeHtml(_fidRegaloEnProducto(e.regaloTexto, e.favorito))}</div></div></div>`).join('');
-    const bloqueEnv = enviadosHoy.length ? `<div style="margin-top:10px"><button type="button" class="ghost-button" data-fid-envhoy>✅ Enviados hoy (${enviadosHoy.length}) ${_fidEnvHoyAbierto ? '▴' : '▾'}</button>${_fidEnvHoyAbierto ? `<div class="metrics-users-list" style="margin-top:8px">${filasEnv}</div>` : ''}</div>` : '';
+    const bloqueEnv = enviadosHoy.length ? `<div style="margin-top:8px"><button type="button" class="ghost-button" data-fid-envhoy><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Enviados hoy (${enviadosHoy.length}) ${_fidEnvHoyAbierto ? '▴' : '▾'}</button>${_fidEnvHoyAbierto ? `<div class="metrics-users-list" style="margin-top:8px">${filasEnv}</div>` : ''}</div>` : '';
     const descLista = Object.entries(_fidDescartados || {}).sort((a, b) => Number(b[1].en || 0) - Number(a[1].en || 0));
     const filasDesc = descLista.map(([k, d]) => `<div class="met-user-row-v2" style="opacity:.8"><div class="met-avatar">🚫</div><div class="met-user-info-v2"><div class="met-user-name-v2">${escapeHtml(d.nombre || 'Cliente')} · ${escapeHtml(d.telefono || '')}</div><div class="met-user-meta-v2">${escapeHtml(d.motivo || '')}${d.por ? ` · por ${escapeHtml(d.por)}` : ''}${d.en ? ` · ${escapeHtml(new Date(d.en).toLocaleDateString('es-CO', { timeZone: 'America/Bogota' }))}` : ''}</div></div><button type="button" class="ghost-button" data-fid-restaurar="${escapeHtml(k)}">↩ Restaurar</button></div>`).join('');
-    const bloqueDesc = descLista.length ? `<div style="margin-top:10px"><button type="button" class="ghost-button" data-fid-desc-toggle>🚫 Descartados (${descLista.length}) ${_fidDescAbierto ? '▴' : '▾'}</button>${_fidDescAbierto ? `<div class="metrics-users-list" style="margin-top:8px">${filasDesc}</div>` : ''}</div>` : '';
+    const bloqueDesc = descLista.length ? `<div style="margin-top:8px"><button type="button" class="ghost-button" data-fid-desc-toggle>🚫 Descartados (${descLista.length}) ${_fidDescAbierto ? '▴' : '▾'}</button>${_fidDescAbierto ? `<div class="metrics-users-list" style="margin-top:8px">${filasDesc}</div>` : ''}</div>` : '';
     const filas = ent.filter((e) => e.estado !== 'omitido' && e.estado !== 'enviado' && e.estado !== 'descartado' && !_fidDescartados[e.k]).map((e) => {
         const tel = String(e.telefono || '').replace(/\D/g, '');
         const hecha = e.estado === 'enviado' || e.estado === 'omitido';
@@ -17357,21 +17357,21 @@ function _fidColaHtml() {
             <div class="met-avatar">${ICONO[e.estado] || '🔁'}</div>
             <div class="met-user-info-v2">
                 <div class="met-user-name-v2"><button type="button" class="feedback-pending-phone" data-fb-nombre="${escapeHtml(e.nombre)}" title="Tocar para copiar el nombre">${escapeHtml(e.nombre)}</button> · 🕒 ${escapeHtml(hora)}${aviso}</div>
-                <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(tel)}" title="Tocar para copiar el número">📋 ${escapeHtml(tel)}</button> · hace <strong>${e.dias} días</strong> <button type="button" class="ghost-button" data-fid-ult-ticket="${escapeHtml(tel)}" title="Ver el ticket de su último pedido" style="padding:1px 7px;font-size:.72rem">🧾 ticket</button>${e.ritmoDias ? ` (suele pedir cada ${e.ritmoDias})` : ''} · ${nf(e.pedidos)} pedido${e.pedidos === 1 ? '' : 's'} · ticket ${escapeHtml(formatMoney(e.ticket))}${e.favorito ? ` · le gusta <strong>${escapeHtml(e.favorito)}</strong>` : ''}<br>🎁 ${escapeHtml(_fidRegaloEnProducto(e.regaloTexto, e.favorito))} · costo ${escapeHtml(formatMoney(e.costoRegalo))} (tope ${escapeHtml(formatMoney(e.topeCosto))})${e.vigenciaDias ? ` · vale ${e.vigenciaDias} días` : ''}${e.modo === 'explora' ? ' · 🧪 prueba' : (e.modo === 'mejor' ? ' · 🏆 el que mejor canjea' : '')}${origenTxt}</div>
+                <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(tel)}" title="Tocar para copiar el número">📋 ${escapeHtml(tel)}</button> · hace <strong>${e.dias} días</strong> <button type="button" class="ghost-button" data-fid-ult-ticket="${escapeHtml(tel)}" title="Ver el ticket de su último pedido" style="padding:4px 8px;font-size:.72rem">🧾 ticket</button>${e.ritmoDias ? ` (suele pedir cada ${e.ritmoDias})` : ''} · ${nf(e.pedidos)} pedido${e.pedidos === 1 ? '' : 's'} · ticket ${escapeHtml(formatMoney(e.ticket))}${e.favorito ? ` · le gusta <strong>${escapeHtml(e.favorito)}</strong>` : ''}<br>🎁 ${escapeHtml(_fidRegaloEnProducto(e.regaloTexto, e.favorito))} · costo ${escapeHtml(formatMoney(e.costoRegalo))} (tope ${escapeHtml(formatMoney(e.topeCosto))})${e.vigenciaDias ? ` · vale ${e.vigenciaDias} días` : ''}${e.modo === 'explora' ? ' · 🧪 prueba' : (e.modo === 'mejor' ? ' · 🏆 el que mejor canjea' : '')}${origenTxt}</div>
             </div>
             ${acciones}${btnDescartar}
         </div>`;
     }).join('');
     return `<article class="admin-card">
-        <div class="met-section-title">🎯 Cola del día <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· ${nf(ent.length)} clientes, ordenados por su hora</small></div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-target /></svg> Cola del día <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· ${nf(ent.length)} clientes, ordenados por su hora</small></div>
         <div class="met-kpi-row">
             ${_fidKpi('met-kpi-card--hi', nf(n('pendiente')), 'Por escribir')}
             ${_fidKpi('', nf(n('enviado')), 'Enviados')}
             ${_fidKpi('', nf((c.control || []).length), 'Control (sin mensaje)')}
             ${_fidKpi('', escapeHtml(formatMoney((ent.reduce((s, e) => s + (Number(e.costoRegalo) || 0), 0)))), 'Costo si todos canjean')}
         </div>
-        <details style="margin-top:10px"><summary style="cursor:pointer">💡 ¿Cómo funciona?</summary>
-            <p class="admin-hint" style="margin-top:6px">Cada día a las 6 a. m. el sistema elige a los clientes que llevan más de lo normal sin pedir (según su propio ritmo), los que más valen primero. Les escribes a la hora en que ese cliente más pide, con su producto favorito y un regalo cuyo costo no pasa del tope. Te llega un aviso al celular a cada hora. Un grupo pequeño no recibe mensaje a propósito: sirve para medir si el mensaje de verdad hace volver. El sistema aprende qué regalo canjea más. Se ajusta en «Ajustes».</p>
+        <details style="margin-top:8px"><summary style="cursor:pointer"><svg class=fx-i aria-hidden=true><use href=#i-sparkles /></svg> ¿Cómo funciona?</summary>
+            <p class="admin-hint" style="margin-top:8px">Cada día a las 6 a. m. el sistema elige a los clientes que llevan más de lo normal sin pedir (según su propio ritmo), los que más valen primero. Les escribes a la hora en que ese cliente más pide, con su producto favorito y un regalo cuyo costo no pasa del tope. Te llega un aviso al celular a cada hora. Un grupo pequeño no recibe mensaje a propósito: sirve para medir si el mensaje de verdad hace volver. El sistema aprende qué regalo canjea más. Se ajusta en «Ajustes».</p>
         </details>
     </article>
     <article class="admin-card"><div class="metrics-users-list">${filas || '<p class="met-empty-note">Hoy no hay clientes por reactivar.</p>'}</div>${bloqueEnv}${bloqueDesc}</article>`;
@@ -17384,15 +17384,15 @@ function _fidConfigHtml() {
     const prod = (id, etiqueta, sel) => `<label class="admin-hint">${etiqueta}<select id="${id}" class="admin-input">${_fidOpcionesProducto(sel)}</select></label>`;
     const num = (id, etiqueta, v, min, max, step = 1) => `<label class="admin-hint">${etiqueta}<input type="number" id="${id}" class="admin-input" min="${min}" ${max != null ? `max="${max}"` : ''} step="${step}" style="width:130px" value="${Number(v)}"></label>`;
     return `<article class="admin-card">
-        <div class="met-section-title">🔁 Reactivar clientes</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Reactivar clientes</div>
         <div style="display:grid;gap:8px">
             ${campo('fcgReactOferta', 'Regalo 1 — bebida («te regalo <em>oferta</em>»)', c.reactivarOferta)}
             ${prod('fcgReactProducto', 'Producto del regalo 1 (el POS lo agrega gratis al aplicar el cupón)', c.reactivarProductoId)}
             ${campo('fcgReactOfertaPapas', 'Regalo 2 — papas (se usa si lo que más pide es un combo, que ya trae bebida; y se alterna con la bebida)', c.reactivarOfertaPapas)}
             ${prod('fcgReactProductoPapas', 'Producto del regalo 2 (papas)', c.reactivarProductoPapasId)}
-            <div style="display:flex;gap:10px;flex-wrap:wrap">${num('fcgReactDias', 'Días sin pedir', c.reactivarDias, 7, 120)}${num('fcgVigencia', 'Vigencia del cupón (días)', c.vigenciaDias, 1, 30)}</div>
-            <div class="met-section-title" style="margin-top:6px">🎯 Cola del día (inteligente)</div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap">${num('fcgColaN', 'Clientes por día', c.reactivarDiarios, 1, 30)}${num('fcgColaTope', 'Tope del costo del regalo (% del ticket)', c.topeRegaloPct, 3, 30)}${num('fcgColaControl', 'Grupo de control (% sin mensaje)', c.controlPct, 0, 50)}${num('fcgColaDescanso', 'Descanso entre mensajes (días)', c.descansoDias, 7, 180)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${num('fcgReactDias', 'Días sin pedir', c.reactivarDias, 7, 120)}${num('fcgVigencia', 'Vigencia del cupón (días)', c.vigenciaDias, 1, 30)}</div>
+            <div class="met-section-title" style="margin-top:8px"><svg class=fx-i aria-hidden=true><use href=#i-target /></svg> Cola del día (inteligente)</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${num('fcgColaN', 'Clientes por día', c.reactivarDiarios, 1, 30)}${num('fcgColaTope', 'Tope del costo del regalo (% del ticket)', c.topeRegaloPct, 3, 30)}${num('fcgColaControl', 'Grupo de control (% sin mensaje)', c.controlPct, 0, 50)}${num('fcgColaDescanso', 'Descanso entre mensajes (días)', c.descansoDias, 7, 180)}</div>
         </div>
     </article>
     <article class="admin-card">
@@ -17400,18 +17400,18 @@ function _fidConfigHtml() {
         <div style="display:grid;gap:8px">
             ${campo('fcgNuevoOferta', 'Regalo exprés («te regalo <em>oferta</em>») — cámbialo cuando quieras probar otro', c.nuevoOferta)}
             ${prod('fcgNuevoProducto', 'Producto del regalo (el POS lo agrega gratis al aplicar el cupón)', c.nuevoProductoId)}
-            <div style="display:flex;gap:10px;flex-wrap:wrap">${num('fcgNuevoEspera', 'Minutos de espera antes de escribirle', c.nuevoEsperaMin, 5, 240)}${num('fcgNuevoHoras', 'Vigencia de la oferta (horas)', c.nuevoHoras, 1, 24)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${num('fcgNuevoEspera', 'Minutos de espera antes de escribirle', c.nuevoEsperaMin, 5, 240)}${num('fcgNuevoHoras', 'Vigencia de la oferta (horas)', c.nuevoHoras, 1, 24)}</div>
         </div>
     </article>
     <article class="admin-card">
-        <div class="met-section-title">🎂 Cumpleaños</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg> Cumpleaños</div>
         <div style="display:grid;gap:8px">
             ${campo('fcgCumpleRegalo', 'Regalo que dice el saludo («…queremos celebrarlo contigo: <em>regalo</em>»)', _cumpleRegalo)}
             ${prod('fcgCumpleProducto', 'Producto regalo de cumpleaños', c.cumpleProductoId)}
         </div>
     </article>
     <article class="admin-card">
-        <div class="met-section-title">⚠️ Atender y reseñas</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Atender y reseñas</div>
         <div style="display:grid;gap:8px">
             ${campo('fcgDisculpaOferta', 'Compensación del mensaje de disculpa', c.disculpaOferta)}
             ${prod('fcgDisculpaProducto', 'Producto de cortesía para la disculpa', c.disculpaProductoId)}
@@ -17419,7 +17419,7 @@ function _fidConfigHtml() {
         </div>
     </article>
     <article class="admin-card">
-        <div class="met-section-title">🤝 Referidos</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-users /></svg> Referidos</div>
         <div style="display:grid;gap:8px">
             ${campo('fcgRefAmigo', 'Qué recibe el amigo', c.referidoAmigo)}
             ${prod('fcgRefAmigoProducto', 'Producto regalo del amigo', c.referidoAmigoProductoId)}
@@ -17428,8 +17428,8 @@ function _fidConfigHtml() {
         </div>
     </article>
     <article class="admin-card">
-        <div class="met-section-title">🎯 Metas semanales y supuestos</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-target /></svg> Metas semanales y supuestos</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
             ${num('fcgMetaMensajes', 'Mensajes', c.metaMensajes, 0, null)}${num('fcgMetaReactivados', 'Clientes que vuelven', c.metaReactivados, 0, null)}${num('fcgMetaCanjes', 'Cupones canjeados', c.metaCanjes, 0, null)}
             ${num('fcgMetaVentas', 'Ventas ($)', c.metaVentas, 0, null, 1000)}${num('fcgMargen', 'Margen estimado %', c.margenPct, 0, 100)}${num('fcgCostoRegalo', 'Costo de un regalo ($)', c.costoRegalo, 0, null, 500)}
         </div>
@@ -17492,10 +17492,10 @@ function _fbRenderFid(body) {
         const filas = lista.slice(0, 120).map(({ c, dias }) => {
             const phone = String(c.customerPhoneDigits || c.customerPhone || '').replace(/\D/g, '');
             return `<div class="met-user-row-v2">
-                <div class="met-avatar">🔁</div>
+                <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg></div>
                 <div class="met-user-info-v2">
                     <div class="met-user-name-v2"><button type="button" class="feedback-pending-phone" data-fb-nombre="${escapeHtml(c.customerName)}" title="Tocar para copiar el nombre">${escapeHtml(c.customerName)}</button></div>
-                    <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · hace <strong>${dias} días</strong> <button type="button" class="ghost-button" data-fid-ult-ticket="${escapeHtml(phone)}" title="Ver el ticket de su último pedido" style="padding:1px 7px;font-size:.72rem">🧾 ticket</button> · ${nf(c.totalOrders)} pedido${c.totalOrders === 1 ? '' : 's'} · ${escapeHtml(formatMoney(c.totalSpent))}</div>
+                    <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(phone)}" title="Tocar para copiar el número">📋 ${escapeHtml(phone)}</button> · hace <strong>${dias} días</strong> <button type="button" class="ghost-button" data-fid-ult-ticket="${escapeHtml(phone)}" title="Ver el ticket de su último pedido" style="padding:4px 8px;font-size:.72rem">🧾 ticket</button> · ${nf(c.totalOrders)} pedido${c.totalOrders === 1 ? '' : 's'} · ${escapeHtml(formatMoney(c.totalSpent))}</div>
                 </div>
                 <button type="button" class="ghost-button" data-fid-prev="reactivar" data-fid-id="${escapeHtml(c.id)}" title="Ver la imagen y el mensaje antes de copiarlos">👁 Vista previa</button>
                 <button type="button" class="feedback-pending-btn" data-fid-reactivar="${escapeHtml(c.id)}">Copiar mensaje</button>
@@ -17508,7 +17508,7 @@ function _fbRenderFid(body) {
             const kp = e.cuponCodigo ? _fidCupones.find((x) => x.codigo === e.cuponCodigo) : null;
             const vencido = !!kp && _fidEstadoCupon(kp) !== 'activo';
             return `<div class="met-user-row-v2">
-                <div class="met-avatar">⏳</div>
+                <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg></div>
                 <div class="met-user-info-v2">
                     <div class="met-user-name-v2">${escapeHtml(e.nombre || 'Cliente')}</div>
                     <div class="met-user-meta-v2"><button type="button" class="feedback-pending-phone" data-fb-phone="${escapeHtml(e.telefono || '')}" title="Tocar para copiar el número">📋 ${escapeHtml(e.telefono || '')}</button> · copiado hace ${hace}${vencido ? ' · <span style="color:#f87171;font-weight:700">⚠️ cupón vencido: descártalo</span>' : ''}</div>
@@ -17519,28 +17519,28 @@ function _fbRenderFid(body) {
             </div>`;
         }).join('');
         const tarjetaPend = pendEnv.length ? `<article class="admin-card">
-            <div class="met-section-title">⏳ Copiados, falta enviar (${pendEnv.length})</div>
-            <p class="admin-hint" style="margin:4px 0 10px">Abre la «Vista previa» para copiar de nuevo la imagen o el texto y, cuando lo envíes, toca «Ya lo envié».</p>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Copiados, falta enviar (${pendEnv.length})</div>
+            <p class="admin-hint" style="margin:4px 0 8px">Abre la «Vista previa» para copiar de nuevo la imagen o el texto y, cuando lo envíes, toca «Ya lo envié».</p>
             <div class="metrics-users-list">${filasPend}</div>
         </article>` : '';
         html = `${tarjetaPend}<article class="admin-card">
-            <div class="met-section-title">🔁 Clientes para reactivar <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· sin pedir hace ${minDias} días o más</small></div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Clientes para reactivar <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· sin pedir hace ${minDias} días o más</small></div>
             <div class="met-kpi-row">
                 ${_fidKpi('met-kpi-card--hi', nf(lista.length), 'Para escribir hoy')}
                 ${_fidKpi('', nf(yaContactados), 'Ya contactados (últimos 14 días)')}
                 ${_fidKpi('', nf(todos.length), 'Clientes con pedidos')}
             </div>
-            <button type="button" class="ghost-button" data-fb-tipo="config" style="margin-top:12px">⚙️ Cambiar regalos, días sin pedir y vigencia en Ajustes →</button>
+            <button type="button" class="ghost-button" data-fb-tipo="config" style="margin-top:16px"><svg class=fx-i aria-hidden=true><use href=#i-sliders /></svg> Cambiar regalos, días sin pedir y vigencia en Ajustes →</button>
         </article>
         <article class="admin-card">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${chips}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${chips}</div>
             ${searchBoxHtml('fidQreactivar', 'Buscar cliente o teléfono', _fidQ.reactivar)}
             <div class="metrics-users-list" id="fidLista">${filas || '<p class="met-empty-note">Nadie por reactivar con estos filtros.</p>'}</div>
             ${lista.length > 120 ? `<p class="met-empty-note" style="margin-top:8px">Mostrando los 120 que más han gastado de ${nf(lista.length)}. Usa el buscador o los filtros de días para ver al resto.</p>` : ''}
         </article>`;
         const vistas = [['cola', '🎯 Cola del día'], ['lista', '📋 Todos los inactivos']]
             .map(([v, l]) => `<button type="button" class="rango-btn${_fidReactVista === v ? ' active' : ''}" data-fid-vista="${v}">${l}</button>`).join('');
-        html = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${vistas}</div>${_fidReactVista === 'cola' ? `${tarjetaPend}${_fidColaHtml()}` : html}`;
+        html = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${vistas}</div>${_fidReactVista === 'cola' ? `${tarjetaPend}${_fidColaHtml()}` : html}`;
         if (_reactPausada()) { html = _reactPausaHtml(); _reactPausaSembrar(); }
     } else if (_fbTipo === 'wrapped') {
         html = _wrapHtml();
@@ -17561,7 +17561,7 @@ function _fbRenderFid(body) {
         const filas = lista.slice(0, 150).map((k) => {
             const est = _fidEstadoCupon(k);
             return `<div class="met-user-row-v2">
-                <div class="met-avatar">🎟️</div>
+                <div class="met-avatar"><svg class=fx-i aria-hidden=true><use href=#i-ticket /></svg></div>
                 <div class="met-user-info-v2">
                     <div class="met-user-name-v2">${escapeHtml(k.codigo)} · ${escapeHtml(k.nombre || 'Cliente')}</div>
                     <div class="met-user-meta-v2">${escapeHtml({ cumple: '🎂 cumpleaños', reactivar: '🔁 reactivar', disculpa: '⚠️ disculpa', referido: '🤝 invitación', referidor: '🎁 recompensa referido' }[k.motivo] || k.motivo || '')} · ${escapeHtml(k.beneficio || '')} · creado ${fechaCorta(_tsMs(k.creadoAt))} · vence ${fechaCorta(_tsMs(k.venceAt))} · <span style="color:${BADGE[est][1]};font-weight:700">${BADGE[est][0]}</span>${k.canjeadoPedido ? ` · pedido ${escapeHtml(k.canjeadoPedido)}` : ''}</div>
@@ -17570,13 +17570,13 @@ function _fbRenderFid(body) {
             </div>`;
         }).join('');
         html = `<article class="admin-card">
-            <div class="met-section-title">🎟️ Canjear un cupón</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-ticket /></svg> Canjear un cupón</div>
             <p class="admin-hint" style="margin:0 0 8px">Cuando el cliente te dé su código, escríbelo aquí: te muestra si sirve y lo marca como canjeado.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="fidCodigoCanje" class="admin-input" placeholder="ROAL-ANA-K7M2" autocomplete="off" style="flex:1;min-width:200px;text-transform:uppercase"><input type="text" id="fidPedidoCanje" class="admin-input" placeholder="N° de pedido (opcional)" autocomplete="off" style="width:190px"><button type="button" class="section-action-btn primary" data-fid-canjear-escrito>Canjear</button></div>
             <p id="fidCanjeMsg" class="admin-hint" style="margin:8px 0 0"></p>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">🎟️ Cupones personales</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-ticket /></svg> Cupones personales</div>
             <div class="met-kpi-row">
                 ${_fidKpi('met-kpi-card--hi', nf(enRango.length), 'Emitidos')}
                 ${_fidKpi('met-kpi-card--green', nf(canj.length), `Canjeados (${enRango.length ? Math.round((canj.length / enRango.length) * 100) : 0}%)`)}
@@ -17586,7 +17586,7 @@ function _fbRenderFid(body) {
         </article>
         ${rangoSelectorHtml('fid')}
         <article class="admin-card">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${chips}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${chips}</div>
             ${searchBoxHtml('fidQcupones', 'Buscar por cliente, teléfono o código', _fidQ.cupones)}
             <div class="metrics-users-list" id="fidLista">${filas || '<p class="met-empty-note">No hay cupones con estos filtros.</p>'}</div>
         </article>`;
@@ -17599,15 +17599,15 @@ function _fbRenderFid(body) {
         const semanas = [[0, 'Esta semana'], [-1, 'Semana pasada'], [-2, 'Hace 2 semanas'], [-3, 'Hace 3 semanas']]
             .map(([n, l]) => `<button type="button" class="rango-btn${_metasSemana === n ? ' active' : ''}" data-metas-semana="${n}">${l}</button>`).join('');
         html = `<article class="admin-card">
-            <div class="met-section-title">🎯 Metas de fidelización <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:6px">· semana ${escapeHtml(etiqueta)} (lunes a domingo)</small></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${semanas}</div>
+            <div class="met-section-title">🎯 Metas de fidelización <small style="font-size:0.72rem;opacity:0.55;font-weight:400;margin-left:8px">· semana ${escapeHtml(etiqueta)} (lunes a domingo)</small></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">${semanas}</div>
             <div class="met-kpi-row">
                 ${tarj('Mensajes enviados', w.mensajes, _fidCfg.metaMensajes)}
                 ${tarj('Clientes que volvieron', w.reactivados, _fidCfg.metaReactivados)}
                 ${tarj('Cupones canjeados', w.canjes, _fidCfg.metaCanjes)}
                 ${tarj('Ventas de esos clientes', w.ventas, _fidCfg.metaVentas, (n) => formatMoney(n))}
             </div>
-            <div class="met-kpi-row" style="margin-top:10px">
+            <div class="met-kpi-row" style="margin-top:8px">
                 ${_fidKpi('met-kpi-card--green', formatMoney(w.ganancia), `Ganancia estimada (${Number(_fidCfg.margenPct) || 0}% margen − regalos)`)}
                 ${_fidKpi('', nf(w.cuponesEmitidos), 'Cupones emitidos')}
                 ${_fidKpi('', nf(w.respuestas), 'Respuestas de encuestas')}
@@ -17617,7 +17617,7 @@ function _fbRenderFid(body) {
             <p class="met-empty-note" style="margin-top:8px;font-size:0.76rem;opacity:.75">«Volvieron» = clientes que pidieron esta semana dentro de los 14 días siguientes a un mensaje, cupón, saludo de cumpleaños o solicitud de feedback. Es atribución aproximada: parte de esos clientes habría vuelto igual.</p>
         </article>
         ${_fidLineaBaseHtml()}
-        <article class="admin-card"><button type="button" class="ghost-button" data-fb-tipo="config">⚙️ Cambiar metas y supuestos en Ajustes →</button></article>`;
+        <article class="admin-card"><button type="button" class="ghost-button" data-fb-tipo="config"><svg class=fx-i aria-hidden=true><use href=#i-sliders /></svg> Cambiar metas y supuestos en Ajustes →</button></article>`;
     }
     body.innerHTML = _fbNavTipoHtml() + (FID_SUB_MOT[_fbTipo] ? _fidSubNavHtml(_fbTipo) : '') + `<span id="fidMarca" hidden data-clientes="${clientsState.length}" data-carga="${_clientsLoad.estado}"></span>` + html;
     if (_fbTipo === 'wrapped') _wrapBind(body);
@@ -17691,9 +17691,9 @@ async function _fidCambiarProductoCola(entrada, alCambiar) {
     const fondo = document.createElement('div');
     fondo.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;box-sizing:border-box;z-index:2147483000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px';
     const caja = document.createElement('div');
-    caja.style.cssText = 'width:min(440px,100%);border-radius:12px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:18px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
-    const B = 'border:1px solid rgba(255,255,255,.25);border-radius:9px;padding:10px;font-weight:700;font-size:14px;cursor:pointer;color:#fff;width:100%;background:rgba(255,255,255,.08);text-align:left;margin-top:8px;';
-    caja.innerHTML = `<div style="font-weight:800;font-size:17px">🔄 Cambiar producto de ${escapeHtml(entrada.nombre)}</div><div style="opacity:.75;font-size:13px;margin:4px 0 6px">Solo para este mensaje. Cambia el producto y el regalo del texto.</div>`
+    caja.style.cssText = 'width:min(440px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:16px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
+    const B = 'border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px;font-weight:700;font-size:14px;cursor:pointer;color:#fff;width:100%;background:rgba(255,255,255,.08);text-align:left;margin-top:8px;';
+    caja.innerHTML = `<div style="font-weight:800;font-size:17px">🔄 Cambiar producto de ${escapeHtml(entrada.nombre)}</div><div style="opacity:.75;font-size:13px;margin:4px 0 8px">Solo para este mensaje. Cambia el producto y el regalo del texto.</div>`
         + (opciones.length ? opciones.slice(0, 8).map(([n, v]) => `<button type="button" data-p="${escapeHtml(n)}" style="${B}">${escapeHtml(n)} <span style="opacity:.6;font-weight:400">· ${v} ${v === 1 ? 'vez' : 'veces'}</span></button>`).join('') : '<div style="opacity:.7;font-size:13px">No encontré otros productos en su historial.</div>')
         + `<input type="text" data-libre maxlength="80" placeholder="O escribe otro (ej. Salchipapa Súper)" style="${B}text-align:left;cursor:text">`
         + `<button type="button" data-usar style="${B}text-align:center">Usar el que escribí</button><button type="button" data-cerrar style="${B}text-align:center;background:transparent">Cancelar</button>`;
@@ -17807,9 +17807,9 @@ function _fidArchivoHtml(motivos) {
         }).join('');
     return `${rangoSelectorHtml('fid')}
     <article class="admin-card">
-        <div class="met-section-title">📦 Mensajes enviados (archivados)</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Mensajes enviados (archivados)</div>
         <p class="admin-hint" style="margin:0 0 8px">Aquí quedan todos los mensajes que marcaste como enviados. Ábrelos para ver el mensaje y la postal exacta que se mandó y poder copiarlos otra vez. Los envíos hechos antes de las postales no tienen la imagen guardada.</p>
-        ${chipsA ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${chipsA}</div>` : ''}
+        ${chipsA ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${chipsA}</div>` : ''}
         ${searchBoxHtml('fidQarchivo', 'Buscar por cliente, teléfono o cupón', _fidQ.archivo)}
         <div class="metrics-users-list" id="fidLista">${filasA || '<p class="met-empty-note">No hay mensajes enviados con estos filtros.</p>'}</div>
     </article>`;
@@ -17881,7 +17881,7 @@ function _fidRespuestaHtml(motivos = ['reactivar']) {
             const nombres = f.items.filter((i) => !i.parentItemKey).map((i) => `${i.quantity > 1 ? `${i.quantity}× ` : ''}${i.productName}`).join(', ');
             estado = `<span style="color:#34d399;font-weight:700">✅ Pidió ${escapeHtml(pedTxt)} · ${escapeHtml(_fidDurTxt(f.dt))} después${f.dia === 0 ? ' (mismo día)' : ` (día ${f.dia + 1})`}</span><br>🍔 ${escapeHtml(nombres || 'sin detalle')} · ${escapeHtml(formatMoney(f.ped.total))}<br>${f.mismo === true ? '🎯 Pidió lo mismo de siempre' : (f.mismo === false ? '🔀 Pidió otra cosa' : '')}${f.regalo ? ' · 🎁 usó el regalo (doble proteína)' : ''}${f.canjeado ? ' · 🎟️ canjeó el cupón' : ''}`;
         } else {
-            estado = f.esperando ? '<span style="color:#fbbf24;font-weight:700">⏳ Esperando (tiene 14 días)</span>' : '<span style="opacity:.7">— No pidió en 14 días</span>';
+            estado = f.esperando ? '<span style="color:#fbbf24;font-weight:700"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Esperando (tiene 14 días)</span>' : '<span style="opacity:.7">— No pidió en 14 días</span>';
         }
         return `<div class="met-user-row-v2">
             <div class="met-avatar">${f.ped ? '✅' : (f.esperando ? '⏳' : '💤')}</div>
@@ -17894,7 +17894,7 @@ function _fidRespuestaHtml(motivos = ['reactivar']) {
     }).join('');
     return `${rangoSelectorHtml('fid')}
     <article class="admin-card">
-        <div class="met-section-title">📈 Métricas: ¿qué pasó después de enviar el mensaje?</div>
+        <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-trending-up /></svg> Métricas: ¿qué pasó después de enviar el mensaje?</div>
         <p class="admin-hint" style="margin:0 0 8px">Mide qué pasó después de cada mensaje que marcaste como enviado: cuántos pidieron, en cuánto tiempo, y cuánto vendieron (en Reactivar, además, si fue lo mismo de siempre u otra cosa). Se calcula solo con los pedidos que ya existen (ventana de 14 días por mensaje).</p>
         <div class="met-kpi-row">
             ${kpi('met-kpi-card--hi', nf(filas.length), 'Mensajes enviados')}
@@ -17902,20 +17902,20 @@ function _fidRespuestaHtml(motivos = ['reactivar']) {
             ${kpi('met-kpi-card--purple', formatMoney(ventas), 'Ventas de esos pedidos')}
             ${kpi('', pidieron.length ? `${_fidDurTxt(mediana)}` : '—', `Tiempo típico (promedio ${pidieron.length ? _fidDurTxt(prom) : '—'})`)}
         </div>
-        <div class="met-section-title" style="margin-top:14px">⏱️ ¿Cuándo pidieron?</div>
+        <div class="met-section-title" style="margin-top:16px"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> ¿Cuándo pidieron?</div>
         <div class="met-kpi-row">
             ${kpi('', nf(dia(0, 0)), 'El mismo día')}
             ${kpi('', nf(dia(1, 1)), 'Al 2.º día')}
             ${kpi('', nf(dia(2, 2)), 'Al 3.er día')}
             ${kpi('', nf(dia(3, 14)), 'Del 4.º al 14.º día')}
         </div>
-        <div class="met-kpi-row" style="margin-top:10px">
+        <div class="met-kpi-row" style="margin-top:8px">
             ${kpi('', nf(horas(0, 2)), 'En menos de 2 horas')}
             ${kpi('', nf(horas(2, 6)), 'Entre 2 y 6 horas')}
             ${kpi('', nf(horas(6, 24)), 'Entre 6 y 24 horas')}
             ${kpi('', nf(horas(24, 24 * 15)), 'Después de un día')}
         </div>
-        <div class="met-section-title" style="margin-top:14px">🍔 ¿Qué pidieron?</div>
+        <div class="met-section-title" style="margin-top:16px"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> ¿Qué pidieron?</div>
         <div class="met-kpi-row">
             ${esReact ? kpi('met-kpi-card--green', `${nf(mismo)} (${pct(mismo, pidieron.length)}%)`, 'Lo mismo de siempre (su favorito)') : ''}
             ${esReact ? kpi('', `${nf(otra)} (${pct(otra, pidieron.length)}%)`, 'Otra cosa') : ''}
@@ -18798,7 +18798,7 @@ function _renderMetricsUserDetail(container, orders, phone) {
                     <div class="metrics-order-products" title="${escapeHtml(productsSummary)}">${escapeHtml(productsSummary)}</div>
                 </div>
                 <span class="metrics-order-total">${total}</span>
-                <button class="metrics-order-repeat-btn" data-repeat-items="${itemsJson}" title="Cargar en POS">↺ Repetir</button>
+                <button class="metrics-order-repeat-btn" data-repeat-items="${itemsJson}" title="Cargar en POS"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Repetir</button>
             </div>`;
         }).join('')}
     </div>`;
@@ -19104,8 +19104,8 @@ function getOrderTypeLabel(order) {
 function getPickupModeTag(order) {
     if (order.orderType !== 'retiro') return '';
     return order.pickupMode === 'llego'
-        ? '<span class="koc-pickup-mode-tag koc-pickup-mode--llego">🚶 Llegó</span>'
-        : '<span class="koc-pickup-mode-tag koc-pickup-mode--llamo">📞 Llamó</span>';
+        ? '<span class="koc-pickup-mode-tag koc-pickup-mode--llego">Llegó</span>'
+        : '<span class="koc-pickup-mode-tag koc-pickup-mode--llamo"><svg class=fx-i aria-hidden=true><use href=#i-phone /></svg> Llamó</span>';
 }
 
 function getMeseroTag(order) {
@@ -19988,7 +19988,7 @@ function buildThermalTicketMarkup(order, options = {}) {
         </div>` : '';
 
     const _ticketContraEntregaBanner = order.contraEntregaTransferencia ? `
-        <div class="ticket-promo-banner" style="border:2px solid #000;background:#000;color:#fff;padding:8px 10px;">
+        <div class="ticket-promo-banner" style="border:2px solid #000;background:#000;color:#fff;padding:8px 8px;">
             <span class="ticket-promo-icon" style="font-size:16pt;color:#fff;">🏦</span>
             <div class="ticket-promo-info">
                 <div class="ticket-promo-title" style="color:#fff;font-size:10pt;">CONTRAENTREGA POR TRANSFERENCIA</div>
@@ -20078,7 +20078,7 @@ function buildThermalTicketMarkup(order, options = {}) {
                     </div>
                     ${ticketDiscountTotal > 0 ? `
                     <div class="ticket-summary-line ticket-total-row ticket-discount-row">
-                        <span>🎉 Ahorro en promos</span>
+                        <span><svg class=fx-i aria-hidden=true><use href=#i-sparkles /></svg> Ahorro en promos</span>
                         <strong style="color:#1a7a42;">-${escapeHtml(formatMoney(ticketDiscountTotal))}</strong>
                     </div>` : ''}
                     ${Number(order.promo2x1IncrementoFee || 0) > 0 ? `
@@ -20094,8 +20094,8 @@ function buildThermalTicketMarkup(order, options = {}) {
                     ${order.orderType === 'domicilio' ? `
                     <div class="ticket-summary-line ticket-total-row">
                         <span>Domicilio${order.source === 'web' ? (order.deliveryFeeVerified === true
-                            ? ' <span style="color:#1a7a42;font-size:0.8em;" title="Tarifa confirmada por GPS">✓ GPS</span>'
-                            : ' <span style="color:#b85e12;font-size:0.8em;" title="Cliente no confirmo su ubicacion por GPS -- revisar la direccion antes de despachar">⚠ sin GPS</span>'
+                            ? ' <span style="color:#1a7a42;font-size:0.8em;" title="Tarifa confirmada por GPS"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> GPS</span>'
+                            : ' <span style="color:#b85e12;font-size:0.8em;" title="Cliente no confirmo su ubicacion por GPS -- revisar la direccion antes de despachar"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> sin GPS</span>'
                         ) : ''}</span>
                         <strong>${escapeHtml(deliveryText)}</strong>
                     </div>
@@ -20120,7 +20120,7 @@ function buildThermalTicketMarkup(order, options = {}) {
                     ${_ticketPaymentRows}
                 </section>
 
-                ${_orderPaid && !montoACobrarDomi(order) ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px 4px 24px;font-size:24pt;font-weight:900;letter-spacing:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 20px 4px 22px;font-size:24pt;font-weight:900;letter-spacing:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${escapeHtml(formatMoney(montoACobrarDomi(order) || getOrderDisplayTotal(order)))}</span><div style="font-size:11pt;font-weight:900;letter-spacing:1px;margin-top:3px;">COBRAR A CLIENTE</div></div>`}
+                ${_orderPaid && !montoACobrarDomi(order) ? `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 24px 4px 24px;font-size:24pt;font-weight:900;letter-spacing:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">PAGADO</span></div>` : `<div style="text-align:center;margin:8px 0 4px;"><span style="display:inline-block;background:#000;color:#fff;padding:4px 24px 4px 24px;font-size:24pt;font-weight:900;letter-spacing:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${escapeHtml(formatMoney(montoACobrarDomi(order) || getOrderDisplayTotal(order)))}</span><div style="font-size:11pt;font-weight:900;letter-spacing:1px;margin-top:4px;">COBRAR A CLIENTE</div></div>`}
 
                 <div class="ticket-footer-copy">
                     <span>Gracias por elegir ${restaurantName}</span>
@@ -20217,7 +20217,7 @@ function renderOrderTicket(order, options = {}) {
         // El ✎ de editar productos se movió al menú ☰ (sección Edición). Queda solo 🗑.
         const floatDiv = document.createElement('div');
         floatDiv.className = 'ticket-float-actions';
-        floatDiv.innerHTML = `<button type="button" class="tpv-action-btn tpv-delete-btn" data-order-ticket-action="eliminar" title="Eliminar pedido">🗑</button>`;
+        floatDiv.innerHTML = `<button type="button" class="tpv-action-btn tpv-delete-btn" data-order-ticket-action="eliminar" title="Eliminar pedido"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>`;
         ticketPaper.appendChild(floatDiv);
     }
 
@@ -20362,9 +20362,9 @@ function createOrderCard(order) {
         const mainAction = isServido ? (isPaid ? 'entregado' : 'cobrar_mesa') : 'servido';
         const mainClass = isServido ? (isPaid ? 'order-action-btn-delivered' : 'order-action-btn-receive') : 'order-action-btn-delivered';
         const cobrarMesaBtn = !isServido && !isPaid
-            ? `<button type="button" class="order-action-btn order-action-btn-cobrar koa-icon-btn" data-order-card-action="cobrar_mesa" data-order-id="${order.id}" title="Cobrar pedido">💰</button>`
+            ? `<button type="button" class="order-action-btn order-action-btn-cobrar koa-icon-btn" data-order-card-action="cobrar_mesa" data-order-id="${order.id}" title="Cobrar pedido"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg></button>`
             : '';
-        const cambiarMesaBtn = `<button type="button" class="order-action-btn koa-icon-btn koa-cambiar-mesa-btn" data-order-card-action="cambiar_mesa" data-order-id="${order.id}" title="Cambiar mesa">⇄</button>`;
+        const cambiarMesaBtn = `<button type="button" class="order-action-btn koa-icon-btn koa-cambiar-mesa-btn" data-order-card-action="cambiar_mesa" data-order-id="${order.id}" title="Cambiar mesa"><svg class=fx-i aria-hidden=true><use href=#i-arrows /></svg></button>`;
         actionsMarkup = `<div class="kanban-order-actions kanban-order-actions--mesa">
             <button type="button" class="order-action-btn ${mainClass} koa-mesa-main" data-order-card-action="${mainAction}" data-order-id="${order.id}">${mainLabel}</button>
             <div class="koa-mesa-icons">${cobrarMesaBtn}${cambiarMesaBtn}</div>
@@ -20377,7 +20377,7 @@ function createOrderCard(order) {
         const mainClass = canRequestCourier ? '' : 'order-action-btn-delivered';
         const isPaid = isOrderPaid(order);
         const cobrarBtn = !isPaid
-            ? `<button type="button" class="order-action-btn order-action-btn-receive koa-icon-btn" data-order-card-action="cobrar_domicilio" data-order-id="${order.id}" title="Cobrar pedido">💰</button>`
+            ? `<button type="button" class="order-action-btn order-action-btn-receive koa-icon-btn" data-order-card-action="cobrar_domicilio" data-order-id="${order.id}" title="Cobrar pedido"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg></button>`
             : '';
         actionsMarkup = `<div class="kanban-order-actions kanban-order-actions--mesa">
             <button type="button" class="order-action-btn ${mainClass} koa-mesa-main" data-order-card-action="${mainAction}" data-order-id="${order.id}">${mainLabel}</button>
@@ -20391,7 +20391,7 @@ function createOrderCard(order) {
         const mainClass = isReady ? 'order-action-btn-delivered' : 'order-action-btn-ready';
         const isPaid = isOrderPaid(order);
         const cobrarRetiroBtn = !isPaid
-            ? `<button type="button" class="order-action-btn order-action-btn-receive koa-icon-btn" data-order-card-action="cobrar_retiro" data-order-id="${order.id}" title="Cobrar pedido">💰</button>`
+            ? `<button type="button" class="order-action-btn order-action-btn-receive koa-icon-btn" data-order-card-action="cobrar_retiro" data-order-id="${order.id}" title="Cobrar pedido"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg></button>`
             : '';
         actionsMarkup = `<div class="kanban-order-actions kanban-order-actions--mesa">
             <button type="button" class="order-action-btn ${mainClass} koa-mesa-main" data-order-card-action="${mainAction}" data-order-id="${order.id}">${mainLabel}</button>
@@ -20403,7 +20403,7 @@ function createOrderCard(order) {
     // Nota general / salsas / "sin ..." en algún producto: un solo 📝 en la tarjeta para que no pasen desapercibidos.
     const _tieneNotas = !!order.orderNote || (order.salsasLlevar || []).length > 0
         || (order.items || []).some((it) => /(^|\|)\s*(sin\s|poca salsa|con la )/i.test(it.note || ''));
-    const notaBadge = _tieneNotas ? `<span class="koc-promo-2x1-badge" title="Este pedido trae notas, salsas o ingredientes por quitar">📝</span>` : '';
+    const notaBadge = _tieneNotas ? `<span class="koc-promo-2x1-badge" title="Este pedido trae notas, salsas o ingredientes por quitar"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg></span>` : '';
 
     const isAnuladoActive = order.anulado === true || order.voided === true;
     const anuladoStamp = isAnuladoActive ? '<div class="koc-anulado-stamp">ANULADO</div>' : '';
@@ -20414,7 +20414,7 @@ function createOrderCard(order) {
         : '';
 
     const sinMesaBadge = isMesaOrder && !order.mesaNumber
-        ? `<span class="koc-sin-mesa-badge">⚠️ Sin mesa</span>`
+        ? `<span class="koc-sin-mesa-badge"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Sin mesa</span>`
         : '';
 
     // El estado/tiempo del domiciliario va DENTRO del botón principal (ahorra una fila); el color del borde lo sigue marcando.
@@ -20456,7 +20456,7 @@ function createOrderCard(order) {
         } else if (balance > 0) {
             paymentChip = `<div class="koc-payment-chip koc-pay-give">✅ Paga <strong>${escapeHtml(formatMoney(balance))}</strong></div>`;
         } else {
-            paymentChip = `<div class="koc-payment-chip koc-pay-settled">✅ Saldado</div>`;
+            paymentChip = `<div class="koc-payment-chip koc-pay-settled"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Saldado</div>`;
         }
     }
 
@@ -20466,7 +20466,7 @@ function createOrderCard(order) {
     // mesero…) que se acomoda en el ancho disponible; luego dirección y acciones. El encabezado (código/tipo/hora)
     // solo se ve en pantallas chicas.
     const promoPills = promoTags.map((t) => `<span class="koc-promo-item-label">🏷 ${escapeHtml(t)}</span>`).join('');
-    const readyPill = order.status === 'listo_recoger' ? '<span class="koc-ready-pill">✅ Listo para recoger</span>' : '';
+    const readyPill = order.status === 'listo_recoger' ? '<span class="koc-ready-pill"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Listo para recoger</span>' : '';
     const metaPills = `${paymentChip}${promoPills}${notaBadge}${readyPill}${getPickupModeTag(order)}${getMeseroTag(order)}${sinMesaBadge}`;
     card.innerHTML = `
         <div class="koc-header">
@@ -20672,7 +20672,7 @@ function appendProcessedAccordion(container, columnKey, processedOrders) {
     toggle.innerHTML = `
         <span class="kanban-processed-count-badge">${processedOrders.length}</span>
         <span>Procesados</span>
-        <span class="kanban-processed-arrow">▼</span>`;
+        <span class="kanban-processed-arrow"><svg class=fx-i aria-hidden=true><use href=#i-chevron-down /></svg></span>`;
     container.appendChild(toggle);
 
     const section = document.createElement('div');
@@ -21129,7 +21129,7 @@ function renderClients() {
     if (!filteredClients.length) {
         const sinDatos = !clientsState.length;
         clientsList.innerHTML = sinDatos && _clientsLoad.estado === 'cargando'
-            ? '<tr><td class="client-empty-row" colspan="8">⏳ Cargando clientes…</td></tr>'
+            ? '<tr><td class="client-empty-row" colspan="8"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Cargando clientes…</td></tr>'
             : sinDatos && _clientsLoad.estado === 'error'
                 ? `<tr><td class="client-empty-row" colspan="8">⚠️ No se pudieron cargar los clientes (${escapeHtml(_clientsLoad.error)}). <button type="button" class="informes-action-btn" data-clients-reintentar>Reintentar</button></td></tr>`
                 : `<tr><td class="client-empty-row" colspan="8">${clientsFiltro !== 'todos' ? 'Ningún cliente cumple este filtro' + (clientsSearchTerm ? ' con la búsqueda actual' : '') + '.' : 'No hay clientes que coincidan con la busqueda actual.'}</td></tr>`;
@@ -21367,7 +21367,7 @@ function openInboxDetail(threadKey, scroll = true) {
     });
 
     if (!thread) {
-        detail.innerHTML = '<div class="inbox-detail-empty"><span>💬</span><p>Selecciona una conversación</p></div>';
+        detail.innerHTML = '<div class="inbox-detail-empty"><span><svg class=fx-i aria-hidden=true><use href=#i-message /></svg></span><p>Selecciona una conversación</p></div>';
         return;
     }
 
@@ -21754,7 +21754,7 @@ function renderChatRoalSettingsPanel() {
     panel.innerHTML = `
         <div class="chatroal-tabs">${tabsHtml}</div>
         <div class="chatroal-settings-section" ${hiddenUnless('costo')}>
-            <h3>💰 Costo del agente (hoy)</h3>
+            <h3><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Costo del agente (hoy)</h3>
             ${usageHtml}
             <div class="chatroal-sound-row">
                 <label for="chatRoalCostThreshold">Avisarme si el gasto de hoy supera (USD)</label>
@@ -21763,7 +21763,7 @@ function renderChatRoalSettingsPanel() {
             <div class="chatroal-sound-row">
                 <label for="chatRoalSoundCostAlert">Sonido del aviso de gasto alto</label>
                 <select id="chatRoalSoundCostAlert">${soundOptions}</select>
-                <button type="button" data-chatroal-test-sound="costAlert">▶ Probar</button>
+                <button type="button" data-chatroal-test-sound="costAlert"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg> Probar</button>
             </div>
             <div class="chatroal-sound-row">
                 <label for="chatRoalCostPhone">WhatsApp para avisarme si tengo FODEXA cerrado</label>
@@ -21773,11 +21773,11 @@ function renderChatRoalSettingsPanel() {
             <button type="button" class="chatroal-settings-save-btn" id="chatRoalSaveCostAlertBtn">Guardar aviso de gasto</button>
         </div>
         <div class="chatroal-settings-section" ${hiddenUnless('sonidos')}>
-            <h3>🔊 Sonidos de aviso</h3>
+            <h3><svg class=fx-i aria-hidden=true><use href=#i-volume /></svg> Sonidos de aviso</h3>
             <div class="chatroal-sound-row">
                 <label for="chatRoalSoundNewChat">Chat nuevo</label>
                 <select id="chatRoalSoundNewChat">${soundOptions}</select>
-                <button type="button" data-chatroal-test-sound="newChat">▶ Probar</button>
+                <button type="button" data-chatroal-test-sound="newChat"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg> Probar</button>
             </div>
             <div class="chatroal-sound-row">
                 <label for="chatRoalSoundEscalation">Necesita atención humana</label>
@@ -21787,12 +21787,12 @@ function renderChatRoalSettingsPanel() {
             <div class="chatroal-sound-row">
                 <label for="chatRoalSoundEachMessage">Cliente insiste sin respuesta</label>
                 <select id="chatRoalSoundEachMessage">${soundOptions}</select>
-                <button type="button" data-chatroal-test-sound="eachMessage">▶ Probar</button>
+                <button type="button" data-chatroal-test-sound="eachMessage"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg> Probar</button>
             </div>
             <button type="button" class="chatroal-settings-save-btn" id="chatRoalSaveSoundsBtn">Guardar sonidos</button>
         </div>
         <div class="chatroal-settings-section" ${hiddenUnless('instrucciones')}>
-            <h3>📋 Instrucciones para el agente</h3>
+            <h3><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Instrucciones para el agente</h3>
             ${instructionsHtml}
             <button type="button" class="chatroal-instruction-add-btn" id="chatRoalAddInstructionBtn">+ Nueva instrucción</button>
             <div class="chatroal-instruction-form" id="chatRoalInstructionForm" hidden>
@@ -21807,13 +21807,13 @@ function renderChatRoalSettingsPanel() {
             </div>
         </div>
         <div class="chatroal-settings-section" ${hiddenUnless('mensajes')}>
-            <h3>💬 Mensajes preestablecidos</h3>
+            <h3><svg class=fx-i aria-hidden=true><use href=#i-message /></svg> Mensajes preestablecidos</h3>
             ${cannedMessagesHtml}
             <button type="button" class="chatroal-instruction-add-btn" id="chatRoalAddCannedBtn">+ Nuevo mensaje</button>
             <div class="chatroal-instruction-form" id="chatRoalCannedForm" hidden>
                 <input type="text" id="chatRoalCannedLabel" placeholder="Nombre corto del botón (ej: Bienvenida, Pedido en camino, Datos de pago)">
                 <textarea id="chatRoalCannedText" rows="2" placeholder="Texto que se le manda al cliente…"></textarea>
-                <label class="chatroal-file-label">📎 Imagen (opcional — ej. tu QR de pago)
+                <label class="chatroal-file-label"><svg class=fx-i aria-hidden=true><use href=#i-paperclip /></svg> Imagen (opcional — ej. tu QR de pago)
                     <input type="file" id="chatRoalCannedImageFile" accept="image/*">
                 </label>
                 <button type="button" class="chatroal-instruction-add-btn" id="chatRoalSaveCannedBtn">Guardar mensaje</button>
@@ -21989,11 +21989,11 @@ function _chatRoalName(conv) {
 }
 
 function _chatRoalStatusBadge(conv) {
-    if (conv.status === 'archived') return '<span class="chatroal-badge chatroal-badge--archived">📦 Archivada</span>';
-    if (conv.humanControl) return '<span class="chatroal-badge chatroal-badge--you">👤 Tú</span>';
-    if (conv.needsHuman) return '<span class="chatroal-badge chatroal-badge--alert">🙋 Atención</span>';
-    if (conv.pendingQuestion?.text) return '<span class="chatroal-badge chatroal-badge--alert">❓ Pregunta</span>';
-    return '<span class="chatroal-badge chatroal-badge--bot">🤖 Agente</span>';
+    if (conv.status === 'archived') return '<span class="chatroal-badge chatroal-badge--archived"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Archivada</span>';
+    if (conv.humanControl) return '<span class="chatroal-badge chatroal-badge--you"><svg class=fx-i aria-hidden=true><use href=#i-user /></svg> Tú</span>';
+    if (conv.needsHuman) return '<span class="chatroal-badge chatroal-badge--alert"><svg class=fx-i aria-hidden=true><use href=#i-user /></svg> Atención</span>';
+    if (conv.pendingQuestion?.text) return '<span class="chatroal-badge chatroal-badge--alert"><svg class=fx-i aria-hidden=true><use href=#i-help /></svg> Pregunta</span>';
+    return '<span class="chatroal-badge chatroal-badge--bot"><svg class=fx-i aria-hidden=true><use href=#i-bot /></svg> Agente</span>';
 }
 
 // Las archivadas (chatRoalInactivitySweep, cerradas por inactividad) NO se borran nunca — solo
@@ -22131,7 +22131,7 @@ function renderChatRoalDetail() {
     if (!detail) return;
     const conv = _chatRoalConversations.find((c) => c.id === _chatRoalActiveId);
     if (!conv) {
-        detail.innerHTML = '<div class="inbox-detail-empty"><span>📲</span><p>Selecciona una conversación</p></div>';
+        detail.innerHTML = '<div class="inbox-detail-empty"><span><svg class=fx-i aria-hidden=true><use href=#i-send /></svg></span><p>Selecciona una conversación</p></div>';
         return;
     }
 
@@ -22175,14 +22175,14 @@ function renderChatRoalDetail() {
                 <div class="inbox-detail-head-sub">${escapeHtml(phone)}${conv.channel ? ' · ' + escapeHtml(conv.channel === 'whatsapp' ? 'WhatsApp' : 'Web') : ''}</div>
             </div>
             <div class="inbox-detail-head-actions">
-                ${conv.humanControl ? '<button class="inbox-head-btn green" data-chatroal-action="take-order">📦 Tomar pedido ahora</button>' : ''}
-                ${conv.humanControl ? '<button class="inbox-head-btn blue" data-chatroal-action="handback">🤖 Devolver al agente</button>' : ''}
+                ${conv.humanControl ? '<button class="inbox-head-btn green" data-chatroal-action="take-order"><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Tomar pedido ahora</button>' : ''}
+                ${conv.humanControl ? '<button class="inbox-head-btn blue" data-chatroal-action="handback"><svg class=fx-i aria-hidden=true><use href=#i-bot /></svg> Devolver al agente</button>' : ''}
                 <div class="chatroal-more-menu-wrap">
-                    <button class="inbox-head-btn" type="button" id="chatRoalMoreBtn" title="Archivar, bloquear o eliminar esta conversación">⚙️ Más opciones ▾</button>
+                    <button class="inbox-head-btn" type="button" id="chatRoalMoreBtn" title="Archivar, bloquear o eliminar esta conversación"><svg class=fx-i aria-hidden=true><use href=#i-sliders /></svg> Más opciones ▾</button>
                     <div class="chatroal-more-menu" id="chatRoalMoreMenu" ${_chatRoalMoreMenuOpen ? '' : 'hidden'}>
-                        <button type="button" data-chatroal-action="archive">🗄️ Archivar</button>
-                        <button type="button" data-chatroal-action="block">🚫 Bloquear</button>
-                        <button type="button" data-chatroal-action="delete-conversation">🗑️ Eliminar</button>
+                        <button type="button" data-chatroal-action="archive"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Archivar</button>
+                        <button type="button" data-chatroal-action="block"><svg class=fx-i aria-hidden=true><use href=#i-ban /></svg> Bloquear</button>
+                        <button type="button" data-chatroal-action="delete-conversation"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg> Eliminar</button>
                     </div>
                 </div>
             </div>
@@ -22202,7 +22202,7 @@ function renderChatRoalDetail() {
         </div>` : ''}
         ${!conv.humanControl ? `
         <div class="chatroal-note-bar">
-            <span title="El cliente no ve esto — el agente lo sigue en su próxima respuesta">📝</span>
+            <span title="El cliente no ve esto — el agente lo sigue en su próxima respuesta"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg></span>
             <input type="text" id="chatRoalNoteInput" placeholder="Instrúyelo ahora (ej. «pídele la dirección») — el cliente no ve esto">
             <button type="button" data-chatroal-action="add-note">Enviar</button>
         </div>` : ''}
@@ -22220,11 +22220,11 @@ function renderChatRoalDetail() {
         <div class="chatroal-pending-preview">
             <img src="${escapeHtml(_chatRoalPendingImageUrl)}" alt="">
             <span>Esta foto se manda junto con el mensaje</span>
-            <button type="button" id="chatRoalClearPendingImage">✕ Quitar foto</button>
+            <button type="button" id="chatRoalClearPendingImage"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Quitar foto</button>
         </div>` : ''}
         <div class="inbox-reply-bar">
             <textarea class="inbox-reply-input" id="chatRoalReplyInput" placeholder="Escribe un mensaje…" rows="1"></textarea>
-            <button class="inbox-reply-send" data-chatroal-action="send" title="Enviar">➤</button>
+            <button class="inbox-reply-send" data-chatroal-action="send" title="Enviar"><svg class=fx-i aria-hidden=true><use href=#i-send /></svg></button>
         </div>
     `;
 
@@ -22661,7 +22661,7 @@ function buildClientExportHtmlDocument(rows, columns, options = {}) {
     <style>
         body { font-family: Arial, sans-serif; margin: 24px; color: #111827; }
         h1 { margin-bottom: 8px; }
-        p { margin: 4px 0 12px; color: #4b5563; }
+        p { margin: 4px 0 16px; color: #4b5563; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #d0d7de; padding: 8px; text-align: left; vertical-align: top; }
         th { background: #f3f4f6; }
@@ -23628,7 +23628,7 @@ function _btBarra(texto, estado, ms) {
         el = document.createElement('div');
         el.id = 'btPrintBar';
         el.setAttribute('role', 'status');
-        el.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;padding:12px 20px;border-radius:14px;font:700 15px system-ui,sans-serif;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:92vw;text-align:center;pointer-events:none';
+        el.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99999;padding:16px 24px;border-radius:16px;font:700 15px system-ui,sans-serif;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:92vw;text-align:center;pointer-events:none';
         document.body.appendChild(el);
     }
     clearTimeout(_btBarTimer);
@@ -24196,32 +24196,32 @@ function buildOrderPrintDocumentHtml(order) {
         'html,body{width:100%;margin:0;padding:0;background:#fff;color:#000;font-family:"Courier New",Courier,monospace;font-size:9pt;line-height:1.35}',
         'body{max-width:80mm;margin:0 auto}',
         '.ticket-paper-wrap,.ticket-paper{display:block;width:100%;max-width:100%;margin:0 auto;background:#fff;color:#000;font-family:"Courier New",Courier,monospace;font-size:9pt;line-height:1.35;overflow:visible;overflow-wrap:anywhere;word-break:break-word}',
-        '.ticket-brand{text-align:center;padding-bottom:4px;border-bottom:1px dashed #000;margin-bottom:5px}',
+        '.ticket-brand{text-align:center;padding-bottom:4px;border-bottom:1px dashed #000;margin-bottom:4px}',
         '.ticket-brand-name{font-size:13pt;font-weight:700;letter-spacing:1px;text-transform:uppercase;line-height:1.2;color:#000}',
         '.ticket-brand-copy{font-size:7.5pt;color:#000}',
-        '.ticket-order-meta{display:flex;justify-content:space-between;gap:4px;font-size:7.5pt;color:#000;margin-bottom:3px}',
-        '.ticket-section{margin-top:5px;padding-top:5px;border-top:1px dashed #000}',
-        '.ticket-section-title{font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#000;margin-bottom:3px}',
+        '.ticket-order-meta{display:flex;justify-content:space-between;gap:4px;font-size:7.5pt;color:#000;margin-bottom:4px}',
+        '.ticket-section{margin-top:4px;padding-top:4px;border-top:1px dashed #000}',
+        '.ticket-section-title{font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#000;margin-bottom:4px}',
         '.ticket-customer-card{display:block;font-size:8pt}',
-        '.ticket-customer-row{display:flex;justify-content:space-between;align-items:flex-start;gap:4px;font-size:8pt;margin-bottom:1px}',
+        '.ticket-customer-row{display:flex;justify-content:space-between;align-items:flex-start;gap:4px;font-size:8pt;margin-bottom:4px}',
         '.ticket-customer-row>span{min-width:0}',
         '.ticket-customer-row>span:last-child{text-align:right;max-width:70%}',
-        '.ticket-copy-btn-name{font-size:8.5pt;font-weight:700;display:block;margin-bottom:2px}',
+        '.ticket-copy-btn-name{font-size:8.5pt;font-weight:700;display:block;margin-bottom:4px}',
         '.ticket-copy-btn-inline{font-size:8pt}',
         '.ticket-copy-btn{background:none;border:none;padding:0;font:inherit;color:inherit;cursor:default;display:inline}',
         '.ticket-address-block{font-size:8pt}',
         '.ticket-address-text{display:block;white-space:normal;word-break:break-word;overflow-wrap:anywhere;font-size:8pt;font-weight:700}',
         '.ticket-table{width:100%;border-collapse:collapse;font-size:8.5pt}',
-        '.ticket-table th{font-size:7pt;text-transform:uppercase;font-weight:700;text-align:left;border-bottom:1px solid #000;padding-bottom:2px}',
+        '.ticket-table th{font-size:7pt;text-transform:uppercase;font-weight:700;text-align:left;border-bottom:1px solid #000;padding-bottom:4px}',
         '.ticket-table th:last-child,.ticket-table td:last-child{text-align:right}',
-        '.ticket-table td{padding:2px 0;vertical-align:top;border-bottom:1px dashed #000}',
+        '.ticket-table td{padding:4px 0;vertical-align:top;border-bottom:1px dashed #000}',
         '.ticket-table tr{break-inside:avoid;page-break-inside:avoid}',
         '.ticket-table td:first-child{width:100%;overflow-wrap:anywhere;word-break:break-word}',
         '.ticket-table td:last-child{width:1%;white-space:nowrap;padding-left:4px}',
         '.ticket-table td strong{display:block}',
         // Cada producto en su recuadro (igual que en pantalla), con sus adicionales dentro.
         '.ticket-table{border-collapse:separate;border-spacing:0 4px}',
-        '.ticket-table tr.tk-g>td{border:0;padding:2px 4px}',
+        '.ticket-table tr.tk-g>td{border:0;padding:4px 4px}',
         '.ticket-table tr.tk-g>td:first-child{border-left:1px solid #000}',
         '.ticket-table tr.tk-g>td:last-child{border-right:1px solid #000}',
         '.ticket-table tr.tk-g-first>td{border-top:1px solid #000}',
@@ -24231,15 +24231,15 @@ function buildOrderPrintDocumentHtml(order) {
         '.ticket-table tr.ticket-row-child td:first-child{padding-left:3mm;border-left:1px solid #000}',
         '.ticket-table tr.ticket-row-child td{font-size:8pt;border-bottom-style:dotted}',
         '.ticket-line-meta{display:block;font-size:7.5pt;color:#000;padding-left:4px}',
-        '.ticket-total{display:block;margin-top:5px;padding-top:5px;border-top:1px dashed #000}',
+        '.ticket-total{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed #000}',
         '.ticket-summary-line,.ticket-total-row{display:flex;justify-content:space-between;font-size:8.5pt;gap:4px;color:#000}',
-        '.ticket-total-row.is-grand-total{font-size:11pt;font-weight:700;border-top:1px solid #000;padding-top:3px;margin-top:2px}',
-        '.ticket-footer-copy{margin-top:6px;padding-top:5px;border-top:1px dashed #000;text-align:center;font-size:7.5pt;color:#000;line-height:1.4;display:flex;flex-direction:column;gap:1px}',
-        '.ticket-promo-banner{display:flex;align-items:flex-start;gap:6px;margin:4px 0;padding:4px 6px;border:1px dashed #000;font-size:7.5pt}',
+        '.ticket-total-row.is-grand-total{font-size:11pt;font-weight:700;border-top:1px solid #000;padding-top:4px;margin-top:4px}',
+        '.ticket-footer-copy{margin-top:8px;padding-top:4px;border-top:1px dashed #000;text-align:center;font-size:7.5pt;color:#000;line-height:1.4;display:flex;flex-direction:column;gap:4px}',
+        '.ticket-promo-banner{display:flex;align-items:flex-start;gap:8px;margin:4px 0;padding:4px 8px;border:1px dashed #000;font-size:7.5pt}',
         '.ticket-promo-title{font-weight:700;font-size:7pt;text-transform:uppercase}',
         '.ticket-promo-label{font-size:7.5pt}',
         '.ticket-print-row,.ticket-print-btn,.ticket-action-btn,.ticket-cobrar-btn,.ticket-contact-btn,.ticket-wa-btn,.ticket-kitchen-btn,.ticket-bt-bar,.state-pill{display:none!important}',
-        '._ph-btn{display:block;width:100%;margin:16px 0 8px;padding:12px;background:#ff7a1a;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-align:center}',
+        '._ph-btn{display:block;width:100%;margin:16px 0 8px;padding:16px;background:#ff7a1a;color:#fff;border:0;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-align:center}',
         '@media print{._ph-btn{display:none!important}}',
     ].join('');
 
@@ -24250,7 +24250,7 @@ function buildOrderPrintDocumentHtml(order) {
         '<style>' + css + '</style>' +
         '</head><body>' +
         markup +
-        '<div style="padding:12px 0 24px;">' +
+        '<div style="padding:16px 0 24px;">' +
         '<button class="_ph-btn" onclick="window.print()">Imprimir ticket</button>' +
         '<p style="text-align:center;font-size:11px;color:#888;margin-top:8px;">Verifica el ticket y toca el boton para imprimir</p>' +
         '</div>' +
@@ -24458,14 +24458,14 @@ function buildCuentaCobroHtml(ordenes, d) {
         }).join('');
     }
     const css = '@page{size:letter;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#111;margin:0;line-height:1.4}'
-        + '.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px}'
+        + '.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:16px}'
         + 'h1{font-size:20pt;margin:0;letter-spacing:1px}.num{font-size:14pt;font-weight:700;text-align:right}.sm{font-size:9.5pt;color:#333}'
-        + '.box{border:1px solid #999;padding:8px 10px;margin:0 0 10px}.box b.t{display:block;font-size:9pt;text-transform:uppercase;letter-spacing:.6px;color:#555;margin-bottom:3px}'
-        + 'table{width:100%;border-collapse:collapse;margin:6px 0 10px}th,td{border-bottom:1px solid #ccc;padding:5px 6px;vertical-align:top;text-align:left}'
+        + '.box{border:1px solid #999;padding:8px 8px;margin:0 0 8px}.box b.t{display:block;font-size:9pt;text-transform:uppercase;letter-spacing:.6px;color:#555;margin-bottom:4px}'
+        + 'table{width:100%;border-collapse:collapse;margin:8px 0 8px}th,td{border-bottom:1px solid #ccc;padding:4px 8px;vertical-align:top;text-align:left}'
         + 'th{font-size:9pt;text-transform:uppercase;color:#555;border-bottom:1.5px solid #111}td.r,th.r{text-align:right;white-space:nowrap}td.c,th.c{text-align:center;width:36px}'
         + 'small{display:block;color:#555;font-size:9pt}.tot{font-size:13pt;font-weight:700}.letras{font-weight:700;text-transform:uppercase}'
-        + '.firma{margin-top:46px;width:60%;border-top:1px solid #111;padding-top:4px;font-size:10pt}.ley{font-size:10pt;margin:10px 0}'
-        + '.btn{display:block;margin:18px 0;padding:12px;width:100%;background:#ff7a1a;color:#fff;border:0;font-size:15px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}';
+        + '.firma{margin-top:48px;width:60%;border-top:1px solid #111;padding-top:4px;font-size:10pt}.ley{font-size:10pt;margin:8px 0}'
+        + '.btn{display:block;margin:16px 0;padding:16px;width:100%;background:#ff7a1a;color:#fff;border:0;font-size:15px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}';
     const titularLinea = [d.titularDoc ? `NIT / C.C. ${esc(d.titularDoc)}` : '', esc(brandingState.address || ''), brandingState.whatsappNumber ? `Tel. ${esc(brandingState.whatsappNumber)}` : ''].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cuenta de cobro ${numero}</title><style>${css}</style></head><body>`
         + `<div class="top"><div><h1>CUENTA DE COBRO</h1><div class="sm">${esc(d.ciudad)}, ${esc(hoy)}</div></div><div class="num">N.º ${numero}<div class="sm">${refPedido}</div></div></div>`
@@ -24505,7 +24505,7 @@ function openCuentaCobroModal(entrada) {
     const concepto = (unico
         ? `Consumo en ${brandingState.restaurantName || 'Roal Burger'}: ${resumen}`
         : `Consumo en ${brandingState.restaurantName || 'Roal Burger'}: ${ordenes.length} pedidos (${ordenes.map((o) => o.code).join(', ')})`).slice(0, 400);
-    const campo = (id, etiqueta, valor, tipo = 'input') => `<label style="display:block;font-size:0.78rem;margin:8px 0 3px;opacity:.85;">${etiqueta}</label>`
+    const campo = (id, etiqueta, valor, tipo = 'input') => `<label style="display:block;font-size:0.78rem;margin:8px 0 4px;opacity:.85;">${etiqueta}</label>`
         + (tipo === 'area'
             ? `<textarea id="${id}" rows="2" class="pos-note-modal-input" style="width:100%;box-sizing:border-box;">${escapeHtml(valor)}</textarea>`
             : `<input id="${id}" type="text" class="pos-note-modal-input" style="width:100%;box-sizing:border-box;height:auto;" value="${escapeHtml(valor)}">`);
@@ -24586,9 +24586,9 @@ async function openCxcModal() {
     const modal = document.createElement('div');
     modal.id = 'cxcModal';
     modal.className = 'pos-note-modal-overlay';
-    modal.innerHTML = `<div class="pos-note-modal-box cxc-box"><p class="pos-note-modal-title">🧾 Cuentas por cobrar</p>`
+    modal.innerHTML = `<div class="pos-note-modal-box cxc-box"><p class="pos-note-modal-title"><svg class=fx-i aria-hidden=true><use href=#i-receipt /></svg> Cuentas por cobrar</p>`
         + `<div class="cxc-cuerpo"><p class="cxc-vacio">Cargando…</p></div>`
-        + `<div class="cxc-pie" hidden><span class="cxc-sel"></span><div class="cxc-acciones"><button type="button" data-cxc-acc="cuenta">🧾 Cuenta de cobro</button><button type="button" data-cxc-acc="cobrar">✅ Marcar cobradas</button></div></div>`
+        + `<div class="cxc-pie" hidden><span class="cxc-sel"></span><div class="cxc-acciones"><button type="button" data-cxc-acc="cuenta"><svg class=fx-i aria-hidden=true><use href=#i-receipt /></svg> Cuenta de cobro</button><button type="button" data-cxc-acc="cobrar"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Marcar cobradas</button></div></div>`
         + `<div class="pos-note-modal-actions"><button type="button" class="pos-note-cancel-btn">Cerrar</button></div></div>`;
     modal.querySelector('.pos-note-cancel-btn').addEventListener('click', () => modal.remove());
     modal.addEventListener('click', (e) => {
@@ -24624,8 +24624,8 @@ async function _cxcMarcarCobradas(ordenes) {
     const total = ordenes.reduce((s, o) => s + getOrderDisplayTotal(o), 0);
     const pagador = ordenes[0].porCobrarA || 'quien pagó';
     _posFloatModal('cxcCobroModal', `Marcar cobradas · ${escapeHtml(pagador)} · <strong>${escapeHtml(formatMoney(total))}</strong>`,
-        `<p style="font-size:0.82rem;margin:0 0 6px;opacity:.85;">${ordenes.length} cuenta${ordenes.length === 1 ? '' : 's'}. Esa plata entra a la caja HOY, con el medio por donde llegó.</p>`
-        + `<label style="display:block;font-size:0.78rem;margin:6px 0 3px;">¿Por dónde llegó la plata?</label><select id="cxcMetodo" class="pos-note-modal-input" style="width:100%;height:auto;">${opciones}</select>`,
+        `<p style="font-size:0.82rem;margin:0 0 8px;opacity:.85;">${ordenes.length} cuenta${ordenes.length === 1 ? '' : 's'}. Esa plata entra a la caja HOY, con el medio por donde llegó.</p>`
+        + `<label style="display:block;font-size:0.78rem;margin:8px 0 4px;">¿Por dónde llegó la plata?</label><select id="cxcMetodo" class="pos-note-modal-input" style="width:100%;height:auto;">${opciones}</select>`,
         () => {
             const metodo = String(document.getElementById('cxcMetodo')?.value || '');
             if (!metodo) { showNotice('Elige por dónde llegó la plata.', 'error'); return false; }
@@ -24728,8 +24728,8 @@ function buildKitchenTicketHtml(order) {
                 ${customerLine}
                 ${addressLine}
                 <div class="k-products">${products}</div>
-                ${order.orderNote ? `<div class="k-note" style="margin:6px 0;padding:5px 6px;border:2px solid #000;font-weight:700;font-size:1.05em;overflow-wrap:anywhere;">⚠ NOTA DEL PEDIDO: ${escapeHtml(order.orderNote)}</div>` : ''}
-                ${posSalsasTexto(order.salsasLlevar) ? `<div style="margin:6px 0;padding:5px 6px;border:2px solid #000;font-weight:700;overflow-wrap:anywhere;">🥫 SALSAS PARA LLEVAR: ${escapeHtml(posSalsasTexto(order.salsasLlevar))}</div>` : ''}
+                ${order.orderNote ? `<div class="k-note" style="margin:8px 0;padding:4px 8px;border:2px solid #000;font-weight:700;font-size:1.05em;overflow-wrap:anywhere;">⚠ NOTA DEL PEDIDO: ${escapeHtml(order.orderNote)}</div>` : ''}
+                ${posSalsasTexto(order.salsasLlevar) ? `<div style="margin:8px 0;padding:4px 8px;border:2px solid #000;font-weight:700;overflow-wrap:anywhere;">🥫 SALSAS PARA LLEVAR: ${escapeHtml(posSalsasTexto(order.salsasLlevar))}</div>` : ''}
                 <div class="k-footer">— Ticket de Cocina —</div>
             </article>
         </div>`;
@@ -24993,12 +24993,12 @@ function hcMediaHtml(pl) {
     if (!pl || !pl.tipoMedia) return '<p class="cd-muted">Todavía no hay imagen ni video cargados.</p>';
     if (pl.tipoMedia === 'video') {
         const v = pl.video;
-        return `<video src="${RD_VIDEO_URL}?id=${pl.id}&t=${pl.imgToken}&v=${v.subidoAtMs || 0}" controls muted playsinline preload="metadata" style="max-height:320px;max-width:100%;border-radius:12px;background:#000;"></video>
+        return `<video src="${RD_VIDEO_URL}?id=${pl.id}&t=${pl.imgToken}&v=${v.subidoAtMs || 0}" controls muted playsinline preload="metadata" style="max-height:320px;max-width:100%;border-radius:16px;background:#000;"></video>
             <p class="cd-muted">🎬 ${escapeHtml(v.nombre || 'Video')} · ${Number(v.duracionS).toLocaleString('es-CO')} s · ${v.ancho}×${v.alto} · ${rdMB(v.size)}</p>`;
     }
     const im = pl.imagen;
-    return `<img src="${RD_IMG_URL}?id=post_${pl.id}_${im.slot}&t=${pl.imgToken}&v=${pl.actualizadoAtMs || 0}-${im.size || 0}" alt="Historia de días cerrados" style="max-height:320px;max-width:100%;border-radius:12px;background:#000;">
-        <p class="cd-muted">🖼 Imagen ${im.ancho}×${im.alto}</p>`;
+    return `<img src="${RD_IMG_URL}?id=post_${pl.id}_${im.slot}&t=${pl.imgToken}&v=${pl.actualizadoAtMs || 0}-${im.size || 0}" alt="Historia de días cerrados" style="max-height:320px;max-width:100%;border-radius:16px;background:#000;">
+        <p class="cd-muted"><svg class=fx-i aria-hidden=true><use href=#i-image /></svg> Imagen ${im.ancho}×${im.alto}</p>`;
 }
 
 function hcUltimoHtml(u) {
@@ -25027,13 +25027,13 @@ function hcRender() {
             <div id="hcMedia">${hcMediaHtml(d.plantilla)}</div>
             ${hcState.progreso ? `<div class="rd-video-prog" role="status"><strong>${escapeHtml(hcState.progreso.texto)}</strong><div class="rd-barra-pista"><i style="width:${hcState.progreso.pct}%"></i></div><span class="cd-muted">No cierres esta pantalla mientras sube.</span></div>` : ''}
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
-                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}">🖼 Cargar imagen<input type="file" id="hcImagen" accept="image/*" hidden></label>
-                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}">🎬 Cargar video<input type="file" id="hcVideo" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label>
-                ${d.plantilla?.tipoMedia ? `<button type="button" class="section-action-btn" data-hc="quitar" ${bloqueado ? 'disabled' : ''}>✕ Quitar</button>` : ''}
+                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}"><svg class=fx-i aria-hidden=true><use href=#i-image /></svg> Cargar imagen<input type="file" id="hcImagen" accept="image/*" hidden></label>
+                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}"><svg class=fx-i aria-hidden=true><use href=#i-film /></svg> Cargar video<input type="file" id="hcVideo" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label>
+                ${d.plantilla?.tipoMedia ? `<button type="button" class="section-action-btn" data-hc="quitar" ${bloqueado ? 'disabled' : ''}><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Quitar</button>` : ''}
             </div>
-            <small style="color:var(--admin-muted);display:block;margin-top:6px;">Vertical 9:16 (ideal 1080×1920). La imagen se ajusta sola; el video debe ser MP4/MOV con H.264, de 3 a 60 s y hasta 150 MB.</small>
+            <small style="color:var(--admin-muted);display:block;margin-top:8px;">Vertical 9:16 (ideal 1080×1920). La imagen se ajusta sola; el video debe ser MP4/MOV con H.264, de 3 a 60 s y hasta 150 MB.</small>
         </div>
-        <div class="admin-form" style="margin-top:14px;">
+        <div class="admin-form" style="margin-top:16px;">
             <div class="admin-field full">
                 <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="hcActiva" ${c.activa ? 'checked' : ''} ${d.completa ? '' : 'disabled'}> Publicar automáticamente los días cerrados</label>
                 ${d.completa ? '' : '<small style="color:var(--admin-muted);">Carga primero la imagen o el video para poder activarla.</small>'}
@@ -25049,7 +25049,7 @@ function hcRender() {
             <div class="horario-estado-badge">${estadoHoy} ${escapeHtml(hcProximoCierreTexto())}${hcUltimoHtml(d.ultimo)}</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 <button type="button" class="admin-button" data-hc="guardar" ${bloqueado ? 'disabled' : ''}>Guardar</button>
-                <button type="button" class="section-action-btn" data-hc="probar" ${bloqueado || !d.completa ? 'disabled' : ''}>🧪 Publicar ahora (prueba)</button>
+                <button type="button" class="section-action-btn" data-hc="probar" ${bloqueado || !d.completa ? 'disabled' : ''}>Publicar ahora (prueba)</button>
             </div>
         </div>`;
 }
@@ -25196,13 +25196,13 @@ function heRender(ev) {
             <div>${hcMediaHtml(d.plantilla)}</div>
             ${st.progreso ? `<div class="rd-video-prog" role="status"><strong>${escapeHtml(st.progreso.texto)}</strong><div class="rd-barra-pista"><i style="width:${st.progreso.pct}%"></i></div><span class="cd-muted">No cierres esta pantalla mientras sube.</span></div>` : ''}
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
-                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}">🖼 Cargar imagen<input type="file" data-he-file="imagen" accept="image/*" hidden></label>
-                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}">🎬 Cargar video<input type="file" data-he-file="video" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label>
-                ${d.plantilla?.tipoMedia ? `<button type="button" class="section-action-btn" data-he="quitar" ${bloqueado ? 'disabled' : ''}>✕ Quitar</button>` : ''}
+                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}"><svg class=fx-i aria-hidden=true><use href=#i-image /></svg> Cargar imagen<input type="file" data-he-file="imagen" accept="image/*" hidden></label>
+                <label class="section-action-btn primary" style="cursor:pointer;${bloqueado ? 'opacity:.5;pointer-events:none;' : ''}"><svg class=fx-i aria-hidden=true><use href=#i-film /></svg> Cargar video<input type="file" data-he-file="video" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label>
+                ${d.plantilla?.tipoMedia ? `<button type="button" class="section-action-btn" data-he="quitar" ${bloqueado ? 'disabled' : ''}><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Quitar</button>` : ''}
             </div>
-            <small style="color:var(--admin-muted);display:block;margin-top:6px;">Vertical 9:16 (ideal 1080×1920). El video debe ser MP4/MOV con H.264, de 3 a 60 s y hasta 150 MB.</small>
+            <small style="color:var(--admin-muted);display:block;margin-top:8px;">Vertical 9:16 (ideal 1080×1920). El video debe ser MP4/MOV con H.264, de 3 a 60 s y hasta 150 MB.</small>
         </div>
-        <div class="admin-form" style="margin-top:14px;">
+        <div class="admin-form" style="margin-top:16px;">
             <div class="admin-field full">
                 <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" data-he-campo="activa" ${c.activa ? 'checked' : ''} ${d.completa ? '' : 'disabled'}> Publicar automáticamente ${escapeHtml(st.etiqueta)}</label>
                 ${d.completa ? '' : '<small style="color:var(--admin-muted);">Carga primero la imagen o el video para poder activarla.</small>'}
@@ -25211,7 +25211,7 @@ function heRender(ev) {
             <div class="horario-estado-badge">${c.ultimaFecha ? `Última vez: ${escapeHtml(c.ultimaFecha)}` : 'Todavía no se ha publicado.'}${hcUltimoHtml(d.ultimo)}</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 <button type="button" class="admin-button" data-he="guardar" ${bloqueado ? 'disabled' : ''}>Guardar</button>
-                <button type="button" class="section-action-btn" data-he="probar" ${bloqueado || !d.completa ? 'disabled' : ''}>🧪 Publicar ahora (prueba)</button>
+                <button type="button" class="section-action-btn" data-he="probar" ${bloqueado || !d.completa ? 'disabled' : ''}>Publicar ahora (prueba)</button>
             </div>
         </div>`;
 }
@@ -25637,14 +25637,14 @@ function _cdRenderProximos(body) {
                 <td class="cd-nowrap">${esHoy ? `${Number(d.canjes || 0)}/` : ''}${Number(d.cupos || 0)}</td>
                 <td>${_cdHistHtml(d)}</td>
                 <td class="cd-acciones">
-                    <button type="button" class="cd-btn" data-cd-editar="${d.id}">✏️ Editar</button>
+                    <button type="button" class="cd-btn" data-cd-editar="${d.id}"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg> Editar</button>
                     <button type="button" class="cd-btn" data-cd-mas="${d.id}" title="Descargar las imágenes, copiar el texto o publicar ahora">⋯ Más</button>
                 </td>
             </tr>`;
     }).join('');
 
     body.innerHTML = `
-        ${inactivo ? '<p class="cd-aviso">⚠️ El código del día está DESACTIVADO en Configuración: el menú no lo muestra y ningún código se acepta.</p>' : ''}
+        ${inactivo ? '<p class="cd-aviso"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> El código del día está DESACTIVADO en Configuración: el menú no lo muestra y ningún código se acepta.</p>' : ''}
         ${_cdIgAvisosHtml()}
         ${hoyHtml}
         <div class="cd-toolbar">
@@ -25655,7 +25655,7 @@ function _cdRenderProximos(body) {
             </span>
             <span class="cd-muted">${(cdState.todos || []).length} días programados · ${pct}% de descuento · sin código: ${(cdState.config.diasCerrados || []).map((d) => CD_DIAS_SEMANA[d].toLowerCase()).join(', ') || '—'} y cierres programados</span>
             <span class="cd-muted cd-auto-estado" id="cdAutoEstado" role="status"></span>
-            <button type="button" class="section-action-btn" id="cdProgramarBtn">🔄 Completar próximos 30 días</button>
+            <button type="button" class="section-action-btn" id="cdProgramarBtn"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Completar próximos 30 días</button>
         </div>
         ${cdState.proximos.length ? `
         <div class="cpana-table-wrap">
@@ -25781,7 +25781,7 @@ function _cdFilaEdicion(d, pct) {
                     <label>Palabra (letras + 2 dígitos; día especial: solo letras, 4 a 15)
                         <span class="cd-edit-palabra">
                             <input type="text" data-cd-campo="palabra" value="${escapeHtml(d.palabra)}" maxlength="16" autocapitalize="characters">
-                            <button type="button" class="cd-btn" data-cd-generar>🎲 Generar otra</button>
+                            <button type="button" class="cd-btn" data-cd-generar>Generar otra</button>
                         </span>
                     </label>
                     <label>Significado
@@ -26122,9 +26122,9 @@ function _cdQueEs(p) {
         const nombre = { foto: '📷 Post', carrusel: '🎠 Carrusel', historia: '📱 Historia' }[p.tipo];
         return `<div class="cd-que">${p.canal === 'facebook' ? '📘 Facebook · ' : ''}${nombre}<br><span class="cd-muted">${escapeHtml(p.resumen || '')}</span></div>`;
     }
-    if (p.canal === 'facebook') return `<div class="cd-que">📘 Facebook · ${p.tipo === 'prueba' ? 'publicación de prueba' : 'historia del código'}</div>`;
-    if (p.tipo === 'prueba') return '<div class="cd-que">🧪 Historia de prueba (logo)</div>';
-    if (p.tipo === 'agotado') return '<div class="cd-que">🚫 Historia de agotado</div>';
+    if (p.canal === 'facebook') return `<div class="cd-que"><svg class=fx-i aria-hidden=true><use href=#i-book /></svg> Facebook · ${p.tipo === 'prueba' ? 'publicación de prueba' : 'historia del código'}</div>`;
+    if (p.tipo === 'prueba') return '<div class="cd-que">Historia de prueba (logo)</div>';
+    if (p.tipo === 'agotado') return '<div class="cd-que"><svg class=fx-i aria-hidden=true><use href=#i-ban /></svg> Historia de agotado</div>';
     return `<div class="cd-que">⭐ Historia del código<br><span class="cd-muted">${escapeHtml(p.productoNombre || '')}${p.palabra ? ` · ${escapeHtml(p.palabra)}` : ''}</span></div>`;
 }
 
@@ -26147,7 +26147,7 @@ async function _cdRenderInstagram(body) {
         const dia = p.tipo === 'normal' ? dias[p.fecha] : null;
         const alcance = Number(m?.ultimo?.reach) || 0;
         const resultado = p.ok
-            ? '<span class="cd-pill cd-pill--ok">✓ publicada</span>'
+            ? '<span class="cd-pill cd-pill--ok"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> publicada</span>'
             : `<span class="cd-pill cd-pill--err" title="${escapeHtml(p.error || '')}">⚠ no salió</span><div class="cd-hist-err cd-hist-msg" title="${escapeHtml(p.error || '')}">${escapeHtml(p.error || '')}</div>`;
         return `
             <tr>
@@ -26166,8 +26166,8 @@ async function _cdRenderInstagram(body) {
     }).join('');
 
     body.innerHTML = `
-        ${!ig?.conectado ? '<p class="cd-aviso">📸 Instagram no está conectado. Conéctalo en Configuración → Instagram para publicar y medir las historias.</p>' : ''}
-        ${sinPermiso ? `<p class="cd-aviso">⚠️ Instagram no está entregando las métricas: a este token le falta el permiso <strong>instagram_business_manage_insights</strong>. En developers.facebook.com → tu app → Instagram → API con inicio de sesión de Instagram agrega ese permiso, genera un token nuevo y pégalo en Configuración → Instagram → "Reconectar con un token nuevo".</p>` : ''}
+        ${!ig?.conectado ? '<p class="cd-aviso"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Instagram no está conectado. Conéctalo en Configuración → Instagram para publicar y medir las historias.</p>' : ''}
+        ${sinPermiso ? `<p class="cd-aviso"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Instagram no está entregando las métricas: a este token le falta el permiso <strong>instagram_business_manage_insights</strong>. En developers.facebook.com → tu app → Instagram → API con inicio de sesión de Instagram agrega ese permiso, genera un token nuevo y pégalo en Configuración → Instagram → "Reconectar con un token nuevo".</p>` : ''}
         <div class="cd-kpis">
             <div class="cd-kpi"><span>Seguidores</span><strong>${hoySeg ? _cdNum(hoySeg.seguidores) : (Number.isFinite(Number(ig?.seguidores)) ? _cdNum(ig.seguidores) : '—')}</strong><span>${delta === null ? 'sin comparación todavía' : `${delta >= 0 ? '+' : ''}${_cdNum(delta)} en 7 días`}</span></div>
             <div class="cd-kpi"><span>Historias publicadas (30 días)</span><strong>${_cdNum(publicadas30)}</strong><span>${reales.filter((p) => !p.ok).length} intento(s) fallido(s) en la lista</span></div>
@@ -26176,7 +26176,7 @@ async function _cdRenderInstagram(body) {
         </div>
         <div class="cd-toolbar">
             <span class="cd-muted">Las métricas se actualizan solas cada 30 min mientras la historia está viva (Instagram solo las da 24 h); después quedan guardadas aquí. Instagram no dice <em>quién</em> vio cada historia, solo cuántas cuentas.</span>
-            <button type="button" class="section-action-btn" id="cdIgMetricasBtn">🔄 Actualizar métricas ahora</button>
+            <button type="button" class="section-action-btn" id="cdIgMetricasBtn"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Actualizar métricas ahora</button>
         </div>
         ${publicaciones.length ? `
         <div class="cpana-table-wrap">
@@ -26292,13 +26292,13 @@ async function _cdGenerarImagenPrueba() {
 function _cdIgConfigHtml() {
     const ig = cdState.ig;
     if (!ig) {
-        return `<section class="cd-ig"><h4 class="cd-ig-titulo">📸 Instagram</h4>
+        return `<section class="cd-ig"><h4 class="cd-ig-titulo"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Instagram</h4>
             <p class="cd-muted">No se pudo leer el estado de la conexión. Recarga la página; si sigue igual, las funciones de Instagram aún no están desplegadas.</p></section>`;
     }
     if (!ig.conectado) {
         return `
         <section class="cd-ig" id="cdIg">
-            <h4 class="cd-ig-titulo">📸 Instagram: publicar las historias automáticamente</h4>
+            <h4 class="cd-ig-titulo"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Instagram: publicar las historias automáticamente</h4>
             <p class="cd-ig-resumen">No conectado. Con la cuenta conectada, FODEXA publica la historia del código a la hora de publicación y la de "agotado" cuando se acaban los cupos.</p>
             <ol class="cd-ig-pasos">
                 <li>En developers.facebook.com → tu app → Instagram → <strong>API con inicio de sesión de Instagram</strong>.</li>
@@ -26314,7 +26314,7 @@ function _cdIgConfigHtml() {
     const vence = ig.vencido ? '<strong class="cd-hist-err">VENCIDO: reconecta la cuenta</strong>' : (ig.expiraEnDias !== null ? `el token vence en ${ig.expiraEnDias} día(s) y se renueva solo` : '');
     return `
         <section class="cd-ig" id="cdIg">
-            <h4 class="cd-ig-titulo">📸 Instagram: publicar las historias automáticamente</h4>
+            <h4 class="cd-ig-titulo"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Instagram: publicar las historias automáticamente</h4>
             <p class="cd-ig-resumen">Conectado como <strong>@${escapeHtml(ig.username)}</strong> (${escapeHtml(ig.accountType || 'cuenta profesional')}) · ${vence}</p>
             ${ig.ultimoError ? `<p class="cd-aviso">${escapeHtml(ig.ultimoError)}</p>` : ''}
             <label class="cpana-toggle"><input type="checkbox" id="cdIgActivo"${ig.activo ? ' checked' : ''}>
@@ -27171,7 +27171,7 @@ function _cdIgAvisosHtml() {
     const ig = cdState.ig;
     if (!ig) return '';
     if (!ig.conectado) {
-        return '<p class="cd-aviso">📸 Instagram no está conectado: las historias hay que subirlas a mano. Conéctalo en Configuración → Instagram.</p>';
+        return '<p class="cd-aviso"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Instagram no está conectado: las historias hay que subirlas a mano. Conéctalo en Configuración → Instagram.</p>';
     }
     const avisos = [];
     if (ig.vencido) avisos.push('el token de Instagram VENCIÓ: reconecta la cuenta en Configuración → Instagram');
@@ -27267,7 +27267,7 @@ function _buildPromoFormHTML() {
     const promo = isEditing ? promosState.find((p) => p.id === _promoEditingId) : null;
     const product = _promoFormProductId ? productsState.find((p) => p.id === _promoFormProductId) : null;
     const productBoxHTML = product ? `
-        <div class="recomendado-current-box" id="promoFormCurrentBox" style="margin-top:6px;margin-bottom:4px;">
+        <div class="recomendado-current-box" id="promoFormCurrentBox" style="margin-top:8px;margin-bottom:4px;">
             <img src="${escapeHtml(product.image_url || 'logo.png')}" alt="${escapeHtml(product.nombre || '')}" onerror="this.src='logo.png'">
             <div class="recomendado-current-info">
                 <span class="recomendado-current-label">Seleccionado</span>
@@ -27277,26 +27277,26 @@ function _buildPromoFormHTML() {
         </div>` : '';
     return `
         <div class="promo-admin-form" style="margin-top:16px;">
-            <h4 style="margin:0 0 14px;font-family:'Oswald',sans-serif;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--admin-accent);">${isEditing ? 'Editar promoción' : 'Nueva promoción'}</h4>
+            <h4 style="margin:0 0 16px;font-family:'Oswald',sans-serif;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--admin-accent);">${isEditing ? 'Editar promoción' : 'Nueva promoción'}</h4>
             <div class="admin-field full" style="position:relative;">
                 <label for="promoFormProductSearch">Producto</label>
                 <input type="search" id="promoFormProductSearch" class="admin-input" placeholder="Buscar producto..." autocomplete="off" value="${product ? escapeHtml(product.nombre || '') : ''}">
                 <ul id="promoFormSearchResults" class="recomendado-results" hidden></ul>
             </div>
             ${productBoxHTML}
-            <div class="admin-field" style="margin-top:10px;">
+            <div class="admin-field" style="margin-top:8px;">
                 <label for="promoFormKicker">Etiqueta (kicker)</label>
                 <input type="text" id="promoFormKicker" class="admin-input" placeholder="Ej: Promo Especial" value="${escapeHtml(promo?.kicker || 'Promo Especial')}">
             </div>
-            <div class="admin-field" style="margin-top:10px;">
+            <div class="admin-field" style="margin-top:8px;">
                 <label for="promoFormBadge">Badge de descuento</label>
                 <input type="text" id="promoFormBadge" class="admin-input" placeholder="Ej: -15% HOY" value="${escapeHtml(promo?.badge || '')}">
             </div>
-            <div class="admin-field" style="margin-top:10px;">
+            <div class="admin-field" style="margin-top:8px;">
                 <label for="promoFormDescuento">Descuento (%)</label>
                 <input type="number" id="promoFormDescuento" class="admin-input" min="0" max="100" placeholder="15" value="${promo?.descuento ?? ''}">
             </div>
-            <div style="display:flex;gap:10px;margin-top:16px;">
+            <div style="display:flex;gap:8px;margin-top:16px;">
                 <button type="button" class="admin-button" id="promoFormSaveBtn">Guardar</button>
                 <button type="button" class="ghost-button" id="promoFormCancelBtn">Cancelar</button>
             </div>
@@ -27318,7 +27318,7 @@ function _renderPromoFormSearchResults(query) {
     resultsEl.hidden = false;
     resultsEl.innerHTML = matches.map((p) => `
         <li class="recomendado-result-item ${_promoFormProductId === p.id ? 'is-selected' : ''}" data-promo-product-id="${p.id}">
-            <img src="${escapeHtml(p.image_url || 'logo.png')}" alt="" width="32" height="32" style="border-radius:6px;object-fit:cover;flex-shrink:0;" onerror="this.src='logo.png'">
+            <img src="${escapeHtml(p.image_url || 'logo.png')}" alt="" width="32" height="32" style="border-radius:8px;object-fit:cover;flex-shrink:0;" onerror="this.src='logo.png'">
             <div class="recomendado-result-info">
                 <span class="recomendado-result-name">${escapeHtml(p.nombre || '')}</span>
                 <span class="recomendado-result-cat">${escapeHtml(p.categoria || '')}</span>
@@ -27501,8 +27501,8 @@ async function _loadCuponesCanjes({ force = false } = {}) {
 function _buildCuponesCanjesSectionHTML() {
     return `
         <div class="cupones-canjes-section" style="margin-top:8px;">
-            <div class="met-section-title">📊 Canjes</div>
-            <div class="rango-bar" data-rango-bar="canjes" style="margin:10px 0 12px;">${rangoBarHtml('canjes')}</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-chart /></svg> Canjes</div>
+            <div class="rango-bar" data-rango-bar="canjes" style="margin:8px 0 16px;">${rangoBarHtml('canjes')}</div>
             ${searchBoxHtml('canjesBuscar', 'Buscar cupón', _cuponesCanjesQ)}
             <div id="cuponesCanjesBody"></div>
         </div>`;
@@ -27513,7 +27513,7 @@ async function renderCuponesCanjes(period) {
     const body = document.getElementById('cuponesCanjesBody');
     if (!body) return;
 
-    body.innerHTML = '<p class="admin-hint" style="text-align:center;padding:12px 0;">Cargando…</p>';
+    body.innerHTML = '<p class="admin-hint" style="text-align:center;padding:16px 0;">Cargando…</p>';
     const rows = await _loadCuponesCanjes();
     const bodyNow = document.getElementById('cuponesCanjesBody');
     if (!bodyNow) return; // el panel se re-renderizó mientras cargaba
@@ -27576,15 +27576,15 @@ function renderCuponesUnified() {
 
     const sinForm = !isFormOpen && _cuponCreatingType === null;
     if (!sinForm) _cuponesVista = 'lista';
-    const vistaNav = sinForm ? `<nav class="menu-inner-tabs-nav" role="tablist" aria-label="Secciones de Cupones" style="margin-bottom:12px">
-            <button type="button" class="menu-inner-tab${_cuponesVista === 'lista' ? ' active' : ''}" data-cup-vista="lista" role="tab"><span class="menu-inner-tab-icon">🎟️</span><span>Cupones</span></button>
-            <button type="button" class="menu-inner-tab${_cuponesVista === 'canjes' ? ' active' : ''}" data-cup-vista="canjes" role="tab"><span class="menu-inner-tab-icon">📊</span><span>Canjes</span></button>
+    const vistaNav = sinForm ? `<nav class="menu-inner-tabs-nav" role="tablist" aria-label="Secciones de Cupones" style="margin-bottom:16px">
+            <button type="button" class="menu-inner-tab${_cuponesVista === 'lista' ? ' active' : ''}" data-cup-vista="lista" role="tab"><span class="menu-inner-tab-icon"><svg class=fx-i aria-hidden=true><use href=#i-ticket /></svg></span><span>Cupones</span></button>
+            <button type="button" class="menu-inner-tab${_cuponesVista === 'canjes' ? ' active' : ''}" data-cup-vista="canjes" role="tab"><span class="menu-inner-tab-icon"><svg class=fx-i aria-hidden=true><use href=#i-chart /></svg></span><span>Canjes</span></button>
         </nav>` : '';
     container.innerHTML = `
         <div>
             ${vistaNav}
             ${(!sinForm || _cuponesVista === 'lista') ? `${topHTML}
-            <div class="promo-admin-list" id="cuponesUnifiedList" style="margin-top:18px;">
+            <div class="promo-admin-list" id="cuponesUnifiedList" style="margin-top:16px;">
                 ${listHTML}
             </div>` : ''}
             ${(sinForm && _cuponesVista === 'canjes') ? _buildCuponesCanjesSectionHTML() : ''}
@@ -27744,10 +27744,10 @@ function renderCuponesUnified() {
 function _buildCuponTypeSelectorHTML() {
     return `
         <div style="margin-top:16px;">
-            <h4 style="margin:0 0 14px;font-family:'Oswald',sans-serif;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--admin-accent);">¿Qué tipo de cupón deseas crear?</h4>
+            <h4 style="margin:0 0 16px;font-family:'Oswald',sans-serif;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--admin-accent);">¿Qué tipo de cupón deseas crear?</h4>
             <div class="cupon-type-grid">
                 <button type="button" class="cupon-type-card" data-cupon-type="descuento">
-                    <span class="cupon-type-card-icon">🏷️</span>
+                    <span class="cupon-type-card-icon"><svg class=fx-i aria-hidden=true><use href=#i-tag /></svg></span>
                     <strong>Descuento</strong>
                     <small>Un artículo con % de descuento</small>
                 </button>
@@ -27757,7 +27757,7 @@ function _buildCuponTypeSelectorHTML() {
                     <small>Dos por el precio de uno</small>
                 </button>
                 <button type="button" class="cupon-type-card" data-cupon-type="combo">
-                    <span class="cupon-type-card-icon">🎁</span>
+                    <span class="cupon-type-card-icon"><svg class=fx-i aria-hidden=true><use href=#i-gift /></svg></span>
                     <strong>Combo</strong>
                     <small>Varios artículos con descuento especial</small>
                 </button>
@@ -27807,7 +27807,7 @@ function _build2x1FormHTML() {
     const promo = isEditing ? promos2x1State.find((p) => p.id === _promo2x1EditingId) : null;
     const product = _promo2x1FormProductId ? productsState.find((p) => p.id === _promo2x1FormProductId) : null;
     const productBoxHTML = product ? `
-        <div class="recomendado-current-box" id="promo2x1FormCurrentBox" style="margin-top:6px;margin-bottom:4px;">
+        <div class="recomendado-current-box" id="promo2x1FormCurrentBox" style="margin-top:8px;margin-bottom:4px;">
             <img src="${escapeHtml(product.image_url || 'logo.png')}" alt="${escapeHtml(product.nombre || '')}" onerror="this.src='logo.png'">
             <div class="recomendado-current-info">
                 <span class="recomendado-current-label">Seleccionado</span>
@@ -27817,22 +27817,22 @@ function _build2x1FormHTML() {
         </div>` : '';
     return `
         <div class="promo-admin-form" style="margin-top:16px;">
-            <h4 style="margin:0 0 14px;font-family:'Oswald',sans-serif;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--admin-accent);">${isEditing ? 'Editar oferta 2×1' : 'Nueva oferta 2×1'}</h4>
+            <h4 style="margin:0 0 16px;font-family:'Oswald',sans-serif;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--admin-accent);">${isEditing ? 'Editar oferta 2×1' : 'Nueva oferta 2×1'}</h4>
             <div class="admin-field full" style="position:relative;">
                 <label for="promo2x1FormProductSearch">Producto</label>
                 <input type="search" id="promo2x1FormProductSearch" class="admin-input" placeholder="Buscar producto..." autocomplete="off" value="${product ? escapeHtml(product.nombre || '') : ''}">
                 <ul id="promo2x1FormSearchResults" class="recomendado-results" hidden></ul>
             </div>
             ${productBoxHTML}
-            <div class="admin-field" style="margin-top:10px;">
+            <div class="admin-field" style="margin-top:8px;">
                 <label for="promo2x1FormKicker">Etiqueta (kicker)</label>
                 <input type="text" id="promo2x1FormKicker" class="admin-input" placeholder="Ej: ¡Oferta Especial!" value="${escapeHtml(promo?.kicker || '¡Oferta Especial!')}">
             </div>
-            <div class="admin-field" style="margin-top:10px;">
+            <div class="admin-field" style="margin-top:8px;">
                 <label for="promo2x1FormDesc">Descripción (subtítulo)</label>
                 <input type="text" id="promo2x1FormDesc" class="admin-input" placeholder="Ej: ¡Lleva 2 por el precio de 1!" value="${escapeHtml(promo?.descripcion || '¡Lleva 2 por el precio de 1!')}">
             </div>
-            <div style="display:flex;gap:10px;margin-top:16px;">
+            <div style="display:flex;gap:8px;margin-top:16px;">
                 <button type="button" class="admin-button" id="promo2x1FormSaveBtn">Guardar</button>
                 <button type="button" class="ghost-button" id="promo2x1FormCancelBtn">Cancelar</button>
             </div>
@@ -27851,7 +27851,7 @@ function _render2x1FormSearchResults(query) {
     resultsEl.hidden = false;
     resultsEl.innerHTML = matches.map((p) => `
         <li class="recomendado-result-item ${_promo2x1FormProductId === p.id ? 'is-selected' : ''}" data-2x1-product-id="${p.id}">
-            <img src="${escapeHtml(p.image_url || 'logo.png')}" alt="" width="32" height="32" style="border-radius:6px;object-fit:cover;flex-shrink:0;" onerror="this.src='logo.png'">
+            <img src="${escapeHtml(p.image_url || 'logo.png')}" alt="" width="32" height="32" style="border-radius:8px;object-fit:cover;flex-shrink:0;" onerror="this.src='logo.png'">
             <div class="recomendado-result-info">
                 <span class="recomendado-result-name">${escapeHtml(p.nombre || '')}</span>
                 <span class="recomendado-result-cat">${escapeHtml(p.categoria || '')}</span>
@@ -27967,12 +27967,12 @@ function _buildComboFormHTML() {
         <span class="combo-form__product-chip" data-chip-idx="${i}">
             <img src="${escapeHtml(p.imagen || 'logo.png')}" alt="" onerror="this.src='logo.png'">
             ${escapeHtml(p.nombre)}
-            <button type="button" class="combo-form__product-chip-remove" data-remove-idx="${i}" title="Quitar">✕</button>
+            <button type="button" class="combo-form__product-chip-remove" data-remove-idx="${i}" title="Quitar"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
         </span>`).join('');
 
     return `<div class="combo-form" id="comboFormWrap">
-        <h4 style="margin:0 0 14px;font-size:0.9rem;color:#eef4ff;">${_comboEditingId === 'new' ? 'Nuevo combo especial' : 'Editar combo'}</h4>
-        <div style="display:grid;gap:10px;">
+        <h4 style="margin:0 0 16px;font-size:0.9rem;color:#eef4ff;">${_comboEditingId === 'new' ? 'Nuevo combo especial' : 'Editar combo'}</h4>
+        <div style="display:grid;gap:8px;">
             <div class="admin-field full">
                 <label>Título del combo *</label>
                 <input type="text" id="comboFormTitulo" class="admin-input" placeholder="Ej: Combo Familiar Ranchero" value="${escapeHtml(titulo)}">
@@ -27983,7 +27983,7 @@ function _buildComboFormHTML() {
             </div>
             <div class="admin-field full">
                 <label>Productos del combo (mín. 2)</label>
-                <div style="display:flex;gap:6px;margin-bottom:6px;">
+                <div style="display:flex;gap:8px;margin-bottom:8px;">
                     <input type="search" id="comboFormProductSearch" class="admin-input" placeholder="Buscar producto..." autocomplete="off" style="flex:1;">
                 </div>
                 <ul id="comboFormSearchResults" style="list-style:none;margin:0;padding:0;max-height:180px;overflow-y:auto;border-radius:8px;background:rgba(0,0,0,0.3);"></ul>
@@ -28000,11 +28000,11 @@ function _buildComboFormHTML() {
                         <div><label style="font-size:0.72rem;color:var(--admin-muted);">Hasta</label><input type="date" id="comboFechaFin" class="admin-input" value="${fechaFin}"></div>
                     </div>
                     <div id="comboHorarioDiasHoras" style="display:${tipo === 'dias_horas' ? 'block' : 'none'};margin-top:8px;">
-                        <p style="font-size:0.72rem;color:var(--admin-muted);margin:0 0 6px;">Días activos:</p>
+                        <p style="font-size:0.72rem;color:var(--admin-muted);margin:0 0 8px;">Días activos:</p>
                         <div class="combo-horario-days">
                             ${DIAS_LABELS.map((d, i) => `<button type="button" class="combo-horario-day-btn${dias.includes(i) ? ' active' : ''}" data-day="${i}">${d}</button>`).join('')}
                         </div>
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
                             <div><label style="font-size:0.72rem;color:var(--admin-muted);">Hora inicio</label><input type="time" id="comboHoraInicio" class="admin-input" value="${horaInicio}"></div>
                             <div><label style="font-size:0.72rem;color:var(--admin-muted);">Hora fin</label><input type="time" id="comboHoraFin" class="admin-input" value="${horaFin}"></div>
                         </div>
@@ -28012,7 +28012,7 @@ function _buildComboFormHTML() {
                 </div>
             </div>
         </div>
-        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
             <button type="button" class="section-save-btn" id="comboFormSaveBtn">Guardar combo</button>
             <button type="button" class="ghost-button" id="comboFormCancelBtn">Cancelar</button>
         </div>
@@ -28070,8 +28070,8 @@ function _wireComboFormListeners() {
                 .slice(0, 8);
             resultsEl.innerHTML = matches.map((p) => {
                 const alreadyAdded = _comboFormProducts.some((x) => x.id === p.id);
-                return `<li data-combo-product-id="${p.id}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:${alreadyAdded ? 'default' : 'pointer'};opacity:${alreadyAdded ? '0.4' : '1'};border-bottom:1px solid rgba(255,255,255,0.06);">
-                    <img src="${escapeHtml(p.image_url || 'logo.png')}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;" onerror="this.src='logo.png'">
+                return `<li data-combo-product-id="${p.id}" style="display:flex;align-items:center;gap:8px;padding:8px 8px;cursor:${alreadyAdded ? 'default' : 'pointer'};opacity:${alreadyAdded ? '0.4' : '1'};border-bottom:1px solid rgba(255,255,255,0.06);">
+                    <img src="${escapeHtml(p.image_url || 'logo.png')}" style="width:28px;height:28px;border-radius:8px;object-fit:cover;" onerror="this.src='logo.png'">
                     <span style="flex:1;font-size:0.82rem;">${escapeHtml(p.nombre)}</span>
                     <span style="font-size:0.75rem;color:var(--admin-accent);">${formatMoney(p.precio || 0)}</span>
                     ${alreadyAdded ? '<span style="font-size:0.7rem;color:var(--admin-muted);">Ya agregado</span>' : ''}
@@ -28112,7 +28112,7 @@ function _refreshComboChips() {
         <span class="combo-form__product-chip" data-chip-idx="${i}">
             <img src="${escapeHtml(p.imagen || 'logo.png')}" alt="" onerror="this.src='logo.png'">
             ${escapeHtml(p.nombre)}
-            <button type="button" class="combo-form__product-chip-remove" data-remove-idx="${i}" title="Quitar">✕</button>
+            <button type="button" class="combo-form__product-chip-remove" data-remove-idx="${i}" title="Quitar"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
         </span>`).join('');
     wrap.querySelectorAll('.combo-form__product-chip-remove').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -28802,18 +28802,18 @@ async function openUnirClientesModal() {
     const modal = document.createElement('div');
     modal.id = 'unirClientesModal';
     modal.className = 'pos-note-modal-overlay';
-    modal.innerHTML = '<div class="pos-note-modal-box cxc-box"><p class="pos-note-modal-title">🧩 Unir clientes duplicados</p><div class="uc-cuerpo cxc-cuerpo"><p class="cxc-vacio">Buscando…</p></div><div class="pos-note-modal-actions"><button type="button" class="pos-note-cancel-btn">Cerrar</button></div></div>';
+    modal.innerHTML = '<div class="pos-note-modal-box cxc-box"><p class="pos-note-modal-title">Unir clientes duplicados</p><div class="uc-cuerpo cxc-cuerpo"><p class="cxc-vacio">Buscando…</p></div><div class="pos-note-modal-actions"><button type="button" class="pos-note-cancel-btn">Cerrar</button></div></div>';
     modal.querySelector('.pos-note-cancel-btn').addEventListener('click', () => modal.remove());
     document.body.appendChild(modal);
     const cuerpo = modal.querySelector('.uc-cuerpo');
     let grupos = [];
     const pintar = () => {
         if (!grupos.length) { cuerpo.innerHTML = '<p class="cxc-vacio">No encontré clientes repetidos. 🎉</p>'; return; }
-        cuerpo.innerHTML = `<div class="uc-barra"><button type="button" class="informes-action-btn informes-action-btn--primary" data-uc-todos>🧩 Unir todos (${grupos.length} grupo${grupos.length === 1 ? '' : 's'})</button><span class="uc-estado" aria-live="polite">Se unen las fichas con el MISMO teléfono y se queda la que tiene MÁS pedidos.</span></div>` + '<p style="font-size:.78rem;opacity:.75;margin:0 0 8px;">Elige cuál ficha se conserva en cada grupo: a esa se le suman los pedidos y los puntos de las demás, y las otras se borran (queda una copia de seguridad).</p>'
+        cuerpo.innerHTML = `<div class="uc-barra"><button type="button" class="informes-action-btn informes-action-btn--primary" data-uc-todos>Unir todos (${grupos.length} grupo${grupos.length === 1 ? '' : 's'})</button><span class="uc-estado" aria-live="polite">Se unen las fichas con el MISMO teléfono y se queda la que tiene MÁS pedidos.</span></div>` + '<p style="font-size:.78rem;opacity:.75;margin:0 0 8px;">Elige cuál ficha se conserva en cada grupo: a esa se le suman los pedidos y los puntos de las demás, y las otras se borran (queda una copia de seguridad).</p>'
             + grupos.map((g, gi) => `<div class="cxc-grupo" data-g="${gi}"><div class="cxc-grupo-t"><strong>${g.tipo === 'mismo_telefono' ? '📞 Mismo teléfono' : '🔎 Posible: mismo nombre, otro teléfono'}</strong></div>`
                 + g.clientes.map((c) => `<label class="cxc-fila"><input type="radio" name="uc${gi}" value="${escapeHtml(c.id)}"${c.id === g.sugerido ? ' checked' : ''}>`
                     + `<span class="cxc-info">${escapeHtml(c.customerName)} · ${escapeHtml(c.customerPhone)}<small>${escapeHtml(c.id)} · ${Number(c.totalOrders || 0)} pedidos · ${escapeHtml(formatMoney(c.totalSpent || 0))} · ${Number(c.puntosDisponibles || 0).toLocaleString('es-CO')} pts</small></span></label>`).join('')
-                + `<div class="cxc-acciones" style="margin-top:6px;"><button type="button" data-uc-unir="${gi}">🧩 Unir en el marcado</button></div></div>`).join('');
+                + `<div class="cxc-acciones" style="margin-top:8px;"><button type="button" data-uc-unir="${gi}">Unir en el marcado</button></div></div>`).join('');
     };
     // SYNC:unir-todos:inicio
     // Une TODOS los grupos de una vez. La ficha base de cada grupo es la sugerida: la que MÁS pedidos tiene (desempata: la de celular canónico, luego la de más puntos).
@@ -30873,7 +30873,7 @@ document.addEventListener('click', async (event) => {
             if (_inboxActiveId === threadKey) {
                 _inboxActiveId = null;
                 const detail = document.getElementById('inboxDetail');
-                if (detail) detail.innerHTML = '<div class="inbox-detail-empty"><span>💬</span><p>Selecciona una conversación</p></div>';
+                if (detail) detail.innerHTML = '<div class="inbox-detail-empty"><span><svg class=fx-i aria-hidden=true><use href=#i-message /></svg></span><p>Selecciona una conversación</p></div>';
             }
             showNotice('Conversación eliminada correctamente.', 'ok');
         } catch (error) {
@@ -31018,7 +31018,7 @@ document.addEventListener('click', async (event) => {
             if (_inboxActiveId === threadKey && !remaining.length) {
                 _inboxActiveId = null;
                 const detail = document.getElementById('inboxDetail');
-                if (detail) detail.innerHTML = '<div class="inbox-detail-empty"><span>💬</span><p>Selecciona una conversación</p></div>';
+                if (detail) detail.innerHTML = '<div class="inbox-detail-empty"><span><svg class=fx-i aria-hidden=true><use href=#i-message /></svg></span><p>Selecciona una conversación</p></div>';
             }
             showNotice('Mensaje eliminado correctamente.', 'ok');
         } catch (error) {
@@ -32245,7 +32245,7 @@ function initFormBloqueado(formEl, opts) {
     const bar = document.createElement('div');
     bar.className = 'lock-bar';
     bar.innerHTML = '<span class="lock-estado"></span><span class="lock-acciones">'
-        + '<button type="button" class="informes-action-btn" data-lock="editar">✏️ Editar</button>'
+        + '<button type="button" class="informes-action-btn" data-lock="editar"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg> Editar</button>'
         + '<button type="button" class="informes-action-btn" data-lock="cancelar" hidden>Cancelar</button>'
         + '<button type="button" class="informes-action-btn informes-action-btn--primary" data-lock="guardar" hidden disabled>Guardar cambios</button></span>';
     formEl.insertBefore(bar, formEl.firstChild);
@@ -33380,7 +33380,7 @@ function _pfRenderSplitParts() {
                     ${methods.map((m) => `<button type="button" class="dpm-part-method-chip${part.method === m.id ? ' selected' : ''}"
                         data-part-method="${m.id}" data-part-idx="${idx}" title="${escapeHtml(m.label)}">${m.icon}</button>`).join('')}
                 </div>
-                ${canRemove ? `<button type="button" class="dpm-part-remove-btn" data-part-remove="${idx}">🗑</button>` : ''}
+                ${canRemove ? `<button type="button" class="dpm-part-remove-btn" data-part-remove="${idx}"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>` : ''}
             </div>
             <div class="dpm-part-bottom">
                 ${labelHtml}
@@ -33843,7 +33843,7 @@ async function cargarJuegoEmbudo() {
         const tope = Math.max(1, ...pasos.map((p) => p[1]));
         const nf = (n) => Number(n || 0).toLocaleString('es-CO');
         const pct = (a2, b2) => (b2 > 0 ? Math.round((a2 / b2) * 100) + '%' : '—');
-        const filas = pasos.map(([t, n], i) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${escapeHtml(t)}</span><b>${nf(n)}${i > 0 ? ` <small style="opacity:.65">· ${pct(n, pasos[i - 1][1])} del paso anterior</small>` : ''}</b></div><div style="height:8px;border-radius:5px;background:rgba(255,255,255,.1)"><div style="height:100%;width:${Math.round((n / tope) * 100)}%;border-radius:5px;background:#fb4b08"></div></div></div>`).join('');
+        const filas = pasos.map(([t, n], i) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${escapeHtml(t)}</span><b>${nf(n)}${i > 0 ? ` <small style="opacity:.65">· ${pct(n, pasos[i - 1][1])} del paso anterior</small>` : ''}</b></div><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.1)"><div style="height:100%;width:${Math.round((n / tope) * 100)}%;border-radius:4px;background:#fb4b08"></div></div></div>`).join('');
         // Retención: cohorte = jugadores cuyo primer día de juego es reciente
         const dias = (dia, n) => _sqDayKey(Date.parse(dia + 'T12:00:00-05:00') + n * 86400000);
         const coh = cohS.docs.map((d) => d.data()).filter((c) => c.juegoPrimerDia && Array.isArray(c.juegoDias));
@@ -33861,7 +33861,7 @@ async function cargarJuegoEmbudo() {
             _fidKpi('', nf(unicosEv('compartir')), 'Compartieron'), _fidKpi('', nf(unicosEv('ranking')), 'Vieron el ranking'),
             _fidKpi('', escapeHtml(formatMoney(ventas)), 'Ventas con crédito'), _fidKpi('', escapeHtml(formatMoney(costo)) + (ventas > 0 ? ` <small>(${pct(costo, ventas + costo)} del precio)</small>` : ''), 'Costo del crédito')
         ];
-        box.innerHTML = filas + `<div class="met-kpi-row" style="margin-top:12px">${kpis.join('')}</div>`;
+        box.innerHTML = filas + `<div class="met-kpi-row" style="margin-top:16px">${kpis.join('')}</div>`;
     } catch (e) { box.innerHTML = `<p class="admin-hint">No se pudieron leer las métricas: ${escapeHtml(e.message || 'error')}</p>`; }
 }
 function _juegoLunes(dia) { const [y, m, d] = String(dia).split('-').map(Number); const f = new Date(Date.UTC(y, m - 1, d)); f.setUTCDate(f.getUTCDate() - ((f.getUTCDay() + 6) % 7)); return f.toISOString().slice(0, 10); }
@@ -33876,7 +33876,7 @@ async function cargarJuegoRanking() {
         const nf = (n) => Number(n || 0).toLocaleString('es-CO');
         const fila = (p, i, premio) => `<tr><td>${i + 1}</td><td>${escapeHtml(p.nombre || '—')}</td><td style="text-align:right"><b>${nf(p.puntos)}</b> pts · ${nf(p.dias)} d</td><td>${p.telefono ? `<a href="${_juegoWa(p.telefono, premio ? '¡Felicidades! Quedaste en el top de la semana en Block ROAL 🏆 Escríbenos para entregarte tu premio.' : '¡Hola! Vas de los primeros en el ranking de Block ROAL esta semana 🏆')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</td></tr>`;
         const tabla = (arr, premio) => arr.length ? `<table style="width:100%;border-collapse:collapse;font-size:.85rem"><tbody>${arr.map((p, i) => fila(p, i, premio)).join('')}</tbody></table>` : '<p class="admin-hint">Todavía no hay jugadores.</p>';
-        box.innerHTML = `<div class="admin-hint"><b>Esta semana</b> (desde el ${escapeHtml(lunes)})</div>${tabla(esta, false)}<div class="admin-hint" style="margin-top:10px"><b>Semana pasada: ganadores</b> (desde el ${escapeHtml(pasada)})</div>${tabla(anterior, true)}`;
+        box.innerHTML = `<div class="admin-hint"><b>Esta semana</b> (desde el ${escapeHtml(lunes)})</div>${tabla(esta, false)}<div class="admin-hint" style="margin-top:8px"><b>Semana pasada: ganadores</b> (desde el ${escapeHtml(pasada)})</div>${tabla(anterior, true)}`;
     } catch (e) { box.innerHTML = `<p class="admin-hint">No se pudo leer el ranking: ${escapeHtml(e.message || 'error')}</p>`; }
 }
 async function cargarJuegoRachas() {
@@ -33903,59 +33903,59 @@ function renderJuegoAdmin() {
     const metas = Object.keys(c.metasNivel || {}).sort((a, b) => a - b).map((k) => `${k}:${c.metasNivel[k]}`).join(', ');
     const pbtn = (id, txt) => `<button type="button" class="${_juegoPeriodo === id ? 'section-action-btn' : 'ghost-button'}" data-juego-periodo="${id}">${txt}</button>`;
     panel.innerHTML = `
-        <style>#juegoRanking td, #juegoRachas td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.08); } #juegoRanking a, #juegoRachas a { color: #7dff9a; font-weight: 700; }</style>
+        <style>#juegoRanking td, #juegoRachas td { padding: 8px 8px; border-bottom: 1px solid rgba(255,255,255,.08); } #juegoRanking a, #juegoRachas a { color: #7dff9a; font-weight: 700; }</style>
         <article class="admin-card">
-            <div class="met-section-title">📈 Métricas del juego</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${pbtn('hoy', 'Hoy')}${pbtn('ayer', 'Ayer')}${pbtn('7d', 'Últimos 7 días')}${pbtn('mes', 'Este mes')}</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-trending-up /></svg> Métricas del juego</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${pbtn('hoy', 'Hoy')}${pbtn('ayer', 'Ayer')}${pbtn('7d', 'Últimos 7 días')}${pbtn('mes', 'Este mes')}</div>
             <div id="juegoMetricas"><p class="admin-hint">Cargando…</p></div>
             <p class="admin-hint">Jugadores = personas distintas que terminaron al menos una partida válida. Créditos canjeados = lo que ya se descontó en pedidos (si un pedido se anula, el crédito vuelve al cliente pero este número no baja).</p>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">📊 Embudo y retención</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-chart /></svg> Embudo y retención</div>
             <div id="juegoEmbudo"><p class="admin-hint">Cargando…</p></div>
             <p class="admin-hint">Cada paso cuenta personas distintas en el periodo elegido arriba. «Abrieron» y «Entraron» se miden desde que se publicó esta función; antes de eso aparecen en 0. «Retención» = qué porcentaje de los jugadores nuevos volvió a jugar al día siguiente / a los 7 días.</p>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">🏆 Ranking del reto</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Ranking del reto</div>
             <div id="juegoRanking"><p class="admin-hint">Cargando…</p></div>
             <p class="admin-hint">Gana quien más puntos junta en la semana jugando el reto del día (lunes a domingo, hora de Colombia). El premio se entrega a mano: aquí tienes el teléfono de cada ganador.</p>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">🔥 Rachas en riesgo</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Rachas en riesgo</div>
             <div id="juegoRachas"><p class="admin-hint">Cargando…</p></div>
             <p class="admin-hint">Jugadores con racha que jugaron ayer y todavía no han jugado hoy: si no juegan hoy, la pierden. Escríbeles por WhatsApp para recordárselo.</p>
         </article>
         <article class="admin-card">
-            <div class="met-section-title">⚙️ Reglas del juego</div>
+            <div class="met-section-title"><svg class=fx-i aria-hidden=true><use href=#i-sliders /></svg> Reglas del juego</div>
             <div style="display:grid;gap:8px;max-width:520px">
                 <label class="admin-hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="juegoActivo" ${c.activo !== false ? 'checked' : ''}> Juego activo (si lo apagas, nadie puede jugar ni usar créditos nuevos)</label>
-                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
                     ${num('juegoValorPunto', 'Valor del punto (COP por punto)', c.valorPunto, 0, 100, 0.1)}
                     ${num('juegoTopeDiario', 'Tope de puntos por día', c.topeDiario, 0, 5000)}
                     ${num('juegoTopeCredito', 'Máximo del pedido pagable con créditos (%)', c.topeCreditoPct, 0, 30)}
                 </div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
                     ${num('juegoMetaBase', 'Meta por nivel: base × nivel (pts)', c.metaBase, 50, 10000)}
                     <label class="admin-hint">Metas por nivel (opcional) — «1:500, 2:900»<input type="text" id="juegoMetas" class="admin-input" maxlength="200" value="${escapeHtml(metas)}"></label>
                 </div>
-                <div class="met-section-title" style="margin-top:4px">🔥 Bonus de racha (puntos)</div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <div class="met-section-title" style="margin-top:4px"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Bonus de racha (puntos)</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
                     ${num('juegoBonus3', '3 días seguidos', c.rachaBonus[3] ?? 0, 0, 2000)}
                     ${num('juegoBonus7', '7 días seguidos', c.rachaBonus[7] ?? 0, 0, 2000)}
                     ${num('juegoBonus14', '14 días seguidos', c.rachaBonus[14] ?? 0, 0, 5000)}
                 </div>
-                <div class="met-section-title" style="margin-top:4px">🛡️ Protección del dinero</div>
-                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <div class="met-section-title" style="margin-top:4px">Protección del dinero</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
                     ${num('juegoPresupuesto', 'Presupuesto diario TOTAL de créditos (COP, 0 = sin tope)', c.presupuestoDiario, 0, 5000000, 1000)}
                     ${num('juegoVigencia', 'Los créditos vencen tras (días sin ganar, 0 = nunca)', c.creditoVigenciaDias, 0, 365)}
                     ${num('juegoMaxPartidas', 'Partidas máximas por jugador al día', c.maxPartidasDia, 1, 500)}
                 </div>
-                <div class="met-section-title" style="margin-top:4px">🏆 Reto del día</div>
+                <div class="met-section-title" style="margin-top:4px"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Reto del día</div>
                 <label class="admin-hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="juegoRetoActivo" ${c.retoActivo !== false ? 'checked' : ''}> Reto activo (mismas piezas para todos, una sola oportunidad al día, con ranking)</label>
                 <label class="admin-hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="juegoCofresActivos" ${c.cofresActivos !== false ? 'checked' : ''}> Cofres sorpresa de las misiones diarias (premio promedio ≈ $16; sale del presupuesto diario)</label>
                 <label class="admin-hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="juegoAvisoRachaActivo" ${c.avisoRachaActivo !== false ? 'checked' : ''}> Aviso push a las 7 p. m. a quien tiene racha y hoy no ha jugado (solo si el jugador lo activó; máx. 1 al día)</label>
-                <label class="admin-hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="checkbox" id="juegoReviveActivo" ${c.reviveActivo !== false ? 'checked' : ''}> 💖 Revive: al perder pueden seguir jugando (no cuesta dinero; los puntos siguen limitados por el tope diario). Por partida <input type="number" id="juegoReviveMaxPartida" min="1" max="3" value="${Number(c.reviveMaxPartida) || 1}" style="width:60px"> · por día <input type="number" id="juegoReviveMaxDia" min="0" max="20" value="${Number.isFinite(Number(c.reviveMaxDia)) ? Number(c.reviveMaxDia) : 3}" style="width:60px"></label>
-                <label class="admin-hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="juegoHoraFelizActiva" ${c.horaFelizActiva === true ? 'checked' : ''}> ⚡ Hora feliz: en la franja los puntos valen más (apágala cuando quieras)</label>
+                <label class="admin-hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="checkbox" id="juegoReviveActivo" ${c.reviveActivo !== false ? 'checked' : ''}> Revive: al perder pueden seguir jugando (no cuesta dinero; los puntos siguen limitados por el tope diario). Por partida <input type="number" id="juegoReviveMaxPartida" min="1" max="3" value="${Number(c.reviveMaxPartida) || 1}" style="width:60px"> · por día <input type="number" id="juegoReviveMaxDia" min="0" max="20" value="${Number.isFinite(Number(c.reviveMaxDia)) ? Number(c.reviveMaxDia) : 3}" style="width:60px"></label>
+                <label class="admin-hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="juegoHoraFelizActiva" ${c.horaFelizActiva === true ? 'checked' : ''}> <svg class=fx-i aria-hidden=true><use href=#i-zap /></svg> Hora feliz: en la franja los puntos valen más (apágala cuando quieras)</label>
                 <label class="admin-hint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">De <input type="number" id="juegoHoraFelizDesde" min="0" max="23" value="${Number.isFinite(Number(c.horaFelizDesde)) ? Number(c.horaFelizDesde) : 15}" style="width:60px"> h a <input type="number" id="juegoHoraFelizHasta" min="1" max="24" value="${Number(c.horaFelizHasta) || 17}" style="width:60px"> h (Bogotá) · multiplicador x<input type="number" id="juegoHoraFelizMult" min="1.5" max="3" step="0.5" value="${Number(c.horaFelizMult) || 2}" style="width:60px"> · puntos extra permitidos ese día <input type="number" id="juegoHoraFelizTopeExtra" min="0" max="2000" value="${Number.isFinite(Number(c.horaFelizTopeExtra)) ? Number(c.horaFelizTopeExtra) : 150}" style="width:80px"></label>
                 <label class="admin-hint" style="display:flex;gap:8px;align-items:center">Racha mínima para avisar (días): <input type="number" id="juegoAvisoRachaMin" min="1" max="30" value="${Math.max(1, Number(c.avisoRachaMin) || 2)}" style="width:70px"></label>
                 <label class="admin-hint">Premio de la semana que se muestra en el ranking (opcional)<input type="text" id="juegoRetoPremio" class="admin-input" maxlength="160" placeholder="Ej.: Top 3 de la semana: hamburguesa gratis" value="${escapeHtml(c.retoPremio || '')}"></label>
@@ -34089,8 +34089,8 @@ function renderBarriosEspecialesPanel() {
                                 <input type="checkbox" data-be-toggle="${i}" ${b.activo ? 'checked' : ''}>
                                 <span class="pm-toggle-slider"></span>
                             </label>
-                            <button type="button" class="pm-icon-btn" data-be-edit="${i}" title="Editar">✏️</button>
-                            <button type="button" class="pm-icon-btn pm-icon-btn--del" data-be-delete="${i}" title="Eliminar">🗑️</button>
+                            <button type="button" class="pm-icon-btn" data-be-edit="${i}" title="Editar"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg></button>
+                            <button type="button" class="pm-icon-btn pm-icon-btn--del" data-be-delete="${i}" title="Eliminar"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>
                         </div>
                     </div>
                 </div>
@@ -34348,8 +34348,8 @@ function _gastoRenderFuenteEfectivo() {
     const guardado = Number((_historicoSumMethod || {})[metodo] || 0);
     const hoy = Number((_cajaDiariaSumMethod || {})[metodo] || 0);
     el.innerHTML = `<div class="gasto-fuente-titulo" style="color:#fbbf24;">👉 ¿De cuál ${escapeHtml(nombre)} sale este gasto? (elige una)</div>
-        <button type="button" class="dpm-method-btn${_gastoFuenteEfectivo === 'hoy' ? ' dpm-method-btn--active' : ''}" data-gasto-fuente="hoy"><span class="dpm-method-icon">📅</span><span>De lo de hoy</span><small class="dpm-method-saldo">${formatMoney(hoy)}</small></button>
-        <button type="button" class="dpm-method-btn${_gastoFuenteEfectivo === 'guardado' ? ' dpm-method-btn--active' : ''}" data-gasto-fuente="guardado"><span class="dpm-method-icon">🗄️</span><span>Del guardado</span><small class="dpm-method-saldo">${formatMoney(guardado)}</small></button>`;
+        <button type="button" class="dpm-method-btn${_gastoFuenteEfectivo === 'hoy' ? ' dpm-method-btn--active' : ''}" data-gasto-fuente="hoy"><span class="dpm-method-icon"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg></span><span>De lo de hoy</span><small class="dpm-method-saldo">${formatMoney(hoy)}</small></button>
+        <button type="button" class="dpm-method-btn${_gastoFuenteEfectivo === 'guardado' ? ' dpm-method-btn--active' : ''}" data-gasto-fuente="guardado"><span class="dpm-method-icon"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg></span><span>Del guardado</span><small class="dpm-method-saldo">${formatMoney(guardado)}</small></button>`;
     if (estabaOculto) { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} }
 }
 function _gastoOrigenDe(metodo, monto) {
@@ -34378,7 +34378,7 @@ function _gastoActualizarOrigen() {
     const partes = (_gastoSplitOn ? _gastoSplitPartes().map((p) => ({ metodo: p.method, monto: p.amount })) : (_gastoSelectedMethod ? [{ metodo: _gastoSelectedMethod, monto }] : [])).filter((p) => p.monto > 0);
     if (prev) {
         // 26 dic 2026, Johan: abajo, en rojo, cómo sale el gasto (cuánto, de dónde, qué día y cómo queda la cuenta).
-        if (!partes.length) prev.innerHTML = '<div class="hg-estado" style="margin-top:12px;">Escribe el monto y escoge de dónde salió la plata.</div>';
+        if (!partes.length) prev.innerHTML = '<div class="hg-estado" style="margin-top:16px;">Escribe el monto y escoge de dónde salió la plata.</div>';
         else {
             const diaTxt = typeof _gastoDiaElegido === 'function' ? _gastoDiaLabel(_gastoDiaElegido()) : '';
             prev.innerHTML = partes.map((p) => {
@@ -34460,7 +34460,7 @@ function renderGastoMethodButtons() {
             <small class="dpm-method-saldo">${o.nota || `hay ${o.hay < 0 ? '−' : ''}${formatMoney(Math.abs(o.hay))}`}</small>
         </button>`;
     }).join('') + (_abiertas ? '' : `<button type="button" class="dpm-method-btn gasto-abrir-cuentas" data-gasto-abrir-cuentas>
-            <span class="dpm-method-icon">🔒</span><span>Otra cuenta</span><small class="dpm-method-saldo" style="color:var(--admin-muted);">pide el PIN primero</small>
+            <span class="dpm-method-icon"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg></span><span>Otra cuenta</span><small class="dpm-method-saldo" style="color:var(--admin-muted);">pide el PIN primero</small>
         </button>`);
     const nota = document.getElementById('gastoFuenteNota');
     if (nota) {
@@ -34806,7 +34806,7 @@ function _gpRender() {
     const visible = cajaAperturaAt > 0 && n > 0;
     el.hidden = !visible;
     if (!visible) { el.innerHTML = ''; return; }
-    el.innerHTML = `<span>🔔 Tienes <strong>${n}</strong> gasto${n === 1 ? '' : 's'} pendiente${n === 1 ? '' : 's'} por registrar</span><button type="button" class="informes-action-btn" id="gastosPendientesVerBtn">Ver</button>`;
+    el.innerHTML = `<span><svg class=fx-i aria-hidden=true><use href=#i-bell /></svg> Tienes <strong>${n}</strong> gasto${n === 1 ? '' : 's'} pendiente${n === 1 ? '' : 's'} por registrar</span><button type="button" class="informes-action-btn" id="gastosPendientesVerBtn">Ver</button>`;
     el.querySelector('#gastosPendientesVerBtn')?.addEventListener('click', () => openGastosPendientesModal());
 }
 function _gpAvisar() {
@@ -34834,7 +34834,7 @@ function openGastoCajaCerradaModal() {
     overlay.className = 'vd-overlay';
     overlay.innerHTML = `<div class="vd-card">
         <button type="button" data-gc="cerrar" class="vd-x" aria-label="Cerrar">×</button>
-        <h3 class="vd-title">🔒 La caja está cerrada</h3>
+        <h3 class="vd-title"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg> La caja está cerrada</h3>
         <p class="vd-text">Los gastos solo se registran con la caja abierta, para que cada peso quede en el cierre del día correcto. Puedes dejar un <strong>recordatorio</strong>: te lo muestro al abrir la próxima caja y lo registras con un toque.</p>
         <div class="vd-body">
             <label class="vd-label" for="gcDesc">¿Qué hay que registrar?</label>
@@ -34884,7 +34884,7 @@ function openGastosPendientesModal() {
     const overlay = document.createElement('div');
     overlay.id = 'gastosPendientesModal';
     overlay.className = 'vd-overlay';
-    const filas = () => _gastosPendientes.map((g) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,0.08);">
+    const filas = () => _gastosPendientes.map((g) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.08);">
             <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:0.88rem;overflow-wrap:anywhere;">${escapeHtml(g.descripcion)}</div>
                 <div class="vd-hint">${g.monto > 0 ? formatMoney(g.monto) : 'Sin monto'}${g.creadoAt ? ' · ' + new Date(g.creadoAt).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : ''}</div></div>
             <button type="button" data-gp="registrar" data-id="${escapeHtml(g.id)}" class="informes-action-btn informes-action-btn--primary">Registrar</button>
@@ -34893,8 +34893,8 @@ function openGastosPendientesModal() {
     const pintar = () => {
         overlay.innerHTML = `<div class="vd-card">
             <button type="button" data-gp="cerrar" class="vd-x" aria-label="Cerrar">×</button>
-            <h3 class="vd-title">🔔 Gastos pendientes por registrar</h3>
-            <p class="vd-text" style="margin-bottom:6px;">Se registran en la caja que está abierta ahora.</p>${filas()}</div>`;
+            <h3 class="vd-title"><svg class=fx-i aria-hidden=true><use href=#i-bell /></svg> Gastos pendientes por registrar</h3>
+            <p class="vd-text" style="margin-bottom:8px;">Se registran en la caja que está abierta ahora.</p>${filas()}</div>`;
     };
     pintar();
     document.body.appendChild(overlay);
@@ -35180,7 +35180,7 @@ function openTrasladoModal(existingData = null, existingId = null) {
     overlay.className = 'vd-overlay';
     overlay.innerHTML = `<div class="vd-card">
         <button type="button" id="trasladoCloseBtn" class="vd-x" aria-label="Cerrar">×</button>
-        <h3 class="vd-title">🔄 ${isEdit ? 'Editar traslado' : 'Traslado entre cuentas'}</h3>
+        <h3 class="vd-title"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> ${isEdit ? 'Editar traslado' : 'Traslado entre cuentas'}</h3>
         <p class="vd-text">Pasa plata de una cuenta a otra. El total no cambia: solo cambia dónde está.</p>
         <div class="vd-body">
             <label class="vd-label" for="trasladoFrom">Desde (origen)</label>
@@ -35290,7 +35290,7 @@ async function openAjusteSaldosModal() {
     const rowsHtml = methods.map((m) => {
         const c = Number(calc[m.id] || 0);
         const color = c > 0 ? '#6ee7b7' : c < 0 ? '#fca5a5' : 'rgba(255,255,255,0.45)';
-        return `<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+        return `<div style="display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
             <div>
                 <div style="font-size:0.88rem;font-weight:700;color:#fff;">${m.icon} ${escapeHtml(m.label)}</div>
                 <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);">Sistema: <span style="color:${color};font-weight:700;">${c === 0 ? '$0' : fmtSigned(c)}</span></div>
@@ -35306,13 +35306,13 @@ async function openAjusteSaldosModal() {
     overlay.className = 'vd-overlay';
     overlay.innerHTML = `<div class="vd-card vd-card--md">
         <button type="button" id="ajusteSaldosClose" class="vd-x" aria-label="Cerrar">×</button>
-        <h3 class="vd-title">⚖️ Ajustar saldos</h3>
+        <h3 class="vd-title"><svg class=fx-i aria-hidden=true><use href=#i-scale /></svg> Ajustar saldos</h3>
         <p class="vd-text">Escribe cuánto hay <strong>realmente</strong> en cada cuenta. Solo se guarda la diferencia como un ajuste: <strong>no cuenta como ingreso ni como gasto</strong>. Deja vacío lo que no quieras cambiar.</p>
         ${cajaAperturaAt ? '<p class="vd-aviso">La caja de hoy está abierta: sus movimientos aún no están en estos saldos y se sumarán al cerrarla. Escribe el saldo real sin contarlos.</p>' : ''}
         ${rowsHtml}
-        <label class="vd-label" for="ajusteSaldosNota" style="display:block;margin-top:12px;">Nota (opcional)</label>
+        <label class="vd-label" for="ajusteSaldosNota" style="display:block;margin-top:16px;">Nota (opcional)</label>
         <input id="ajusteSaldosNota" class="vd-input" type="text" maxlength="200" placeholder="Ej: saldos iniciales / conteo del 21 de septiembre" autocomplete="off" style="margin-top:4px;">
-        <button type="button" id="ajusteSaldosConfirm" class="informes-action-btn informes-action-btn--primary vd-btn" style="margin-top:14px;">Guardar ajuste</button>
+        <button type="button" id="ajusteSaldosConfirm" class="informes-action-btn informes-action-btn--primary vd-btn" style="margin-top:16px;">Guardar ajuste</button>
     </div>`;
     document.body.appendChild(overlay);
 
@@ -36077,9 +36077,9 @@ function renderCajaDiaria() {
         const otroCell = _renderOtroCell(hasUnmatched, '');
         const pedStr = `${domicilioVirtual.deliveryCount} pedido${domicilioVirtual.deliveryCount !== 1 ? 's' : ''}`;
         pinnedDomicilioRow = `<tr style="background:rgba(252,165,165,0.06);border-bottom:1px solid rgba(252,165,165,0.18);">
-            <td class="col-left" style="color:#fca5a5;font-size:0.72rem;white-space:nowrap;">🛵 FIJO</td>
+            <td class="col-left" style="color:#fca5a5;font-size:0.72rem;white-space:nowrap;"><svg class=fx-i aria-hidden=true><use href=#i-bike /></svg> FIJO</td>
             <td class="col-left">
-                <span class="caja-cell-salida">🛵 Gasto domicilios</span>
+                <span class="caja-cell-salida"><svg class=fx-i aria-hidden=true><use href=#i-bike /></svg> Gasto domicilios</span>
                 <span style="color:var(--admin-muted);font-size:0.78rem;"> · ${pedStr}</span>
                 <span style="font-size:0.68rem;opacity:0.55;"> · se registra al cerrar caja</span>
             </td>
@@ -36131,7 +36131,7 @@ function renderCajaDiaria() {
                     !isKnown ? `<td class="caja-cell-entrada" title="${escapeHtml(o.paymentMethod || '')}">${formatMoney(amt)}</td>` : ''
                 );
             }
-            const splitBadge = isSplitOrder ? ' <span style="font-size:0.68rem;background:rgba(251,191,36,0.2);color:#fbbf24;padding:1px 5px;border-radius:4px;font-weight:600;">÷ DIVIDIDO</span>' : '';
+            const splitBadge = isSplitOrder ? ' <span style="font-size:0.68rem;background:rgba(251,191,36,0.2);color:#fbbf24;padding:4px 4px;border-radius:4px;font-weight:600;">÷ DIVIDIDO</span>' : '';
             rows.push(`<tr>
                 <td class="col-left">${hora}</td>
                 <td class="col-left">${baseDesc}${splitBadge}</td>
@@ -36197,8 +36197,8 @@ function renderCajaDiaria() {
             const subStr = g.subcategoria ? ` · ${escapeHtml(g.subcategoria)}` : '';
             const descStr = g.descripcion ? ` · ${escapeHtml(g.descripcion)}` : '';
             const gastoId = escapeHtml(g.id || '');
-            const gastoTicketBtn = gastoId ? `<button type="button" class="mini-btn" data-gasto-ticket="${gastoId}" title="Ver e imprimir ticket" style="margin-left:6px;">🖨️</button>` : '';
-            const gastoDelBtn = gastoId ? `<button type="button" class="mini-btn remove" data-gasto-del="${gastoId}" title="Eliminar gasto" style="margin-left:2px;">🗑️</button>` : '';
+            const gastoTicketBtn = gastoId ? `<button type="button" class="mini-btn" data-gasto-ticket="${gastoId}" title="Ver e imprimir ticket" style="margin-left:8px;"><svg class=fx-i aria-hidden=true><use href=#i-printer /></svg></button>` : '';
+            const gastoDelBtn = gastoId ? `<button type="button" class="mini-btn remove" data-gasto-del="${gastoId}" title="Eliminar gasto" style="margin-left:4px;"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>` : '';
             const origenStr = '';
             const gastoDesc = `<span class="caja-cell-salida">💸 Gasto${catStr}</span>${subStr}${descStr}${origenStr}${gastoTicketBtn}${gastoDelBtn}`;
 
@@ -36236,7 +36236,7 @@ function renderCajaDiaria() {
 
             rows.push(`<tr style="background:rgba(99,102,241,0.06);border-left:3px solid rgba(99,102,241,0.3);">
                 <td class="col-left" style="color:#a5b4fc;">${hora}</td>
-                <td class="col-left"><span class="caja-cell-traslado">🔄 Traslado</span> · ${fromLabel} → ${toLabel}</td>
+                <td class="col-left"><span class="caja-cell-traslado"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Traslado</span> · ${fromLabel} → ${toLabel}</td>
                 ${mTrasladoCells}${otroTrasladoCell}
                 <td style="color:rgba(165,180,252,0.45);font-size:0.8rem;">$0</td>
             </tr>`);
@@ -36311,7 +36311,7 @@ function _renderEfectivoEsperado(sumMethod) {
     const r = efectivoEsperado(_cajaFondoInicial, sumMethod, 'efectivo');
     const signo = (v) => (v < 0 ? '−' : '') + formatMoney(Math.abs(v));
     el.hidden = false;
-    el.innerHTML = `<div class="ee-titulo">💵 Efectivo que debe haber en el cajón <strong>${signo(r.esperado)}</strong></div>
+    el.innerHTML = `<div class="ee-titulo"><svg class=fx-i aria-hidden=true><use href=#i-banknote /></svg> Efectivo que debe haber en el cajón <strong>${signo(r.esperado)}</strong></div>
         <div class="ee-detalle">Fondo ${signo(r.fondo)} <em>(no son ventas)</em> + efectivo de la jornada ${signo(r.efectivoNeto)} (ventas − gastos ± traslados). Lo digital (${signo(r.digital)}) no está en el cajón.</div>`;
 }
 
@@ -36369,12 +36369,12 @@ function _meseroSetCajaGate(cerrada) {
     gate = document.createElement('div');
     gate.id = 'meseroCajaGate';
     gate.setAttribute('role', 'alert');
-    gate.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0c0e18;color:#fff;';
+    gate.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0c0e18;color:#fff;';
     gate.innerHTML = `
-        <div style="font-size:3.4rem;line-height:1;">🔒</div>
+        <div style="font-size:3.4rem;line-height:1;"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg></div>
         <h2 style="margin:0;font-size:1.6rem;">Caja cerrada</h2>
         <p class="empty-state">Todavía no se ha abierto la caja. Pídele al administrador que la abra para poder ingresar y tomar pedidos.</p>
-        <p style="margin:6px 0 0;font-size:0.85rem;color:rgba(255,255,255,0.45);">Esta pantalla se actualiza sola cuando la caja esté abierta.</p>`;
+        <p style="margin:8px 0 0;font-size:0.85rem;color:rgba(255,255,255,0.45);">Esta pantalla se actualiza sola cuando la caja esté abierta.</p>`;
     document.body.appendChild(gate);
 }
 
@@ -36459,8 +36459,8 @@ function _cajonCierreDatos(c) {
 }
 function _cajonCierreHtml(c, modo) {
     const d = _cajonCierreDatos(c);
-    const fila = (a, b, fuerte, color) => `<div style="display:flex;justify-content:space-between;${fuerte ? 'font-weight:700;border-top:1px dashed rgba(255,255,255,0.25);margin-top:3px;padding-top:3px;' : ''}${color ? 'color:' + color + ';' : ''}"><span>${a}</span><span>${b}</span></div>`;
-    const pad = modo === 'ticket' ? 'margin-top:12px;padding-top:8px;border-top:1px dashed #3a2e26;font-size:12px;' : 'padding:10px 20px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.82rem;';
+    const fila = (a, b, fuerte, color) => `<div style="display:flex;justify-content:space-between;${fuerte ? 'font-weight:700;border-top:1px dashed rgba(255,255,255,0.25);margin-top:4px;padding-top:4px;' : ''}${color ? 'color:' + color + ';' : ''}"><span>${a}</span><span>${b}</span></div>`;
+    const pad = modo === 'ticket' ? 'margin-top:16px;padding-top:8px;border-top:1px dashed #3a2e26;font-size:12px;' : 'padding:8px 24px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.82rem;';
     const signo = (v) => (v < 0 ? '−' : '') + formatMoney(Math.abs(v));
     return `<div class="cierre-cajon" style="${pad}"><div style="font-weight:700;letter-spacing:1px;margin-bottom:4px;color:#f3c56a;">EFECTIVO EN EL CAJÓN</div>
         ${d.hayFondo ? fila('Fondo con que se abrió <small>(no son ventas)</small>', formatMoney(d.fondo), false, '#f3c56a') : ''}
@@ -36473,7 +36473,7 @@ function _conteoCierreHtml(c, modo) {
     if (!r) return '';
     const col = r.estado === 'cuadra' ? '#6ee7b7' : (r.estado === 'falta' ? '#fca5a5' : '#fbbf24');
     const txt = r.estado === 'cuadra' ? '✅ Cuadra exacto' : (r.estado === 'falta' ? `⚠️ Faltaron ${formatMoney(-r.dif)}` : `ℹ️ Sobraron ${formatMoney(r.dif)}`);
-    const pad = modo === 'ticket' ? 'margin-top:10px;padding-top:8px;border-top:1px dashed #3a2e26;font-size:12px;' : 'padding:10px 20px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.82rem;';
+    const pad = modo === 'ticket' ? 'margin-top:8px;padding-top:8px;border-top:1px dashed #3a2e26;font-size:12px;' : 'padding:8px 24px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.82rem;';
     const par = (n, e, k) => (Number.isFinite(Number(c[k])) && c[k] !== null && c[k] !== undefined) ? `<div style="display:flex;justify-content:space-between;"><span>${n}</span><span>${formatMoney(Number(c[k]))} / ${formatMoney(Number(c[e]) || 0)}</span></div>` : '';
     const desglose = par('Fondo contado / debía', 'fondoEsperado', 'fondoContado') + par('Entró contado / debía', 'ventasEfectivoEsperado', 'ventasEfectivoContado');
     return `<div class="cierre-conteo" style="${pad}">${desglose}<div style="display:flex;justify-content:space-between;"><span>Efectivo esperado</span><span>${formatMoney(r.esperado)}</span></div>
@@ -36684,15 +36684,15 @@ function _pedirConteoEfectivo(esperadoFondo, esperadoVentas) {
         ov.className = 'vd-overlay';
         const hayFondo = esperadoFondo > 0;
         const campo = (id, titulo, esperado, nota) => `<label style="display:block;text-align:left;margin-top:8px;font-weight:700;font-size:0.85rem;">${titulo}</label>
-            <div style="text-align:left;font-size:0.76rem;opacity:0.7;margin-bottom:3px;">${nota} Debe haber <strong>${escapeHtml(formatMoney(esperado))}</strong></div>
+            <div style="text-align:left;font-size:0.76rem;opacity:0.7;margin-bottom:4px;">${nota} Debe haber <strong>${escapeHtml(formatMoney(esperado))}</strong></div>
             <input id="${id}" class="vd-input" inputmode="numeric" placeholder="Contado" autocomplete="off"><div id="${id}Dif" class="vd-hint"></div>`;
         ov.innerHTML = `<div class="vd-card"><button type="button" class="vd-x" data-ce-cancel aria-label="Cancelar">×</button>
-            <h3 class="vd-title">💵 Cuenta el cajón</h3>
+            <h3 class="vd-title"><svg class=fx-i aria-hidden=true><use href=#i-banknote /></svg> Cuenta el cajón</h3>
             <div class="vd-body">
             ${hayFondo ? campo('_ceFondo', '1) Fondo del cajón', esperadoFondo, 'Lo que había al abrir (no son ventas).') : ''}
             ${campo('_ceVentas', hayFondo ? '2) Efectivo que entró' : 'Efectivo que entró', esperadoVentas, 'Ventas − gastos en efectivo de la jornada.')}
-            <label style="display:flex;gap:8px;align-items:center;margin:12px 0 4px;font-size:0.85rem;"><input type="checkbox" id="_ceImprimir" checked> 🖨️ Imprimir ticket de cierre</label>
-            <button type="button" class="informes-action-btn informes-action-btn--danger-solid vd-btn" data-ce-ok>🔒 Cerrar caja</button>
+            <label style="display:flex;gap:8px;align-items:center;margin:16px 0 4px;font-size:0.85rem;"><input type="checkbox" id="_ceImprimir" checked> <svg class=fx-i aria-hidden=true><use href=#i-printer /></svg> Imprimir ticket de cierre</label>
+            <button type="button" class="informes-action-btn informes-action-btn--danger-solid vd-btn" data-ce-ok><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg> Cerrar caja</button>
             <button type="button" class="informes-action-btn vd-btn" data-ce-skip>Cerrar sin contar</button>
             <button type="button" class="informes-action-btn vd-btn" data-ce-cancel>Volver</button></div></div>`;
         document.body.appendChild(ov);
@@ -36875,10 +36875,10 @@ function _buildCierreTicketHtml(c, dateStr, timeStr) {
     const S  = (txt) => `<span style="color:#c8c0b8;">${txt}</span>`;
     const SV = (txt, color='#f0ead8') => `<span style="color:${color};font-weight:700;">${txt}</span>`;
     const ROW = (label, value, valColor='#f0ead8') =>
-        `<tr><td style="padding:2px 0;word-break:break-word;">${S(label)}</td><td style="text-align:right;padding:2px 0 2px 8px;white-space:nowrap;">${SV(value, valColor)}</td></tr>`;
+        `<tr><td style="padding:4px 0;word-break:break-word;">${S(label)}</td><td style="text-align:right;padding:4px 0 4px 8px;white-space:nowrap;">${SV(value, valColor)}</td></tr>`;
     const DIV = (label, color='#ff9540') =>
-        `<div style="border-top:1px dashed #4a3a2a;margin:8px 0 5px;padding-top:6px;font-weight:700;font-size:11px;letter-spacing:1.5px;color:${color};">${label}</div>`;
-    const LINE = () => `<tr><td colspan="2" style="border-top:1px dashed #3a2e26;padding:2px 0;"></td></tr>`;
+        `<div style="border-top:1px dashed #4a3a2a;margin:8px 0 4px;padding-top:8px;font-weight:700;font-size:11px;letter-spacing:1.5px;color:${color};">${label}</div>`;
+    const LINE = () => `<tr><td colspan="2" style="border-top:1px dashed #3a2e26;padding:4px 0;"></td></tr>`;
 
     // ── INGRESOS por método
     const ingresosRows = allMethodIds
@@ -36893,9 +36893,9 @@ function _buildCierreTicketHtml(c, dateStr, timeStr) {
         const m = findPaymentMethodOrOtro(g.paymentMethod) || { icon: '', label: g.paymentMethod || '' };
         const desc = [g.proveedor, g.descripcion].filter(Boolean).join(' · ') || 'Gasto';
         return `<tr>
-            <td style="padding:2px 0 0;">${S('  ' + escapeHtml(desc))}<br>
+            <td style="padding:4px 0 0;">${S('  ' + escapeHtml(desc))}<br>
                 ${S('  ' + m.icon + ' ' + escapeHtml(m.label))}</td>
-            <td style="text-align:right;padding:2px 0 0 8px;vertical-align:top;white-space:nowrap;">${SV('−' + formatMoney(Number(g.monto || 0)), '#fca5a5')}</td>
+            <td style="text-align:right;padding:4px 0 0 8px;vertical-align:top;white-space:nowrap;">${SV('−' + formatMoney(Number(g.monto || 0)), '#fca5a5')}</td>
         </tr>`;
     }).join('');
 
@@ -36912,8 +36912,8 @@ function _buildCierreTicketHtml(c, dateStr, timeStr) {
             detail = `<br>${S('  Ingresó: ' + formatMoney(ing) + '  Gastó: ' + formatMoney(gas))}`;
         }
         return `<tr>
-            <td style="padding:2px 0;">${S('  ' + m.icon + ' ' + escapeHtml(m.label))}${detail}</td>
-            <td style="text-align:right;padding:2px 0 2px 8px;vertical-align:top;white-space:nowrap;">${SV((net < 0 ? '−' : '') + formatMoney(Math.abs(net)), netColor)}</td>
+            <td style="padding:4px 0;">${S('  ' + m.icon + ' ' + escapeHtml(m.label))}${detail}</td>
+            <td style="text-align:right;padding:4px 0 4px 8px;vertical-align:top;white-space:nowrap;">${SV((net < 0 ? '−' : '') + formatMoney(Math.abs(net)), netColor)}</td>
         </tr>`;
     }).filter(Boolean).join('');
 
@@ -36925,16 +36925,16 @@ function _buildCierreTicketHtml(c, dateStr, timeStr) {
             ${ROW('  TOTAL EGRESOS', '−' + formatMoney(gastosTotal), '#fca5a5')}
         </table>` : '';
 
-    return `<div style="font-family:'Courier New',monospace;font-size:13px;line-height:1.65;color:#f0ead8;background:#1a1412;padding:20px;border-radius:8px;border:1px solid #3a2e26;max-width:340px;">
+    return `<div style="font-family:'Courier New',monospace;font-size:13px;line-height:1.65;color:#f0ead8;background:#1a1412;padding:24px;border-radius:8px;border:1px solid #3a2e26;max-width:340px;">
 
-        <div style="text-align:center;margin-bottom:12px;">
+        <div style="text-align:center;margin-bottom:16px;">
             <div style="font-weight:700;font-size:17px;letter-spacing:3px;color:#ff9540;">${escapeHtml(c.businessName || 'Roal Burger')}</div>
-            ${c.businessAddress ? `<div style="color:#c8c0b8;font-size:11px;margin-top:2px;">${escapeHtml(c.businessAddress)}</div>` : ''}
+            ${c.businessAddress ? `<div style="color:#c8c0b8;font-size:11px;margin-top:4px;">${escapeHtml(c.businessAddress)}</div>` : ''}
             ${c.businessPhone  ? `<div style="color:#c8c0b8;font-size:11px;">Tel: ${escapeHtml(c.businessPhone)}</div>` : ''}
             ${c.businessNit    ? `<div style="color:#c8c0b8;font-size:11px;">NIT: ${escapeHtml(c.businessNit)}</div>` : ''}
         </div>
 
-        <div style="border-top:2px solid #ff9540;border-bottom:2px solid #ff9540;text-align:center;padding:5px 0;margin-bottom:12px;font-weight:700;font-size:13px;color:#ff9540;letter-spacing:3px;">
+        <div style="border-top:2px solid #ff9540;border-bottom:2px solid #ff9540;text-align:center;padding:4px 0;margin-bottom:16px;font-weight:700;font-size:13px;color:#ff9540;letter-spacing:3px;">
             ★  CIERRE DE CAJA  ★
         </div>
 
@@ -36961,7 +36961,7 @@ function _buildCierreTicketHtml(c, dateStr, timeStr) {
             ${arqueoRows || `<tr><td colspan="2" style="color:#c8c0b8;font-size:11px;">Sin movimientos</td></tr>`}
         </table>
 
-        <div style="border-top:2px solid #ff9540;margin-top:12px;padding-top:10px;">
+        <div style="border-top:2px solid #ff9540;margin-top:16px;padding-top:8px;">
             <table style="width:100%;border-collapse:collapse;">
                 <tr>
                     <td style="font-weight:700;font-size:14px;color:#ff9540;letter-spacing:1px;">SALDO NETO CAJA<div style="font-weight:400;font-size:10px;color:#c8c0b8;letter-spacing:0;">ventas − gastos, sin el fondo</div></td>
@@ -36972,7 +36972,7 @@ function _buildCierreTicketHtml(c, dateStr, timeStr) {
         ${_cajonCierreHtml(c, 'ticket')}
         ${_conteoCierreHtml(c, 'ticket')}
 
-        <div style="text-align:center;margin-top:14px;font-size:10px;color:#6a5a4a;border-top:1px dashed #3a2e26;padding-top:8px;letter-spacing:0.5px;">
+        <div style="text-align:center;margin-top:16px;font-size:10px;color:#6a5a4a;border-top:1px dashed #3a2e26;padding-top:8px;letter-spacing:0.5px;">
             DOCUMENTO INTERNO — NO FISCAL<br>
             Generado por Sistema POS ${escapeHtml(brandingState.restaurantName || 'Roal Burger')}
         </div>
@@ -37214,8 +37214,8 @@ function _showCerrarCajaConfirm(onAccept) {
     overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:1rem;';
 
     overlay.innerHTML = `
-        <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:18px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
-            <div style="font-size:2rem;margin-bottom:0.75rem;">🔒</div>
+        <div style="background:#1e1e2e;border:1.5px solid rgba(255,255,255,0.12);border-radius:16px;padding:2rem 1.75rem;max-width:380px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
+            <div style="font-size:2rem;margin-bottom:0.75rem;"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg></div>
             <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">¿Cerrar la caja?</h3>
             <p style="margin:0 0 0.5rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">
                 Esta acción cierra la jornada actual y no se puede deshacer.
@@ -37260,17 +37260,17 @@ function _showFeedbackCierreGate(orders, onDone) {
     overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.72);display:flex;align-items:center;justify-content:center;padding:1rem;';
     const rows = orders.map((order) => {
         const phone = String(order.customerPhoneDigits || order.customerPhone || '').replace(/\D/g, '');
-        return `<div class="fbc-row" data-fbc-order="${escapeHtml(order.id)}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,0.1);">
+        return `<div class="fbc-row" data-fbc-order="${escapeHtml(order.id)}" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.1);">
             <div style="flex:1;min-width:0;text-align:left;">
-                <div style="color:#fff;font-weight:700;font-size:0.9rem;">${escapeHtml(getOrderDisplayCustomerName(order))} <span style="opacity:0.5;font-weight:400;">· ${escapeHtml(order.code)}</span> <span style="font-size:0.7rem;font-weight:600;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.75);">${{ quindio: '🏆 Quindío', cuponera: '🎟️ Cuponera' }[feedbackTipoOrden(order)] || '💛 Fidelización'}</span></div>
-                <button type="button" data-fbc-phone="${escapeHtml(phone)}" title="Tocar para copiar el número" style="margin-top:3px;padding:3px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#fbbf24;font-size:0.82rem;cursor:pointer;">📋 ${escapeHtml(phone)}</button>
+                <div style="color:#fff;font-weight:700;font-size:0.9rem;">${escapeHtml(getOrderDisplayCustomerName(order))} <span style="opacity:0.5;font-weight:400;">· ${escapeHtml(order.code)}</span> <span style="font-size:0.7rem;font-weight:600;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.75);">${{ quindio: '🏆 Quindío', cuponera: '🎟️ Cuponera' }[feedbackTipoOrden(order)] || '💛 Fidelización'}</span></div>
+                <button type="button" data-fbc-phone="${escapeHtml(phone)}" title="Tocar para copiar el número" style="margin-top:4px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#fbbf24;font-size:0.82rem;cursor:pointer;">📋 ${escapeHtml(phone)}</button>
             </div>
-            <button type="button" data-fbc-send="${escapeHtml(order.id)}" style="padding:9px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#ff7a1a,#e8420a);color:#fff;font-weight:700;font-size:0.82rem;cursor:pointer;white-space:nowrap;">Copiar mensaje</button>
+            <button type="button" data-fbc-send="${escapeHtml(order.id)}" style="padding:8px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,#ff7a1a,#e8420a);color:#fff;font-weight:700;font-size:0.82rem;cursor:pointer;white-space:nowrap;">Copiar mensaje</button>
         </div>`;
     }).join('');
     overlay.innerHTML = `
-        <div style="background:#1e1e2e;border:1.5px solid rgba(255,140,40,0.55);border-radius:18px;padding:1.5rem 1.4rem;max-width:460px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
-            <div style="font-size:1.8rem;">⭐</div>
+        <div style="background:#1e1e2e;border:1.5px solid rgba(255,140,40,0.55);border-radius:16px;padding:1.5rem 1.4rem;max-width:460px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.55);text-align:center;">
+            <div style="font-size:1.8rem;"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg></div>
             <h3 style="margin:0.3rem 0 0.3rem;color:#fff;font-size:1.1rem;">Mensajes de feedback pendientes</h3>
             <p style="margin:0 0 0.8rem;color:rgba(255,255,255,0.65);font-size:0.85rem;line-height:1.45;">Envíalos de una vez antes de cerrar la caja: copia el mensaje de cada cliente y mándaselo por WhatsApp.</p>
             <div>${rows}</div>
@@ -37364,19 +37364,19 @@ async function _showAbrirCajaModal() {
 
             <div id="_acHeader" style="text-align:center;margin-bottom:1.25rem;position:relative;">
                 <button type="button" id="_acCloseBtn" class="vd-x" style="top:-4px;right:-4px;" aria-label="Cerrar">×</button>
-                <div style="font-size:2rem;margin-bottom:0.3rem;">📂</div>
+                <div style="font-size:2rem;margin-bottom:0.3rem;"><svg class=fx-i aria-hidden=true><use href=#i-folder /></svg></div>
                 <h3 class="vd-title" style="margin:0;font-size:1.1rem;">Apertura de Caja</h3>
                 <p style="margin:4px 0 0;color:rgba(255,255,255,0.4);font-size:0.76rem;">${fechaStr}</p>
             </div>
 
-            <label style="display:block;color:rgba(255,255,255,0.65);font-size:0.82rem;margin-bottom:5px;">👤 ¿Quién abre la caja?</label>
+            <label style="display:block;color:rgba(255,255,255,0.65);font-size:0.82rem;margin-bottom:4px;"><svg class=fx-i aria-hidden=true><use href=#i-user /></svg> ¿Quién abre la caja?</label>
             <input id="_acNombreInput" type="text" placeholder="Nombre del responsable" autocomplete="off" list="_acNombreDatalist"
-                style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.18);border-radius:10px;color:#fff;padding:10px 12px;font-size:0.9rem;margin-bottom:1.1rem;outline:none;">
+                style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.18);border-radius:8px;color:#fff;padding:8px 16px;font-size:0.9rem;margin-bottom:1.1rem;outline:none;">
             <datalist id="_acNombreDatalist">${_acNombresUsados.map((n) => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
 
             <div id="_acStep1">
-                <div style="background:rgba(243,197,106,0.08);border:1px solid rgba(243,197,106,0.25);border-radius:12px;padding:0.9rem 1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
-                    <span style="color:rgba(255,255,255,0.6);font-size:0.83rem;">💰 Fondo del cajón guardado<br><small style="opacity:.7">con esto arranca el cajón; las ventas se cuentan aparte</small></span>
+                <div style="background:rgba(243,197,106,0.08);border:1px solid rgba(243,197,106,0.25);border-radius:16px;padding:0.9rem 1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
+                    <span style="color:rgba(255,255,255,0.6);font-size:0.83rem;"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Fondo del cajón guardado<br><small style="opacity:.7">con esto arranca el cajón; las ventas se cuentan aparte</small></span>
                     <span style="color:#f3c56a;font-weight:700;font-size:1.1rem;">${formatMoney(savedTotal)}</span>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:0.6rem;">
@@ -37394,23 +37394,23 @@ async function _showAbrirCajaModal() {
                     style="background:none;border:none;color:rgba(255,255,255,0.55);font-size:0.82rem;cursor:pointer;padding:0;margin-bottom:0.75rem;display:flex;align-items:center;gap:4px;">
                     ‹ Volver
                 </button>
-                <div style="color:#f3c56a;font-size:0.75rem;font-weight:700;letter-spacing:1.2px;margin-bottom:6px;">MONEDAS</div>
-                <div id="_acMonedasGrid" style="margin-bottom:10px;"></div>
-                <div style="color:#f3c56a;font-size:0.75rem;font-weight:700;letter-spacing:1.2px;margin-bottom:6px;">BILLETES</div>
-                <div id="_acBilletesGrid" style="margin-bottom:12px;"></div>
-                <div style="color:#94a3b8;font-size:0.75rem;font-weight:700;letter-spacing:1.2px;margin-bottom:6px;">GUARDADOS (caja fuerte / sobre)</div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+                <div style="color:#f3c56a;font-size:0.75rem;font-weight:700;letter-spacing:1.2px;margin-bottom:8px;">MONEDAS</div>
+                <div id="_acMonedasGrid" style="margin-bottom:8px;"></div>
+                <div style="color:#f3c56a;font-size:0.75rem;font-weight:700;letter-spacing:1.2px;margin-bottom:8px;">BILLETES</div>
+                <div id="_acBilletesGrid" style="margin-bottom:16px;"></div>
+                <div style="color:#94a3b8;font-size:0.75rem;font-weight:700;letter-spacing:1.2px;margin-bottom:8px;">GUARDADOS (caja fuerte / sobre)</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
                     <div>
-                        <label style="display:block;color:rgba(255,255,255,0.45);font-size:0.72rem;margin-bottom:3px;">Billetes guardados</label>
+                        <label style="display:block;color:rgba(255,255,255,0.45);font-size:0.72rem;margin-bottom:4px;">Billetes guardados</label>
                         <input id="_acGuardadosBilletes" type="number" min="0" step="1000" inputmode="numeric" placeholder="0"
                             value="${_ccGuardadosBilletes > 0 ? _ccGuardadosBilletes : ''}"
-                            style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.14);border-radius:8px;color:#f3c56a;padding:7px 9px;font-size:0.88rem;font-weight:700;outline:none;">
+                            style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.14);border-radius:8px;color:#f3c56a;padding:8px 8px;font-size:0.88rem;font-weight:700;outline:none;">
                     </div>
                     <div>
-                        <label style="display:block;color:rgba(255,255,255,0.45);font-size:0.72rem;margin-bottom:3px;">Monedas guardadas</label>
+                        <label style="display:block;color:rgba(255,255,255,0.45);font-size:0.72rem;margin-bottom:4px;">Monedas guardadas</label>
                         <input id="_acGuardadasMonedas" type="number" min="0" step="100" inputmode="numeric" placeholder="0"
                             value="${_ccGuardadasMonedas > 0 ? _ccGuardadasMonedas : ''}"
-                            style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.14);border-radius:8px;color:#f3c56a;padding:7px 9px;font-size:0.88rem;font-weight:700;outline:none;">
+                            style="width:100%;box-sizing:border-box;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.14);border-radius:8px;color:#f3c56a;padding:8px 8px;font-size:0.88rem;font-weight:700;outline:none;">
                     </div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 0;border-top:1px dashed rgba(255,255,255,0.14);">
@@ -37444,7 +37444,7 @@ async function _showAbrirCajaModal() {
             return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
                 <span style="color:#888;min-width:75px;font-size:0.82rem;">${formatMoney(d)}</span>
                 <input type="number" data-ac-denom="${d}" value="${count || ''}" placeholder="0" min="0" step="1" inputmode="numeric"
-                    style="width:62px;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.14);border-radius:8px;color:#fff;padding:5px 6px;font-size:0.85rem;text-align:center;">
+                    style="width:62px;background:#0c0e18;border:1.5px solid rgba(255,255,255,0.14);border-radius:8px;color:#fff;padding:4px 8px;font-size:0.85rem;text-align:center;">
                 <span data-ac-sub="${d}" style="color:#f3c56a;font-size:0.82rem;min-width:72px;text-align:right;font-weight:${sub > 0 ? 700 : 400};">${sub > 0 ? formatMoney(sub) : '—'}</span>
             </div>`;
         }).join('');
@@ -37579,12 +37579,12 @@ function _updateCajaEstadoUI() {
         if (!blocker && posCard) {
             blocker = document.createElement('div');
             blocker.id = '_posCajaBlocker';
-            blocker.style.cssText = 'position:absolute;inset:0;z-index:20;background:rgba(8,10,22,0.78);border-radius:inherit;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;backdrop-filter:blur(3px);pointer-events:all;';
+            blocker.style.cssText = 'position:absolute;inset:0;z-index:20;background:rgba(8,10,22,0.78);border-radius:inherit;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;backdrop-filter:blur(3px);pointer-events:all;';
             blocker.innerHTML = `
-                <div style="font-size:2.8rem;line-height:1;">🔒</div>
+                <div style="font-size:2.8rem;line-height:1;"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg></div>
                 <p style="color:#fff;font-size:1.05rem;font-weight:700;margin:0;">Caja cerrada</p>
                 <p style="color:rgba(255,255,255,0.45);font-size:0.82rem;margin:0;text-align:center;max-width:260px;">${esMesero ? 'Pídele al cajero que abra la caja para tomar pedidos' : 'Abre la caja para comenzar la jornada'}</p>
-                ${esMesero ? '' : '<button type="button" id="_posCajaBlockerAbrirBtn" class="informes-action-btn informes-action-btn--primary" style="margin-top:4px;">📂 Abrir Caja</button>'}`;
+                ${esMesero ? '' : '<button type="button" id="_posCajaBlockerAbrirBtn" class="informes-action-btn informes-action-btn--primary" style="margin-top:4px;"><svg class=fx-i aria-hidden=true><use href=#i-folder /></svg> Abrir Caja</button>'}`;
             posCard.appendChild(blocker);
             blocker.querySelector('#_posCajaBlockerAbrirBtn')?.addEventListener('click', () => _showAbrirCajaModal());
         }
@@ -37814,7 +37814,7 @@ function _dineroPintarAviso() {
         el = document.createElement('div'); el.id = 'dineroFalloBanner'; el.className = 'dinero-fallo'; el.setAttribute('role', 'alert');
         const host = document.querySelector('.admin-page') || document.body; host.insertBefore(el, host.firstChild);
     }
-    el.innerHTML = `<span>⚠️ <strong>Los datos de dinero no se leyeron completos</strong> — los saldos y totales pueden estar mal. ${_dineroFallo.replace(/[<>&]/g, '')}</span><button type="button" class="informes-action-btn" data-dinero-reintentar>Reintentar</button>`;
+    el.innerHTML = `<span><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> <strong>Los datos de dinero no se leyeron completos</strong> — los saldos y totales pueden estar mal. ${_dineroFallo.replace(/[<>&]/g, '')}</span><button type="button" class="informes-action-btn" data-dinero-reintentar>Reintentar</button>`;
 }
 // SYNC:dinero-fallo:fin
 
@@ -37941,7 +37941,7 @@ async function renderLibroCierres() {
     // cols: día + fecha + métodos (neto) + [otro] + egresos + total neto + ver
     let totalCols = 2 + methodKeys.length + 3;
 
-    tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center;padding:12px;color:var(--admin-muted);">Cargando…</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center;padding:16px;color:var(--admin-muted);">Cargando…</td></tr>`;
 
     try {
         let cierres = await loadCierresCaja();
@@ -37981,8 +37981,8 @@ async function renderLibroCierres() {
                 <th class="col-left">Día</th>
                 <th class="col-left">Fecha cierre</th>
                 ${methods.map((m) => `<th>${m.icon} ${escapeHtml(m.label)}</th>`).join('')}
-                ${hasOtro ? '<th title="Métodos de pago que ya no existen en Configuración (p. ej. Transferencia eliminada)">🧾 Otro</th>' : ''}
-                <th style="color:#fca5a5;">💸 Egresos</th>
+                ${hasOtro ? '<th title="Métodos de pago que ya no existen en Configuración (p. ej. Transferencia eliminada)"><svg class=fx-i aria-hidden=true><use href=#i-receipt /></svg> Otro</th>' : ''}
+                <th style="color:#fca5a5;"><svg class=fx-i aria-hidden=true><use href=#i-minus-circle /></svg> Egresos</th>
                 <th title="Fila 'Ingresos': bruto del día · fila con egresos y fila TOTALES: neto (bruto − egresos)">Total</th>
                 <th style="text-align:center;"></th>
             </tr>`;
@@ -38120,7 +38120,7 @@ async function renderLibroCierres() {
             const diaStr = dayMs ? DIAS[new Date(dk + 'T12:00:00Z').getUTCDay()] : '—';
             const dl = dayMs ? new Date(dk + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : dk;
 
-            const daySepRow = `<tr style="background:rgba(255,255,255,0.022);border-top:2px solid rgba(255,255,255,0.1);"><td colspan="${totalCols}" style="padding:5px 14px 4px;font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.32);font-weight:700;">${dl}</td></tr>`;
+            const daySepRow = `<tr style="background:rgba(255,255,255,0.022);border-top:2px solid rgba(255,255,255,0.1);"><td colspan="${totalCols}" style="padding:4px 16px 4px;font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.32);font-weight:700;">${dl}</td></tr>`;
 
             // Fila resumen ingresos
             const ingCells = methodKeys.map((k) => {
@@ -38141,7 +38141,7 @@ async function renderLibroCierres() {
 
             const netColor = dg.net >= 0 ? 'var(--admin-accent,#ff9540)' : '#fca5a5';
             const toggleBtn = `<button class="toggle-day-detail" data-group="${groupId}"
-                style="font-size:0.72rem;padding:3px 10px;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;white-space:nowrap;">
+                style="font-size:0.72rem;padding:4px 8px;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.12);border-radius:8px;cursor:pointer;white-space:nowrap;">
                 ▶ Detalle
             </button>`;
 
@@ -38184,7 +38184,7 @@ async function renderLibroCierres() {
                     const cid = escapeHtml(c.id);
                     return `<div class="ht-card">
                         <div class="ht-card-hdr">🧾 Cierre de caja · ${hora}
-                            <button class="btn-ver-cierre" data-cierre-id="${cid}" style="float:right;font-size:0.68rem;padding:2px 8px;background:rgba(255,255,255,0.08);color:#e2d9f3;border:1px solid rgba(255,255,255,0.14);border-radius:5px;cursor:pointer;">👁 Ver</button>
+                            <button class="btn-ver-cierre" data-cierre-id="${cid}" style="float:right;font-size:0.68rem;padding:4px 8px;background:rgba(255,255,255,0.08);color:#e2d9f3;border:1px solid rgba(255,255,255,0.14);border-radius:4px;cursor:pointer;"><svg class=fx-i aria-hidden=true><use href=#i-eye /></svg> Ver</button>
                         </div>
                         <div class="ht-cols">
                             <div class="ht-col">
@@ -38217,8 +38217,8 @@ async function renderLibroCierres() {
                             <span>${desc}${hora ? ` <span class="ht-muted">· ${hora}</span>` : ''}${mObj ? ` <span class="ht-muted">${mObj.icon}</span>` : ''}</span>
                             <span class="ht-egr">
                                 −${formatMoney(Number(item.monto || 0))}
-                                ${gid ? `<button type="button" class="mini-btn" data-gasto-hist-ticket="${gid}" title="Ver e imprimir ticket" style="margin-left:6px;">🖨️</button>` : ''}
-                                ${gid ? `<button type="button" class="mini-btn remove" data-gasto-hist-del="${gid}" title="Eliminar gasto">🗑️</button>` : ''}
+                                ${gid ? `<button type="button" class="mini-btn" data-gasto-hist-ticket="${gid}" title="Ver e imprimir ticket" style="margin-left:8px;"><svg class=fx-i aria-hidden=true><use href=#i-printer /></svg></button>` : ''}
+                                ${gid ? `<button type="button" class="mini-btn remove" data-gasto-hist-del="${gid}" title="Eliminar gasto"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>` : ''}
                             </span>
                         </div>`;
                     }).join('');
@@ -38242,7 +38242,7 @@ async function renderLibroCierres() {
                     return `<div class="ht-card ht-card-tras">
                         <div class="ht-card-hdr">⚖️ Ajuste de saldos${hora ? ' · ' + hora : ''}
                             <span style="float:right;white-space:nowrap;">
-                                <button type="button" class="mini-btn remove" data-ajuste-del="${aid}" title="Eliminar este ajuste">🗑️</button>
+                                <button type="button" class="mini-btn remove" data-ajuste-del="${aid}" title="Eliminar este ajuste"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>
                             </span>
                         </div>
                         ${lines}
@@ -38262,8 +38262,8 @@ async function renderLibroCierres() {
                     return `<div class="ht-card ht-card-tras">
                         <div class="ht-card-hdr">🔄 Traslado${hora ? ' · ' + hora : ''}
                             <span style="float:right;white-space:nowrap;">
-                                <button type="button" class="mini-btn" data-traslado-edit="${tid}" style="margin-right:2px;">✏️</button>
-                                <button type="button" class="mini-btn remove" data-traslado-del="${tid}">🗑️</button>
+                                <button type="button" class="mini-btn" data-traslado-edit="${tid}" style="margin-right:4px;"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg></button>
+                                <button type="button" class="mini-btn remove" data-traslado-del="${tid}"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>
                             </span>
                         </div>
                         <div class="ht-line">
@@ -38276,7 +38276,7 @@ async function renderLibroCierres() {
             }).join('');
 
             const detailRow = `<tr class="day-detail-row" data-day-parent="${groupId}" style="display:none;">
-                <td colspan="${totalCols}" style="padding:0 10px 14px;">
+                <td colspan="${totalCols}" style="padding:0 8px 16px;">
                     <div class="hist-ticket">${ticketCards}</div>
                 </td>
             </tr>`;
@@ -38399,7 +38399,7 @@ async function renderLibroCierres() {
                 const m = methods.find((x) => x.id === k) || { label: k, icon: '' };
                 const v = sumTotals[k] || 0;
                 const color = v > 0 ? '#6ee7b7' : v < 0 ? '#fca5a5' : 'rgba(255,255,255,0.35)';
-                return `<div style="opacity:${v === 0 ? '0.5' : '1'};display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;min-width:110px;">
+                return `<div style="opacity:${v === 0 ? '0.5' : '1'};display:flex;flex-direction:column;gap:4px;padding:8px 16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;min-width:110px;">
                     <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;">${m.icon ? m.icon + ' ' : ''}${m.label}</span>
                     <span style="font-size:1rem;font-weight:700;color:${color};">${v < 0 ? '−' : ''}${v === 0 ? '$0' : formatMoney(Math.abs(v))}</span>
                 </div>`;
@@ -38408,30 +38408,30 @@ async function renderLibroCierres() {
             const chipOtro = hasOtro ? (() => {
                 const v = sumOtro || 0;
                 const color = v > 0 ? '#6ee7b7' : v < 0 ? '#fca5a5' : 'rgba(255,255,255,0.35)';
-                return `<div style="opacity:${v === 0 ? '0.5' : '1'};display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;min-width:110px;" title="Montos guardados con métodos de pago que ya no existen en Configuración (p. ej. Transferencia eliminada)">
-                    <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;">🧾 Otro</span>
+                return `<div style="opacity:${v === 0 ? '0.5' : '1'};display:flex;flex-direction:column;gap:4px;padding:8px 16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;min-width:110px;" title="Montos guardados con métodos de pago que ya no existen en Configuración (p. ej. Transferencia eliminada)">
+                    <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;"><svg class=fx-i aria-hidden=true><use href=#i-receipt /></svg> Otro</span>
                     <span style="font-size:1rem;font-weight:700;color:${color};">${v < 0 ? '−' : ''}${v === 0 ? '$0' : formatMoney(Math.abs(v))}</span>
                 </div>`;
             })() : '';
 
-            const chipIng = grandSumIngresos > 0 ? `<div style="display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:rgba(110,231,183,0.06);border:1px solid rgba(110,231,183,0.18);border-radius:10px;min-width:110px;">
-                <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;">📥 Ingresos</span>
+            const chipIng = grandSumIngresos > 0 ? `<div style="display:flex;flex-direction:column;gap:4px;padding:8px 16px;background:rgba(110,231,183,0.06);border:1px solid rgba(110,231,183,0.18);border-radius:8px;min-width:110px;">
+                <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;"><svg class=fx-i aria-hidden=true><use href=#i-download /></svg> Ingresos</span>
                 <span style="font-size:1rem;font-weight:700;color:#6ee7b7;">${formatMoney(grandSumIngresos)}</span>
             </div>` : '';
 
             const egColor = grandSumEgresos > 0 ? '#fca5a5' : 'rgba(255,255,255,0.35)';
-            const chipEgr = grandSumEgresos > 0 ? `<div style="display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:rgba(252,165,165,0.06);border:1px solid rgba(252,165,165,0.18);border-radius:10px;min-width:110px;">
-                <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;">📤 Egresos</span>
+            const chipEgr = grandSumEgresos > 0 ? `<div style="display:flex;flex-direction:column;gap:4px;padding:8px 16px;background:rgba(252,165,165,0.06);border:1px solid rgba(252,165,165,0.18);border-radius:8px;min-width:110px;">
+                <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;"><svg class=fx-i aria-hidden=true><use href=#i-upload /></svg> Egresos</span>
                 <span style="font-size:1rem;font-weight:700;color:${egColor};">−${formatMoney(grandSumEgresos)}</span>
             </div>` : '';
 
             const ntColor = grandSumTotal >= 0 ? '#ff9540' : '#fca5a5';
-            const chipNet = `<div style="display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:rgba(255,149,64,0.07);border:1px solid rgba(255,149,64,0.22);border-radius:10px;min-width:110px;">
-                <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;">💰 Total Neto${ajustesHistorial.length ? ' <span title="Incluye ajustes de saldo (no son ingresos ni gastos)">⚖️</span>' : ''}</span>
+            const chipNet = `<div style="display:flex;flex-direction:column;gap:4px;padding:8px 16px;background:rgba(255,149,64,0.07);border:1px solid rgba(255,149,64,0.22);border-radius:8px;min-width:110px;">
+                <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Total Neto${ajustesHistorial.length ? ' <span title="Incluye ajustes de saldo (no son ingresos ni gastos)"><svg class=fx-i aria-hidden=true><use href=#i-scale /></svg></span>' : ''}</span>
                 <span style="font-size:1.5rem;font-weight:800;color:${ntColor};">${grandSumTotal < 0 ? '−' : ''}${formatMoney(Math.abs(grandSumTotal))}</span>
             </div>`;
 
-            kpiEl.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;padding:10px 2px 12px;">${chipNet}${chipIng}${chipEgr}${chipMethod}${chipOtro}</div>`;
+            kpiEl.innerHTML = `<div style="grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;padding:8px 4px 16px;">${chipNet}${chipIng}${chipEgr}${chipMethod}${chipOtro}</div>`;
         }
     } catch (err) {
         tbody.innerHTML = `<tr><td class="caja-empty" colspan="${totalCols}">Error al cargar: ${escapeHtml(err.message || 'error')}</td></tr>`;
@@ -38556,7 +38556,7 @@ function _renderLcMeses(lcHead, lcBody, lcFoot) {
                 sub: `${d.getUTCFullYear()} · ${m.dias} cierre${m.dias === 1 ? '' : 's'}`,
                 h: hojaDelDia({ dia: `${m.mes}-01`, hasta: `${m.mes}-31`, cierres: _cM, externos: _eM, normalizar: _normalizePaymentMethodId }) };
         }),
-    }) + '<p style="margin:6px 0 0;font-size:0.78rem;color:var(--admin-muted);">Toca un mes para verlo en Balance.</p>'
+    }) + '<p style="margin:8px 0 0;font-size:0.78rem;color:var(--admin-muted);">Toca un mes para verlo en Balance.</p>'
         : '<div class="hg-estado">Sin registros.</div>';
 }
 
@@ -38798,7 +38798,7 @@ function _saldosGridHtml(porCuenta, total) {
         ${cuentas.map((k, i) => celda(2, i + 2, plata(porCuenta[k]), 'hg-v')).join('')}
         ${celda(2, n + 1, `<span style="color:${total >= 0 ? '#ff9540' : '#fca5a5'};font-size:1.1rem;">${total < 0 ? '−' : ''}${formatMoney(Math.abs(total))}</span>`, 'hg-v hg-tot')}
     </div>
-    <p style="margin:6px 0 12px;font-size:0.78rem;color:var(--admin-muted);">Lo que hay hoy en cada cuenta.</p>`;
+    <p style="margin:8px 0 16px;font-size:0.78rem;color:var(--admin-muted);">Lo que hay hoy en cada cuenta.</p>`;
 }
 
 function _pintarCajaHoja(h) {
@@ -38806,7 +38806,7 @@ function _pintarCajaHoja(h) {
     if (!el) return;
     if (!h) { el.innerHTML = ''; document.getElementById('card-caja-diaria')?.classList.remove('caja-mov-cerrado'); return; }
     el.innerHTML = `
-        <div style="display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin:0 0 10px;">
+        <div style="display:flex;gap:8px 16px;flex-wrap:wrap;align-items:baseline;margin:0 0 8px;">
             <span style="color:var(--admin-muted);font-size:0.8rem;">${Math.max(0, h.pedidos).toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}</span>
         </div>
         ${_hojaTablaHtml(h)}
@@ -38887,8 +38887,8 @@ function _renderLcHoja() {
 
     const atajos = [['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Esta semana'], ['mes', 'Este mes'], ['mesant', 'Mes pasado']];
     wrap.innerHTML = `
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px;">
-            <button type="button" class="informes-action-btn" data-lc-hoja-mover="-1" aria-label="Anterior">◀</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 16px;">
+            <button type="button" class="informes-action-btn" data-lc-hoja-mover="-1" aria-label="Anterior"><svg class=fx-i aria-hidden=true><use href=#i-chevron-left /></svg></button>
             <div class="cierre-drp">
                 <button type="button" class="cierre-drp-btn${unDia ? '' : ' active'}" data-lc-hoja-drp>📅 ${escapeHtml(etiquetaRango)}</button>
                 <div class="cierre-drp-panel" style="display:${_lcHojaDrp ? 'flex' : 'none'};">
@@ -38898,12 +38898,12 @@ function _renderLcHoja() {
                     <button type="button" class="informes-action-btn informes-action-btn--primary" data-lc-hoja-ver>Ver</button>
                 </div>
             </div>
-            <button type="button" class="informes-action-btn" data-lc-hoja-mover="1" aria-label="Siguiente">▶</button>
+            <button type="button" class="informes-action-btn" data-lc-hoja-mover="1" aria-label="Siguiente"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg></button>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}${unDia ? '' : ` · ${h.cierres.length} cierre${h.cierres.length === 1 ? '' : 's'}`}</span>
         </div>
         ${_hojaTablaHtml({ ...h, click: h.cierres.length ? 'cierre' : null })}
-        ${h.cierres.length ? `<p style="margin:6px 0 0;font-size:0.78rem;color:var(--admin-muted);">${h.cierres.length === 1 ? 'Toca la hoja para ver la factura del cierre de caja.' : 'Toca un cierre en Movimientos para ver su factura.'}</p>` : ''}
-        <div style="margin:12px 0;">${estado}</div>
+        ${h.cierres.length ? `<p style="margin:8px 0 0;font-size:0.78rem;color:var(--admin-muted);">${h.cierres.length === 1 ? 'Toca la hoja para ver la factura del cierre de caja.' : 'Toca un cierre en Movimientos para ver su factura.'}</p>` : ''}
+        <div style="margin:16px 0;">${estado}</div>
         <button type="button" class="hg-plegar" data-lc-hoja-mov aria-expanded="${_lcHojaMov}">${_lcHojaMov ? '▼' : '▶'} Movimientos (${filas.length})</button>
         <div class="caja-ledger-wrap" style="${_lcHojaMov ? '' : 'display:none;'}margin-top:8px;">
             <table class="caja-ledger-table">
@@ -39112,8 +39112,8 @@ function _gastoDetalleItemHtml(g, i, soloVer = false) {
         ${soloVer ? `<div class="gd-meta" style="text-transform:none;">Cuenta: ${escapeHtml((cuentas.find((m) => m.id === actual) || {}).label || actual || '—')}</div>` : `<div class="gd-acciones">
             <select class="vd-input gd-cuenta" data-gd-cuenta="${i}" data-gd-actual="${escapeHtml(actual)}" aria-label="Cuenta de la que salió">${opciones}</select>
             <button type="button" class="informes-action-btn informes-action-btn--primary" data-gd-guardar="${i}" disabled>Guardar</button>
-            ${g.paymentMethod === 'split' ? '' : `<button type="button" class="informes-action-btn" data-gd-editar="${i}" aria-label="Editar gasto completo">✏️ Editar</button>`}
-            <button type="button" class="informes-action-btn informes-action-btn--danger" data-gd-borrar="${i}" aria-label="Borrar gasto">🗑️ Borrar</button>
+            ${g.paymentMethod === 'split' ? '' : `<button type="button" class="informes-action-btn" data-gd-editar="${i}" aria-label="Editar gasto completo"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg> Editar</button>`}
+            <button type="button" class="informes-action-btn informes-action-btn--danger" data-gd-borrar="${i}" aria-label="Borrar gasto"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg> Borrar</button>
         </div>`}
     </div>`;
 }
@@ -39215,7 +39215,7 @@ function _openResumenCierreModal(closureId, closureDoc) {
         <div class="gd-caja" style="max-width:760px;">
             <div class="gd-cab">
                 <div>
-                    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Cierre de hoy</div>
+                    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:4px;">Cierre de hoy</div>
                     <div style="font-size:1rem;font-weight:700;color:#fff;">${escapeHtml(fecha)}</div>
                     <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">Se pasa solo a Roal Caja, con el detalle de cada gasto.</div>
                 </div>
@@ -39224,13 +39224,13 @@ function _openResumenCierreModal(closureId, closureDoc) {
             <div class="gd-lista">
                 ${_hojaTablaHtml(h)}
                 ${otro}
-                <div class="gasto-paso" style="margin:14px 0 4px;">Gastos por fuera de la caja</div>
+                <div class="gasto-paso" style="margin:16px 0 4px;">Gastos por fuera de la caja</div>
                 ${fuera.length ? fuera.map(itemFuera).join('') : '<div class="hg-estado">Hoy no hubo gastos por fuera de la caja.</div>'}
                 <div id="rcResultado"></div>
             </div>
             <div class="gd-pie" style="justify-content:flex-end;gap:8px;flex-wrap:wrap;">
                 <button type="button" class="informes-action-btn" data-rc-cerrar>Cerrar</button>
-                <button type="button" class="informes-action-btn informes-action-btn--primary" id="rcLlenarBtn">📋 Llenar Roal Caja</button>
+                <button type="button" class="informes-action-btn informes-action-btn--primary" id="rcLlenarBtn"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Llenar Roal Caja</button>
             </div>
         </div>`;
         document.body.appendChild(overlay);
@@ -39249,12 +39249,12 @@ function _openResumenCierreModal(closureId, closureDoc) {
                 if (r.ok) {
                     btn.textContent = '✓ Roal Caja lleno';
                     const detMsg = !r.detalle ? '' : r.detalle.ok
-                        ? `<div style="font-size:0.78rem;color:#6ee7b7;margin:6px 0 0;">✓ Detalle del día en la pestaña «Detalle» (${Number(r.detalle.filas) || 0} filas).</div>`
-                        : '<div style="font-size:0.78rem;color:#fbbf24;margin:6px 0 0;">Las filas E y S quedaron, pero el detalle no se pudo escribir. Toca otra vez para reintentar.</div>';
+                        ? `<div style="font-size:0.78rem;color:#6ee7b7;margin:8px 0 0;"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Detalle del día en la pestaña «Detalle» (${Number(r.detalle.filas) || 0} filas).</div>`
+                        : '<div style="font-size:0.78rem;color:#fbbf24;margin:8px 0 0;">Las filas E y S quedaron, pero el detalle no se pudo escribir. Toca otra vez para reintentar.</div>';
                     if (r.detalle && !r.detalle.ok) { btn.disabled = false; btn.textContent = '🔁 Reintentar detalle'; }
                     out.innerHTML = `<div class="gasto-paso" style="margin:16px 0 4px;color:#6ee7b7;">✓ Así quedó en Roal Caja (${escapeHtml(r.tab || '')}, fila ${Number(r.fila) || ''})</div>${detMsg}
                         ${_hojaTablaHtml(hojaDesdeFilasRoalCaja(r.leido))}
-                        <a class="informes-action-btn informes-action-btn--primary" href="${escapeHtml(roalCajaUrl)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;margin-top:10px;">🧾 Abrir Roal Caja</a>`;
+                        <a class="informes-action-btn informes-action-btn--primary" href="${escapeHtml(roalCajaUrl)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;margin-top:8px;">🧾 Abrir Roal Caja</a>`;
                     return;
                 }
                 btn.disabled = false; btn.textContent = '📋 Llenar Roal Caja';
@@ -39263,10 +39263,10 @@ function _openResumenCierreModal(closureId, closureDoc) {
                     : r.error === 'fuera-de-rango' ? 'Este día no está en ninguna hoja de Roal Caja (va del 16 dic 2026 al 31 dic 2027).'
                     : r.error === 'sin-fila' ? 'No encontré la fila de este día en la hoja de Roal Caja. Ábrela y revisa que el día esté.'
                     : 'No se pudo llenar Roal Caja. Intenta de nuevo.';
-                out.innerHTML = `<div class="hg-estado bad" style="margin-top:14px;">${msg}</div>`;
+                out.innerHTML = `<div class="hg-estado bad" style="margin-top:16px;">${msg}</div>`;
             } catch (err) {
                 btn.disabled = false; btn.textContent = '📋 Llenar Roal Caja';
-                out.innerHTML = `<div class="hg-estado bad" style="margin-top:14px;">No se pudo llenar Roal Caja: ${escapeHtml(err?.message || 'error')}.</div>`;
+                out.innerHTML = `<div class="hg-estado bad" style="margin-top:16px;">No se pudo llenar Roal Caja: ${escapeHtml(err?.message || 'error')}.</div>`;
             }
         });
     });
@@ -39296,7 +39296,7 @@ function _pintarGastosDetalle() {
     <div class="gd-caja">
         <div class="gd-cab">
             <div>
-                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Gastos</div>
+                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:4px;">Gastos</div>
                 <div style="font-size:1rem;font-weight:700;color:#fff;text-transform:capitalize;">${escapeHtml(rango)}</div>
                 <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">${gastos.length} gasto${gastos.length === 1 ? '' : 's'} · ${soloVer ? 'para corregir uno, ve a Balance' : 'edítalo, cámbiale la cuenta o bórralo si te equivocaste'}</div>
             </div>
@@ -39389,8 +39389,8 @@ function _renderLcBalHoja() {
     const etiqueta = unDia ? fechaLarga(h.dia) : `${corta(h.dia)} – ${corta(h.hasta)}`;
     const atajos = [['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Esta semana'], ['mes', 'Este mes'], ['mesant', 'Mes pasado']];
     wrap.innerHTML = `
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px;">
-            <button type="button" class="informes-action-btn" data-lc-bal-mover="-1" aria-label="Anterior">◀</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 16px;">
+            <button type="button" class="informes-action-btn" data-lc-bal-mover="-1" aria-label="Anterior"><svg class=fx-i aria-hidden=true><use href=#i-chevron-left /></svg></button>
             <div class="cierre-drp">
                 <button type="button" class="cierre-drp-btn active" data-lc-bal-drp>📅 ${escapeHtml(etiqueta)}</button>
                 <div class="cierre-drp-panel" style="display:${_lcBalDrp ? 'flex' : 'none'};">
@@ -39400,11 +39400,11 @@ function _renderLcBalHoja() {
                     <button type="button" class="informes-action-btn informes-action-btn--primary" data-lc-bal-ver>Ver</button>
                 </div>
             </div>
-            <button type="button" class="informes-action-btn" data-lc-bal-mover="1" aria-label="Siguiente">▶</button>
+            <button type="button" class="informes-action-btn" data-lc-bal-mover="1" aria-label="Siguiente"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg></button>
             <span style="color:var(--admin-muted);font-size:0.8rem;">${h.pedidos.toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'} · ${h.gastos.length} gasto${h.gastos.length === 1 ? '' : 's'}</span>
         </div>
         ${_hojaTablaHtml({ ...h, gastosClick: h.gastos.length > 0, habia: saldosBal ? saldosBal.habia : null, ajuste: saldosBal ? saldosBal.ajuste : null })}
-        ${h.gastos.length ? '<p style="margin:6px 0 14px;font-size:0.78rem;color:var(--admin-muted);">Toca «Sale» para ver cada gasto, cambiarle la cuenta o borrarlo.</p>' : '<div style="height:14px;"></div>'}`;
+        ${h.gastos.length ? '<p style="margin:8px 0 16px;font-size:0.78rem;color:var(--admin-muted);">Toca «Sale» para ver cada gasto, cambiarle la cuenta o borrarlo.</p>' : '<div style="height:14px;"></div>'}`;
     return { desde: h.dia, hasta: h.hasta };
 }
 
@@ -39518,7 +39518,7 @@ function gastosVistaHtml({ gastos = [], gastosMes = [], desde, hasta, preset, ca
         <div class="gv-barra">
             <div class="gv-presets">${presets.map(([k, t]) => `<button type="button" class="date-preset-btn${preset === k ? ' active' : ''}" data-gv-preset="${k}">${t}</button>`).join('')}</div>
             <div class="gv-rango">${esc(rango)}</div>
-            <button type="button" class="informes-action-btn informes-action-btn--primary" data-gv-registrar>💸 Registrar gasto</button>
+            <button type="button" class="informes-action-btn informes-action-btn--primary" data-gv-registrar><svg class=fx-i aria-hidden=true><use href=#i-minus-circle /></svg> Registrar gasto</button>
         </div>
         ${hoja}
         <section class="gv-bloque">
@@ -39630,7 +39630,7 @@ function _openPagosFijosEditar() {
         overlay.innerHTML = `<div class="gd-caja">
             <div class="gd-cab">
                 <div>
-                    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Pagos fijos</div>
+                    <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:4px;">Pagos fijos</div>
                     <div style="font-size:1rem;font-weight:700;color:#fff;">Lo que se paga cada mes</div>
                     <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;">Un gasto del mes que tenga alguna de las palabras cuenta como pagado.</div>
                 </div>
@@ -39641,7 +39641,7 @@ function _openPagosFijosEditar() {
                     <input class="vd-input" data-pf-campo="icon" data-pf-i="${i}" value="${escapeHtml(it.icon || '')}" maxlength="4" aria-label="Ícono" style="width:56px;text-align:center;">
                     <input class="vd-input" data-pf-campo="nombre" data-pf-i="${i}" value="${escapeHtml(it.nombre || '')}" maxlength="30" placeholder="Nombre" aria-label="Nombre">
                     <input class="vd-input" data-pf-campo="palabras" data-pf-i="${i}" value="${escapeHtml(it.palabras || '')}" maxlength="120" placeholder="Palabras, separadas por coma" aria-label="Palabras">
-                    <button type="button" class="pm-icon-btn pm-icon-btn--del" data-pf-quitar="${i}" title="Quitar">🗑</button>
+                    <button type="button" class="pm-icon-btn pm-icon-btn--del" data-pf-quitar="${i}" title="Quitar"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>
                 </div>`).join('') || '<div class="hg-estado">La lista está vacía.</div>'}
                 <button type="button" class="informes-action-btn" data-pf-agregar>＋ Agregar pago fijo</button>
             </div>
@@ -39772,10 +39772,10 @@ function cierreMesHtml({ c, mesNombre = '', hoja = '', estado = null, puedeSigui
     const r = c.reparto;
     const chip = estado
         ? `<span class="cm-estado ok">🔒 Cerrado el ${esc(estado.el)}${estado.por ? ` · ${esc(estado.por)}` : ''}</span>`
-        : '<span class="cm-estado">⏳ Sin cerrar</span>';
+        : '<span class="cm-estado"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Sin cerrar</span>';
     const boton = estado
-        ? '<button type="button" class="informes-action-btn" data-cm-enviar>📤 Enviar otra vez a Roal Caja</button>'
-        : '<button type="button" class="informes-action-btn informes-action-btn--primary" data-cm-cerrar>🔒 Cerrar el mes</button>';
+        ? '<button type="button" class="informes-action-btn" data-cm-enviar><svg class=fx-i aria-hidden=true><use href=#i-upload /></svg> Enviar otra vez a Roal Caja</button>'
+        : '<button type="button" class="informes-action-btn informes-action-btn--primary" data-cm-cerrar><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg> Cerrar el mes</button>';
     const fijosHtml = c.fijos.length ? c.fijos.map((p) => `<div class="gv-pf ${p.pagado ? 'gv-pf--ok' : 'gv-pf--pend'}">
             <span class="gv-pf-ic">${p.pagado ? '✅' : '⏳'}</span>
             <span class="gv-pf-txt"><b>${esc(p.icon ? `${p.icon} ${p.nombre}` : p.nombre)}</b><small>${p.pagado ? `Pagado el ${esc(new Date(`${p.dia}T12:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', ''))}` : 'No se pagó este mes'}</small></span>
@@ -39795,9 +39795,9 @@ function cierreMesHtml({ c, mesNombre = '', hoja = '', estado = null, puedeSigui
     return `
     <div class="gv cm">
         <div class="gv-barra">
-            <button type="button" class="informes-action-btn" data-cm-mover="-1" aria-label="Mes anterior">◀</button>
+            <button type="button" class="informes-action-btn" data-cm-mover="-1" aria-label="Mes anterior"><svg class=fx-i aria-hidden=true><use href=#i-chevron-left /></svg></button>
             <div class="gv-rango">${esc(mesNombre)}</div>
-            <button type="button" class="informes-action-btn" data-cm-mover="1" aria-label="Mes siguiente"${puedeSiguiente ? '' : ' disabled'}>▶</button>
+            <button type="button" class="informes-action-btn" data-cm-mover="1" aria-label="Mes siguiente"${puedeSiguiente ? '' : ' disabled'}><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg></button>
             ${chip}
             ${boton}
         </div>
@@ -39954,10 +39954,10 @@ async function _cmAntesDeAbrirCaja() {
         overlay.id = '_cmGateOverlay';
         overlay.className = 'vd-overlay';
         overlay.innerHTML = `<div class="vd-card" style="max-width:420px;padding:1.75rem;text-align:center;">
-            <div style="font-size:2rem;margin-bottom:0.5rem;">📅</div>
+            <div style="font-size:2rem;margin-bottom:0.5rem;"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg></div>
             <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">Antes de abrir: cierre de ${escapeHtml(_cmNombreMes(mes).toLowerCase())}</h3>
             <p style="margin:0 0 1.1rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">Empezó un mes nuevo. Primero se cierra el mes anterior: ventas, gastos, sueldos, proveedores y utilidad. Queda guardado y se manda a Roal Caja.</p>
-            <button type="button" class="informes-action-btn informes-action-btn--primary" data-cm-gate-ver style="width:100%;margin-bottom:8px;">🔒 Ver y cerrar el mes</button>
+            <button type="button" class="informes-action-btn informes-action-btn--primary" data-cm-gate-ver style="width:100%;margin-bottom:8px;"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg> Ver y cerrar el mes</button>
             <button type="button" class="informes-action-btn" data-cm-gate-luego style="width:100%;">Abrir la caja y cerrarlo después</button>
         </div>`;
         document.body.appendChild(overlay);
@@ -40068,15 +40068,15 @@ function _pintarDiaDetalle() {
     const hora = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '');
     const items = [
         ...h.cierres.map((c) => `<div class="gd-item hg-click" data-dia-cierre="${escapeHtml(c.id || '')}" style="background:rgba(110,231,183,0.05);border-color:rgba(110,231,183,0.16);">
-            <div class="gd-fila"><div><div class="gd-titulo">🧾 Cierre de caja · ${hora(_tsMs(c.closedAt))}</div>
+            <div class="gd-fila"><div><div class="gd-titulo"><svg class=fx-i aria-hidden=true><use href=#i-receipt /></svg> Cierre de caja · ${hora(_tsMs(c.closedAt))}</div>
             <div class="gd-meta" style="text-transform:none;">${(Number(c.transactionCount || 0) - Number(c.voidedCount || 0)).toLocaleString('es-CO')} ventas · toca para ver la factura</div></div>
             <div class="gd-monto" style="color:#6ee7b7;">${formatMoney(Number(c.ingresosTotal ?? c.grandTotal ?? 0))}</div></div></div>`),
         ...delDia(_trasladosState).map((t) => `<div class="gd-item" style="background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.1);">
-            <div class="gd-fila"><div><div class="gd-titulo">🔄 Traslado · ${hora(_tsMs(t.registradoAt))}</div>
+            <div class="gd-fila"><div><div class="gd-titulo"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Traslado · ${hora(_tsMs(t.registradoAt))}</div>
             <div class="gd-meta" style="text-transform:none;">${etiq(t.methodFrom)} → ${etiq(t.methodTo)}</div></div>
             <div class="gd-monto" style="color:rgba(255,255,255,0.8);">${formatMoney(Number(t.monto || 0))}</div></div></div>`),
         ...delDia(_ajustesSaldoState).map((a) => `<div class="gd-item" style="background:rgba(250,204,21,0.05);border-color:rgba(250,204,21,0.18);">
-            <div class="gd-fila"><div><div class="gd-titulo">⚖️ Ajuste de saldo · ${hora(_tsMs(a.registradoAt))}</div>
+            <div class="gd-fila"><div><div class="gd-titulo"><svg class=fx-i aria-hidden=true><use href=#i-scale /></svg> Ajuste de saldo · ${hora(_tsMs(a.registradoAt))}</div>
             <div class="gd-meta" style="text-transform:none;">${Object.entries(a.porMetodo || {}).filter(([, v]) => Number(v)).map(([k, v]) => `${etiq(k)} ${Number(v) > 0 ? '+' : '−'}${formatMoney(Math.abs(Number(v)))}`).join(' · ') || 'Sin detalle'}</div></div></div></div>`),
     ];
     const fecha = new Date(`${dk}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -40084,7 +40084,7 @@ function _pintarDiaDetalle() {
     <div class="gd-caja" style="max-width:720px;">
         <div class="gd-cab">
             <div>
-                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Balance del día</div>
+                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:4px;">Balance del día</div>
                 <div style="font-size:1rem;font-weight:700;color:#fff;text-transform:capitalize;">${escapeHtml(fecha)}</div>
             </div>
             <button type="button" data-dia-cerrar style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
@@ -40235,7 +40235,7 @@ function _renderLcTable() {
         if (_saldosGrid && window.CajaSaldos) {
             const methods = getPaymentMethods().filter((m) => m.id !== 'split');
             const sal = window.CajaSaldos.calcularSaldosHistorial({ cierres: _cierresCajaState, gastos: [..._gastosExternosState, ..._trasladosState, ..._ajustesSaldoState], methodKeys: methods.map((m) => m.id) });
-            const chip = (lbl, v, grande) => `<div style="display:flex;flex-direction:column;gap:2px;padding:8px 14px;background:${grande ? 'rgba(255,149,64,0.07)' : 'rgba(255,255,255,0.04)'};border:1px solid ${grande ? 'rgba(255,149,64,0.22)' : 'rgba(255,255,255,0.08)'};border-radius:10px;min-width:110px;">
+            const chip = (lbl, v, grande) => `<div style="display:flex;flex-direction:column;gap:4px;padding:8px 16px;background:${grande ? 'rgba(255,149,64,0.07)' : 'rgba(255,255,255,0.04)'};border:1px solid ${grande ? 'rgba(255,149,64,0.22)' : 'rgba(255,255,255,0.08)'};border-radius:8px;min-width:110px;">
                 <span style="font-size:0.68rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;">${lbl}</span>
                 <span style="font-size:${grande ? '1.5rem' : '1rem'};font-weight:${grande ? 800 : 700};color:${grande ? (v >= 0 ? '#ff9540' : '#fca5a5') : (v > 0 ? '#6ee7b7' : v < 0 ? '#fca5a5' : 'rgba(255,255,255,0.35)')};">${v < 0 ? '−' : ''}${formatMoney(Math.abs(v))}</span>
             </div>`;
@@ -40310,7 +40310,7 @@ function _renderLcTable() {
             <td style="color:${(acum[dk] || 0) >= 0 ? 'rgba(255,255,255,0.85)' : '#fca5a5'};font-weight:700;">${(acum[dk] || 0) < 0 ? '−' : ''}${formatMoney(Math.abs(acum[dk] || 0))}</td>
             <td style="text-align:center;">
                 <button class="lc-toggle-detail" data-gid="${gid}"
-                    style="font-size:0.72rem;padding:3px 10px;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;white-space:nowrap;">
+                    style="font-size:0.72rem;padding:4px 8px;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.12);border-radius:8px;cursor:pointer;white-space:nowrap;">
                     ▶ Ver
                 </button>
             </td>
@@ -40364,7 +40364,7 @@ function _renderLcTable() {
                 }).join(' · ');
                 return `<tr class="lc-det-row" data-gid="${gid}" style="display:none;background:rgba(250,204,21,0.05);font-size:0.82rem;">
                     <td class="col-left" style="padding-left:24px;color:rgba(255,255,255,0.55);">
-                        <span style="font-size:0.68rem;color:#fde68a;display:block;">⚖️ Ajuste de saldo · ${hora}</span>
+                        <span style="font-size:0.68rem;color:#fde68a;display:block;"><svg class=fx-i aria-hidden=true><use href=#i-scale /></svg> Ajuste de saldo · ${hora}</span>
                         ${partes || 'Sin detalle'}
                     </td>
                     <td style="color:var(--admin-muted);">—</td>
@@ -40383,7 +40383,7 @@ function _renderLcTable() {
                 const toLbl   = tM ? `${tM.icon} ${escapeHtml(tM.label)}` : escapeHtml(t.methodTo   || '?');
                 return `<tr class="lc-det-row" data-gid="${gid}" style="display:none;background:rgba(99,102,241,0.05);font-size:0.82rem;">
                     <td class="col-left" style="padding-left:24px;color:rgba(255,255,255,0.55);">
-                        <span style="font-size:0.68rem;color:#a5b4fc;display:block;">🔄 Traslado · ${hora}</span>
+                        <span style="font-size:0.68rem;color:#a5b4fc;display:block;"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Traslado · ${hora}</span>
                         ${fromLbl} → ${toLbl}
                     </td>
                     <td style="color:var(--admin-muted);">—</td>
@@ -40399,7 +40399,7 @@ function _renderLcTable() {
     }).join('');
 
     if (lcFoot) lcFoot.innerHTML = (pAju !== 0 ? `<tr>
-        <td class="col-left foot-label" title="Correcciones de saldo hechas con «Ajustar saldos»: mueven el saldo, no son ingreso ni egreso">⚖️ AJUSTES DE SALDO</td>
+        <td class="col-left foot-label" title="Correcciones de saldo hechas con «Ajustar saldos»: mueven el saldo, no son ingreso ni egreso"><svg class=fx-i aria-hidden=true><use href=#i-scale /></svg> AJUSTES DE SALDO</td>
         <td></td>
         <td></td>
         <td class="foot-total" style="color:#fde68a;">${pAju < 0 ? '−' : '+'}${formatMoney(Math.abs(pAju))}</td>
@@ -40467,13 +40467,13 @@ function _openCierreDetalleModal(c) {
         .filter((m) => Number(ingresosMethod[m.id] || 0) > 0)
         .map((m) => {
             const v = Number(ingresosMethod[m.id]);
-            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(110,231,183,0.06);border-radius:8px;margin-bottom:4px;">
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:rgba(110,231,183,0.06);border-radius:8px;margin-bottom:4px;">
                 <span style="font-size:0.85rem;color:rgba(255,255,255,0.7);">${m.icon ? m.icon + ' ' : ''}${escapeHtml(m.label)}</span>
                 <span style="font-size:0.9rem;font-weight:700;color:#6ee7b7;">+${formatMoney(v)}</span>
             </div>`;
         }).join('') || `<div class="empty-state">Sin movimientos</div>`;
 
-    const ingTotalRow = `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:rgba(110,231,183,0.1);border-radius:8px;border:1px solid rgba(110,231,183,0.2);margin-top:6px;">
+    const ingTotalRow = `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:rgba(110,231,183,0.1);border-radius:8px;border:1px solid rgba(110,231,183,0.2);margin-top:8px;">
         <span style="font-size:0.85rem;font-weight:700;color:rgba(255,255,255,0.85);">TOTAL INGRESOS</span>
         <span style="font-size:1rem;font-weight:700;color:#6ee7b7;">+${formatMoney(ingresosTotal)}</span>
     </div>`;
@@ -40486,18 +40486,18 @@ function _openCierreDetalleModal(c) {
             const catIcon = catObj ? catObj.icon : '💸';
             const catLabel = (catObj ? catObj.nombre : (g.categoria || 'Gasto')) + (g.subcategoria ? ' · ' + g.subcategoria : '');
             const desc = [g.proveedor, g.descripcion].filter(Boolean).join(' · ');
-            return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 12px;background:rgba(252,165,165,0.06);border-radius:8px;margin-bottom:4px;gap:8px;">
+            return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 16px;background:rgba(252,165,165,0.06);border-radius:8px;margin-bottom:4px;gap:8px;">
                 <div style="flex:1;min-width:0;">
                     <div style="font-size:0.82rem;font-weight:600;color:#fca5a5;">${catIcon} ${escapeHtml(catLabel)}</div>
-                    ${desc ? `<div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(desc)}</div>` : ''}
-                    <div style="font-size:0.72rem;color:rgba(255,255,255,0.3);margin-top:1px;">${mG.icon ? mG.icon + ' ' : ''}${escapeHtml(mG.label)}</div>
+                    ${desc ? `<div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(desc)}</div>` : ''}
+                    <div style="font-size:0.72rem;color:rgba(255,255,255,0.3);margin-top:4px;">${mG.icon ? mG.icon + ' ' : ''}${escapeHtml(mG.label)}</div>
                 </div>
                 <span style="font-size:0.9rem;font-weight:700;color:#fca5a5;white-space:nowrap;">−${formatMoney(Number(g.monto || 0))}</span>
             </div>`;
         }).join('')
         : `<div class="empty-state">Sin egresos</div>`;
 
-    const gasTotalRow = gastosTotal > 0 ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:rgba(252,165,165,0.1);border-radius:8px;border:1px solid rgba(252,165,165,0.2);margin-top:6px;">
+    const gasTotalRow = gastosTotal > 0 ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:rgba(252,165,165,0.1);border-radius:8px;border:1px solid rgba(252,165,165,0.2);margin-top:8px;">
         <span style="font-size:0.85rem;font-weight:700;color:rgba(255,255,255,0.85);">TOTAL EGRESOS</span>
         <span style="font-size:1rem;font-weight:700;color:#fca5a5;">−${formatMoney(gastosTotal)}</span>
     </div>` : '';
@@ -40511,7 +40511,7 @@ function _openCierreDetalleModal(c) {
         if (ing === 0 && gas === 0) return '';
         const m = findPaymentMethodOrOtro(k) || { icon: '', label: k };
         const netColor = net > 0 ? '#6ee7b7' : net < 0 ? '#fca5a5' : 'rgba(255,255,255,0.4)';
-        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-radius:8px;margin-bottom:3px;background:rgba(255,255,255,0.03);">
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-radius:8px;margin-bottom:4px;background:rgba(255,255,255,0.03);">
             <span style="font-size:0.82rem;color:rgba(255,255,255,0.6);">${m.icon ? m.icon + ' ' : ''}${escapeHtml(m.label)}</span>
             <span style="font-size:0.85rem;font-weight:700;color:${netColor};">${net < 0 ? '−' : ''}${net === 0 ? '$0' : formatMoney(Math.abs(net))}</span>
         </div>`;
@@ -40523,13 +40523,13 @@ function _openCierreDetalleModal(c) {
     overlay.id = 'cierreDetalleModal';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:15000;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:1rem;';
     overlay.innerHTML = `
-    <div style="background:#14172a;border:1.5px solid rgba(255,255,255,0.1);border-radius:20px;width:100%;max-width:480px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,0.7);overflow:hidden;">
+    <div style="background:#14172a;border:1.5px solid rgba(255,255,255,0.1);border-radius:24px;width:100%;max-width:480px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,0.7);overflow:hidden;">
         <!-- Header -->
-        <div style="padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0;">
+        <div style="padding:16px 24px 16px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0;">
             <div>
-                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:3px;">Cierre de Caja</div>
+                <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,0.35);margin-bottom:4px;">Cierre de Caja</div>
                 <div style="font-size:1rem;font-weight:700;color:#fff;text-transform:capitalize;">${escapeHtml(fechaLarga)}</div>
-                <div style="display:flex;gap:16px;margin-top:6px;flex-wrap:wrap;">
+                <div style="display:flex;gap:16px;margin-top:8px;flex-wrap:wrap;">
                     ${horaApertura ? `<span style="font-size:0.75rem;color:rgba(255,255,255,0.4);">Apertura: <strong style="color:rgba(255,255,255,0.6);">${horaApertura}</strong></span>` : ''}
                     <span style="font-size:0.75rem;color:rgba(255,255,255,0.4);">Cierre: <strong style="color:rgba(255,255,255,0.6);">${horaCierre}</strong></span>
                     <span style="font-size:0.75rem;color:rgba(255,255,255,0.4);">Transacciones: <strong style="color:rgba(255,255,255,0.6);">${cobradas}</strong></span>
@@ -40537,36 +40537,36 @@ function _openCierreDetalleModal(c) {
                     ${c.aperturaBy ? `<span style="font-size:0.75rem;color:rgba(255,255,255,0.4);">Cajero: <strong style="color:rgba(255,255,255,0.6);">${escapeHtml(String(c.aperturaBy))}</strong></span>` : ''}
                 </div>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
                 <button id="_cierreDetalleCerrar" style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.5rem;cursor:pointer;line-height:1;" aria-label="Cerrar">×</button>
-                <button id="_cierreDetallePrint" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:8px;color:rgba(255,255,255,0.65);font-size:0.72rem;font-weight:600;cursor:pointer;padding:4px 10px;white-space:nowrap;">🖨️ Imprimir</button>
+                <button id="_cierreDetallePrint" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);border-radius:8px;color:rgba(255,255,255,0.65);font-size:0.72rem;font-weight:600;cursor:pointer;padding:4px 8px;white-space:nowrap;"><svg class=fx-i aria-hidden=true><use href=#i-printer /></svg> Imprimir</button>
             </div>
         </div>
         <!-- Scrollable body -->
-        <div style="overflow-y:auto;flex:1;padding:16px 20px 20px;display:flex;flex-direction:column;gap:16px;">
+        <div style="overflow-y:auto;flex:1;padding:16px 24px 24px;display:flex;flex-direction:column;gap:16px;">
             <!-- Ingresos -->
             <div>
-                <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#6ee7b7;font-weight:700;margin-bottom:8px;">📥 Ingresos por método</div>
+                <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#6ee7b7;font-weight:700;margin-bottom:8px;"><svg class=fx-i aria-hidden=true><use href=#i-download /></svg> Ingresos por método</div>
                 ${ingRows}
                 ${ingTotalRow}
             </div>
             <!-- Egresos -->
             <div>
-                <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#fca5a5;font-weight:700;margin-bottom:8px;">📤 Egresos / Gastos</div>
+                <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:#fca5a5;font-weight:700;margin-bottom:8px;"><svg class=fx-i aria-hidden=true><use href=#i-upload /></svg> Egresos / Gastos</div>
                 ${gasRows}
                 ${gasTotalRow}
             </div>
             <!-- Arqueo -->
             <div>
-                <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.5);font-weight:700;margin-bottom:8px;">🗂 Arqueo de caja (neto por método)</div>
+                <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.5);font-weight:700;margin-bottom:8px;">Arqueo de caja (neto por método)</div>
                 ${arqueoRows || `<div class="empty-state">Sin movimientos</div>`}
             </div>
         </div>
         ${_cajonCierreHtml(c, 'detalle')}
         ${_conteoCierreHtml(c, 'detalle')}
         <!-- Footer total neto -->
-        <div style="padding:14px 20px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:rgba(255,149,64,0.05);">
-            <span style="font-size:0.9rem;font-weight:700;color:rgba(255,255,255,0.8);text-transform:uppercase;letter-spacing:0.5px;">💰 Saldo Neto Caja</span>
+        <div style="padding:16px 24px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:rgba(255,149,64,0.05);">
+            <span style="font-size:0.9rem;font-weight:700;color:rgba(255,255,255,0.8);text-transform:uppercase;letter-spacing:0.5px;"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Saldo Neto Caja</span>
             <span style="font-size:1.25rem;font-weight:800;color:${netColor};">${grandTotal < 0 ? '−' : ''}${formatMoney(Math.abs(grandTotal))}</span>
         </div>
     </div>`;
@@ -41142,7 +41142,7 @@ async function _toggleMeseroHistorial(token) {
     if (!box.hidden) { box.hidden = true; return; }
 
     box.hidden = false;
-    box.innerHTML = `<p style="color:var(--admin-muted);font-size:0.8rem;padding:6px 0;">Cargando...</p>`;
+    box.innerHTML = `<p style="color:var(--admin-muted);font-size:0.8rem;padding:8px 0;">Cargando...</p>`;
     try {
         // Sin orderBy: un solo filtro de igualdad no exige indice compuesto; se ordena en JS.
         const snap = await firebaseDb.collection(MESERO_SESIONES_COLLECTION)
@@ -41157,11 +41157,11 @@ async function _toggleMeseroHistorial(token) {
                     Abrió ${escapeHtml(formatOrderTime(s.abiertoAt))}
                     ${s.cerradoAt
                         ? `· Cerró ${escapeHtml(formatOrderTime(s.cerradoAt))}`
-                        : '· <span class="mesero-history-open">🟢 En curso</span>'}
+                        : '· <span class="mesero-history-open">En curso</span>'}
                 </span>
             </div>`).join('') : `<p class="empty-state">Sin turnos registrados.</p>`;
     } catch (err) {
-        box.innerHTML = `<p style="color:#fca5a5;font-size:0.8rem;padding:6px 0;">Error al cargar historial: ${escapeHtml(err.message || '')}</p>`;
+        box.innerHTML = `<p style="color:#fca5a5;font-size:0.8rem;padding:8px 0;">Error al cargar historial: ${escapeHtml(err.message || '')}</p>`;
     }
 }
 
@@ -41542,7 +41542,7 @@ function renderCostosFijosPanel() {
             <input type="text" inputmode="numeric" class="costo-fijo-monto cat-new-input-name" value="${Number(it.monto || 0)}" style="max-width:140px;text-align:right;">
             <button type="button" class="pm-icon-btn pm-icon-btn--del" data-costo-del="${escapeHtml(it.id)}" title="Eliminar costo">🗑</button>
         </div>`).join('') || `<p class="empty-state">No hay costos fijos. Agrega uno nuevo.</p>`)
-        + `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;font-weight:800;font-size:0.95rem;">
+        + `<div style="display:flex;justify-content:space-between;align-items:center;padding-top:16px;font-weight:800;font-size:0.95rem;">
             <span>Total costos fijos</span><span>${formatMoney(total)}</span>
         </div>`;
 
@@ -41609,38 +41609,38 @@ function renderFinanzasEnVivo() {
     const mesLbl = new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
 
     body.innerHTML = `
-        <div style="display:grid;gap:10px;font-size:0.92rem;">
-            <div style="display:flex;justify-content:space-between;gap:12px;">
+        <div style="display:grid;gap:8px;font-size:0.92rem;">
+            <div style="display:flex;justify-content:space-between;gap:16px;">
                 <span style="color:var(--admin-muted);">Suma de costos fijos</span>
                 <strong>${formatMoney(costosFijos)}</strong>
             </div>
-            <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;">
+            <div style="display:flex;justify-content:space-between;gap:16px;align-items:baseline;">
                 <span style="color:var(--admin-muted);">Mínimo viable</span>
                 <span><strong>${formatMoney(minimoViable)}</strong>
                     <span style="color:var(--admin-muted);font-size:0.8rem;">= ${formatMoney(costosFijos)} ÷ ${margen}%</span></span>
             </div>
-            <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;">
+            <div style="display:flex;justify-content:space-between;gap:16px;align-items:baseline;">
                 <span style="color:var(--admin-muted);">Ventas reales de ${escapeHtml(mesLbl)}</span>
                 <span><strong>${formatMoney(ventasMes)}</strong>
                     <span style="color:var(--admin-muted);font-size:0.8rem;">solo jornadas cerradas</span></span>
             </div>
-            <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);margin-top:4px;">
+            <div style="display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);margin-top:4px;">
                 <span style="font-weight:700;">Resultado antes de Retiro Socio
                     <span style="color:var(--admin-muted);font-size:0.72rem;font-weight:400;">para decidir sueldo</span></span>
                 <strong style="color:${antesColor};font-size:1.15rem;">${resultadoAntesDeRetiro < 0 ? '−' : ''}${formatMoney(Math.abs(resultadoAntesDeRetiro))}</strong>
             </div>
-            <div style="display:flex;justify-content:space-between;gap:12px;font-size:0.82rem;">
+            <div style="display:flex;justify-content:space-between;gap:16px;font-size:0.82rem;">
                 <span style="color:var(--admin-muted);">Retiro Socio del mes</span>
                 <span style="color:var(--admin-muted);">${retiroSocioMes > 0 ? '−' : ''}${formatMoney(retiroSocioMes)}</span>
             </div>
-            <div style="display:flex;justify-content:space-between;gap:12px;font-size:0.82rem;">
+            <div style="display:flex;justify-content:space-between;gap:16px;font-size:0.82rem;">
                 <span style="color:var(--admin-muted);">Resultado Neto Final</span>
                 <span style="color:${finalColor};opacity:0.9;">${resultadoNetoFinal < 0 ? '−' : ''}${formatMoney(Math.abs(resultadoNetoFinal))}</span>
             </div>
         </div>
         <div style="margin-top:16px;">
-            <div style="height:14px;background:rgba(255,255,255,0.08);border-radius:7px;overflow:hidden;">
-                <div style="height:100%;width:${barPct}%;background:var(--admin-accent,#ff9540);border-radius:7px;"></div>
+            <div style="height:14px;background:rgba(255,255,255,0.08);border-radius:8px;overflow:hidden;">
+                <div style="height:100%;width:${barPct}%;background:var(--admin-accent,#ff9540);border-radius:8px;"></div>
             </div>
             <p style="margin:8px 0 0;font-weight:700;">Llevas ${avance}% del mínimo viable este mes</p>
         </div>`;
@@ -41796,8 +41796,8 @@ function renderGastosInformes() {
             <td><span class="caja-method-badge">${method ? `${method.icon} ${escapeHtml(method.label)}` : escapeHtml(g.paymentMethod || '—')}</span></td>
             <td class="caja-cell-salida">${formatMoney(Number(g.monto || 0))}</td>
             <td>
-                ${gastoId ? `<button type="button" class="mini-btn" data-gasto-informe-ticket="${gastoId}" title="Ver e imprimir ticket">🖨️</button>` : ''}
-                ${gastoId ? `<button type="button" class="mini-btn remove" data-gasto-informe-del="${gastoId}" title="Eliminar gasto">🗑️</button>` : ''}
+                ${gastoId ? `<button type="button" class="mini-btn" data-gasto-informe-ticket="${gastoId}" title="Ver e imprimir ticket"><svg class=fx-i aria-hidden=true><use href=#i-printer /></svg></button>` : ''}
+                ${gastoId ? `<button type="button" class="mini-btn remove" data-gasto-informe-del="${gastoId}" title="Eliminar gasto"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button>` : ''}
             </td>
         </tr>`;
     }).join('');
@@ -41809,8 +41809,8 @@ function renderGastosInformes() {
             <strong>Total: ${formatMoney(grandTotal)}</strong>
         </div>
         ${gastos.length === 0 ? '<p class="caja-empty">No hay gastos registrados para el período seleccionado.</p>' : `
-        <div class="table-scroll-hint">⇆ Desliza para ver todo</div>
-        <div class="caja-ledger-wrap" style="margin-top:12px;">
+        <div class="table-scroll-hint"><svg class=fx-i aria-hidden=true><use href=#i-arrows /></svg> Desliza para ver todo</div>
+        <div class="caja-ledger-wrap" style="margin-top:16px;">
             <table class="caja-ledger-table gi-table">
                 <thead><tr>
                     <th class="col-left">Fecha</th>
@@ -42267,7 +42267,7 @@ function _icmRenderColMap() {
         const cur = _icmColMap[h] || '_skip';
         return `
         <span class="icm-colmap-src" title="${escapeHtml(h)}">${escapeHtml(h)}</span>
-        <span class="icm-colmap-arrow">→</span>
+        <span class="icm-colmap-arrow"><svg class=fx-i aria-hidden=true><use href=#i-arrow-right /></svg></span>
         <select class="icm-colmap-select" data-src-col="${escapeHtml(h)}">
             ${opts.replace(`value="${cur}"`, `value="${cur}" selected`)}
         </select>`;
@@ -42999,7 +42999,7 @@ async function _cuponeraEncuestaHTML() {
     try {
         const snap = await firebaseDb.collection('encuestas_pedido').where('tipo', '==', 'cuponera').get();
         const docs = snap.docs.map((d) => d.data());
-        const titulo = '<div class="met-section-title" style="margin-top:22px;">💬 Feedback de la cuponera</div>';
+        const titulo = '<div class="met-section-title" style="margin-top:24px;"><svg class=fx-i aria-hidden=true><use href=#i-message /></svg> Feedback de la cuponera</div>';
         if (!docs.length) return `${titulo}<p class="admin-hint">Aún no hay respuestas. El mensaje de WhatsApp sale solo en los pendientes de Feedback cuando un pedido lleva bono.</p>`;
         const dist = (get, etiquetas) => {
             const c = {};
@@ -43007,11 +43007,11 @@ async function _cuponeraEncuestaHTML() {
             return _cpanaBarrasHTML(c, Object.values(etiquetas).filter((e) => c[e]));
         };
         const sat = docs.filter((x) => x.q1 === 'brutal' || x.q1 === 'muy_buena').length;
-        const pregunta = (t, h) => `<div class="met-section-title" style="margin-top:12px;">${t}</div>${h}`;
+        const pregunta = (t, h) => `<div class="met-section-title" style="margin-top:16px;">${t}</div>${h}`;
         const textos = (campo) => docs.map((x) => String(x[campo] || '').trim()).filter(Boolean);
-        const lista = (arr) => (arr.length ? `<ul class="admin-hint" style="margin:6px 0 0 18px;">${arr.slice(0, 40).map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '<p class="admin-hint">Sin comentarios.</p>');
+        const lista = (arr) => (arr.length ? `<ul class="admin-hint" style="margin:8px 0 0 16px;">${arr.slice(0, 40).map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '<p class="admin-hint">Sin comentarios.</p>');
         return `${titulo}
-            <div class="met-kpi-row" style="margin-bottom:12px;">
+            <div class="met-kpi-row" style="margin-bottom:16px;">
                 <div class="met-kpi-card met-kpi-card--hi"><span class="met-kpi-val">${docs.length}</span><span class="met-kpi-lbl">Respuestas</span></div>
                 <div class="met-kpi-card met-kpi-card--green"><span class="met-kpi-val">${Math.round((sat / docs.length) * 100)}%</span><span class="met-kpi-lbl">Sabor brutal o muy bueno</span></div>
             </div>
@@ -43091,8 +43091,8 @@ async function renderMetricasCuponera() {
         const compraronOtros = cuponeros.filter((c) => c.compraOtros).length;
         const nCli = cuponeros.length;
         const clientesHTML = `
-            <div class="met-section-title" style="margin-top:22px;">👥 Clientes de la cuponera</div>
-            <div class="met-kpi-row" style="margin-bottom:12px;">
+            <div class="met-section-title" style="margin-top:24px;"><svg class=fx-i aria-hidden=true><use href=#i-users /></svg> Clientes de la cuponera</div>
+            <div class="met-kpi-row" style="margin-bottom:16px;">
                 <div class="met-kpi-card met-kpi-card--hi"><span class="met-kpi-val">${nCli}</span><span class="met-kpi-lbl">Clientes que canjearon</span><span class="met-kpi-sub">cada persona cuenta aparte</span></div>
                 <div class="met-kpi-card met-kpi-card--green"><span class="met-kpi-val">${nuevos.length}</span><span class="met-kpi-lbl">Clientes nuevos</span><span class="met-kpi-sub">su 1.er pedido fue con bono</span></div>
                 <div class="met-kpi-card met-kpi-card--purple"><span class="met-kpi-val">${volvieron.length}</span><span class="met-kpi-lbl">Nuevos que volvieron</span><span class="met-kpi-sub">${pct(volvieron.length, nuevos.length)} de los nuevos</span></div>
@@ -43100,16 +43100,16 @@ async function renderMetricasCuponera() {
             </div>
             <div class="met-section-title">Clientes nuevos por día</div>
             ${nuevos.length ? _cpanaBarrasHTML(nuevosDiaConteo, Object.keys(nuevosDiaConteo)) : '<p class="admin-hint">Aún no hay clientes nuevos con bono.</p>'}
-            <div class="met-section-title" style="margin-top:12px;">Clientes nuevos por día de la semana</div>
+            <div class="met-section-title" style="margin-top:16px;">Clientes nuevos por día de la semana</div>
             ${nuevos.length ? _cpanaBarrasHTML(nuevosSemanaConteo, Object.keys(nuevosSemanaConteo)) : '<p class="admin-hint">—</p>'}
-            <div class="met-section-title" style="margin-top:12px;">Clientes nuevos por mes</div>
+            <div class="met-section-title" style="margin-top:16px;">Clientes nuevos por mes</div>
             ${nuevos.length ? _cpanaBarrasHTML(nuevosMes, Object.keys(nuevosMes).sort()) : '<p class="admin-hint">—</p>'}
-            <div class="met-section-title" style="margin-top:12px;">¿Qué tan recurrentes son los nuevos?</div>
+            <div class="met-section-title" style="margin-top:16px;">¿Qué tan recurrentes son los nuevos?</div>
             ${nuevos.length ? _cpanaBarrasHTML(recurrencia, Object.keys(recurrencia)) : '<p class="admin-hint">—</p>'}
-            <div class="met-section-title" style="margin-top:12px;">Bonos canjeados por cliente</div>
+            <div class="met-section-title" style="margin-top:16px;">Bonos canjeados por cliente</div>
             ${nCli ? _cpanaBarrasHTML(bonosCli, Object.keys(bonosCli)) : '<p class="admin-hint">—</p>'}
-            <div class="met-section-title" style="margin-top:16px;">💰 Lo que gastan además del bono</div>
-            <div class="met-kpi-row" style="margin-bottom:12px;">
+            <div class="met-section-title" style="margin-top:16px;"><svg class=fx-i aria-hidden=true><use href=#i-wallet /></svg> Lo que gastan además del bono</div>
+            <div class="met-kpi-row" style="margin-bottom:16px;">
                 <div class="met-kpi-card"><span class="met-kpi-val">${compraronOtros}</span><span class="met-kpi-lbl">Compraron algo más</span><span class="met-kpi-sub">${pct(compraronOtros, nCli)} de los clientes</span></div>
                 <div class="met-kpi-card met-kpi-card--green"><span class="met-kpi-val">$${nf(adicionalMismoTot)}</span><span class="met-kpi-lbl">Extra en el mismo pedido</span><span class="met-kpi-sub">productos que no son del bono</span></div>
                 <div class="met-kpi-card met-kpi-card--purple"><span class="met-kpi-val">$${nf(otrosTot)}</span><span class="met-kpi-lbl">Pedidos posteriores sin bono</span><span class="met-kpi-sub">compras normales después del 1.er bono</span></div>
@@ -43144,7 +43144,7 @@ async function renderMetricasCuponera() {
             ${total ? _cpanaBarrasHTML(porTipo) : vacio}
             <div class="met-section-title" style="margin-top:16px;">Dónde piden (domicilios)</div>
             ${total ? _cpanaBarrasHTML(porZona) : vacio}
-            <p class="admin-hint" style="margin-top:12px;">La zona sale de la dirección escrita en el pedido, así que es aproximada.</p>
+            <p class="admin-hint" style="margin-top:16px;">La zona sale de la dirección escrita en el pedido, así que es aproximada.</p>
             ${clientesHTML}
             ${await _cuponeraEncuestaHTML()}`;
     } catch (err) {
@@ -43181,7 +43181,7 @@ function _cpanaRenderPendientes(camp, cupones) {
             <td>${escapeHtml(c.telefono)}</td>
             <td>${_cpanaSeleccionHtml(c, camp.notaCocina)}</td>
             <td>${_cpanaFmtFecha(c.emitidoAt)}</td>
-            <td>${recordado ? `<span class="cpana-recordado">✓ ${_cpanaFmtFecha(recordado)}</span>` : '<span class="admin-hint">—</span>'}</td>
+            <td>${recordado ? `<span class="cpana-recordado"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> ${_cpanaFmtFecha(recordado)}</span>` : '<span class="admin-hint">—</span>'}</td>
             <td>${_cpanaHistorialHtml(c)}</td>
             <td style="white-space:nowrap;">
                 <a class="pm-icon-btn" href="${escapeHtml(_cpanaRecordatorioLink(c, camp))}" target="_blank" rel="noopener">Recordar por WhatsApp</a>
@@ -43240,7 +43240,7 @@ async function renderCuponPanaCanjeadosHoy() {
         return;
     }
     const tituloDe = (id) => _cpanaCampanas.find((x) => x.id === id)?.titulo || id;
-    body.innerHTML = `<p class="admin-hint" style="margin:0 0 10px;">Solo un administrador puede revertir, y solo canjes de hoy. El cupón vuelve a "activo" y queda registrado quién lo revirtió y por qué.</p>
+    body.innerHTML = `<p class="admin-hint" style="margin:0 0 8px;">Solo un administrador puede revertir, y solo canjes de hoy. El cupón vuelve a "activo" y queda registrado quién lo revirtió y por qué.</p>
     <div class="cpana-table-wrap"><table class="cpana-table">
         <thead><tr><th>Código</th><th>Campaña</th><th>Nombre</th><th>Instagram</th><th>Selección</th><th>Canjeado</th><th>Historial</th><th></th></tr></thead>
         <tbody>${cupones.map((c) => `<tr>
@@ -43365,7 +43365,7 @@ function renderCuponPanaTemporadas() {
         return;
     }
     const now = Date.now();
-    body.innerHTML = `<p class="admin-hint" style="margin:0 0 12px;line-height:1.5;">Cada semana debería agotarse antes del jueves 00:00 (hora Colombia). Duración recomendada de una temporada: mínimo ${S.SEMANAS_MIN}, máximo ${S.SEMANAS_MAX} semanas.${sinTemporada ? ` ${sinTemporada} campaña(s) sin temporada no aparecen aquí.` : ''}</p>`
+    body.innerHTML = `<p class="admin-hint" style="margin:0 0 16px;line-height:1.5;">Cada semana debería agotarse antes del jueves 00:00 (hora Colombia). Duración recomendada de una temporada: mínimo ${S.SEMANAS_MIN}, máximo ${S.SEMANAS_MAX} semanas.${sinTemporada ? ` ${sinTemporada} campaña(s) sin temporada no aparecen aquí.` : ''}</p>`
         + [...grupos.entries()].map(([temporada, campanas]) => {
             const r = S.semaforoTemporada(campanas, now);
             const porId = new Map(campanas.map((c) => [c.id, c]));
@@ -43387,7 +43387,7 @@ function renderCuponPanaTemporadas() {
                     <span class="cpana-camp-meta">${escapeHtml(_CPANA_SEMAFORO_TEXTO[r.color])}</span>
                 </div>
                 <div class="cpana-camp-meta" style="margin-bottom:8px;">Semana ${r.semanas} de la temporada (mínimo ${S.SEMANAS_MIN}, máximo ${S.SEMANAS_MAX})${r.bajoMinimo ? ' · aún bajo el mínimo' : ''}
-                    ${r.alLimite ? ' · <span class="cpana-temp-aviso">⚠️ Temporada al límite</span>' : ''}</div>
+                    ${r.alLimite ? ' · <span class="cpana-temp-aviso"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Temporada al límite</span>' : ''}</div>
                 <div class="cpana-table-wrap"><table class="cpana-table">
                     <thead><tr><th>Semana</th><th>Campaña</th><th>Cupos</th><th>Agotada</th><th>Resultado</th></tr></thead>
                     <tbody>${filas}</tbody>
@@ -43778,7 +43778,7 @@ function _cpanaRenderResumenYAvisos() {
     if (box) {
         box.innerHTML = avisos.length
             ? `<p>Antes de activar, revisa (no impide guardar):</p><ul>${avisos.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`
-            : '<p class="cpana-avisos-ok">✓ Todo listo para activar: foto, precio de referencia y nombres para el cliente.</p>';
+            : '<p class="cpana-avisos-ok"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Todo listo para activar: foto, precio de referencia y nombres para el cliente.</p>';
     }
 }
 
@@ -43800,7 +43800,7 @@ function _cpanaRenderPreview() {
             <div class="cpv-hero">
                 ${fotoSrc ? `<img src="${escapeHtml(fotoSrc)}" alt="">` : ''}
                 <div class="cpv-hero-body">
-                    <span class="cpv-sello">🔐 FUERA DEL MENÚ</span>
+                    <span class="cpv-sello"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg> FUERA DEL MENÚ</span>
                     <p class="cpv-titulo">${escapeHtml(titulo)}</p>
                     ${c.descripcion ? `<p class="cpv-desc">${escapeHtml(c.descripcion)}</p>` : ''}
                 </div>
@@ -43823,7 +43823,7 @@ function _cpanaRenderPreview() {
                 <div class="cpv-ticket">
                     ${fotoSrc ? `<img class="cpv-ticket-foto" src="${escapeHtml(fotoSrc)}" alt="">` : ''}
                     <div class="cpv-ticket-top">
-                        <div class="cpv-kicker">🔐 FUERA DEL MENÚ</div>
+                        <div class="cpv-kicker"><svg class=fx-i aria-hidden=true><use href=#i-lock /></svg> FUERA DEL MENÚ</div>
                         <div class="cpv-ticket-head"><span class="cpv-ticket-title">${escapeHtml(titulo)}</span><span class="cpv-ticket-price">${money(c.precio)}</span></div>
                         <p class="cpv-ticket-comp">Para: <strong>Tu cliente</strong><br>${escapeHtml(items.join(' + '))}</p>
                     </div>
@@ -44865,9 +44865,9 @@ function pubPintarBotones(body) {
     const copiarImg = typeof navigator !== 'undefined' && navigator.clipboard && typeof ClipboardItem !== 'undefined';
     if (pubState.formato === 'historia') {
         zona.innerHTML = `<div class="pub-acciones">
-            <button type="button" class="section-action-btn primary" data-pub-accion="historia_ya">🚀 Subir ya a historias (Instagram y Facebook)</button>
-            ${copiarImg ? '<button type="button" class="informes-action-btn" data-pub-accion="copiar_img">📋 Copiar imagen</button>' : ''}
-            ${compartir ? '<button type="button" class="informes-action-btn" data-pub-accion="compartir">📲 Compartir (WhatsApp, TikTok)</button>' : ''}
+            <button type="button" class="section-action-btn primary" data-pub-accion="historia_ya">Subir ya a historias (Instagram y Facebook)</button>
+            ${copiarImg ? '<button type="button" class="informes-action-btn" data-pub-accion="copiar_img"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Copiar imagen</button>' : ''}
+            ${compartir ? '<button type="button" class="informes-action-btn" data-pub-accion="compartir"><svg class=fx-i aria-hidden=true><use href=#i-send /></svg> Compartir (WhatsApp, TikTok)</button>' : ''}
             <button type="button" class="informes-action-btn" data-pub-accion="descargar">⬇️ Descargar</button>
         </div>`;
         return;
@@ -44876,8 +44876,8 @@ function pubPintarBotones(body) {
     const texto = h && h.datosDe ? pubCopyPost(h.datosDe()) : '';
     zona.innerHTML = `<div class="admin-field full"><label for="pubCopy">Copy del post</label><textarea id="pubCopy" rows="9" data-pub-copy>${escapeHtml(texto)}</textarea></div>
         <div class="pub-acciones">
-            <button type="button" class="section-action-btn primary" data-pub-accion="whatsapp">📲 Enviar a WhatsApp (imagen + texto)</button>
-            <button type="button" class="informes-action-btn" data-pub-accion="copiar_txt">📋 Copiar texto</button>
+            <button type="button" class="section-action-btn primary" data-pub-accion="whatsapp"><svg class=fx-i aria-hidden=true><use href=#i-send /></svg> Enviar a WhatsApp (imagen + texto)</button>
+            <button type="button" class="informes-action-btn" data-pub-accion="copiar_txt"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Copiar texto</button>
             <button type="button" class="informes-action-btn" data-pub-accion="descargar">⬇️ Descargar imagen</button>
         </div>`;
 }
@@ -45126,7 +45126,7 @@ function rdRenderListaTipo(body, clave) {
 function rdAvisosHtml() {
     const ig = rdState.ig;
     if (!ig) return '';
-    if (!ig.conectado) return '<p class="cd-aviso">📸 Instagram no está conectado: nada saldrá solo. Conéctalo en Artículos → Código del día → Configuración → Instagram.</p>';
+    if (!ig.conectado) return '<p class="cd-aviso"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Instagram no está conectado: nada saldrá solo. Conéctalo en Artículos → Código del día → Configuración → Instagram.</p>';
     const av = [];
     if (ig.vencido) av.push('el token de Instagram venció: reconecta la cuenta');
     if (ig.ultimoError) av.push(ig.ultimoError);
@@ -45221,20 +45221,20 @@ function rdRenderCalendario(body) {
         ${rdAvisosHtml()}
         <div class="rd-toolbar">
             <div class="rd-nav">
-                <button type="button" class="cd-btn" data-rd-nav="-1" aria-label="Anterior">◀</button>
+                <button type="button" class="cd-btn" data-rd-nav="-1" aria-label="Anterior"><svg class=fx-i aria-hidden=true><use href=#i-chevron-left /></svg></button>
                 <strong class="rd-titulo">${escapeHtml(titulo)}</strong>
-                <button type="button" class="cd-btn" data-rd-nav="1" aria-label="Siguiente">▶</button>
+                <button type="button" class="cd-btn" data-rd-nav="1" aria-label="Siguiente"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg></button>
                 <button type="button" class="cd-btn" data-rd-nav="hoy">Hoy</button>
             </div>
             <div class="rd-vista" role="group" aria-label="Vista">
                 <button type="button" class="cd-btn${semana ? '' : ' is-on'}" data-rd-vista="mes">Mes</button>
                 <button type="button" class="cd-btn${semana ? ' is-on' : ''}" data-rd-vista="semana">Semana</button>
             </div>
-            <button type="button" class="section-action-btn primary" data-rd-nueva="">✍️ Nueva publicación</button>
+            <button type="button" class="section-action-btn primary" data-rd-nueva="">Nueva publicación</button>
         </div>
         <div class="rd-leyenda">
             ${['programada', 'publicada', 'error'].map((k) => `<span class="rd-chip rd-chip--${k}">${RD_ESTADOS[k].icono} ${RD_ESTADOS[k].etiqueta}</span>`).join('')}
-            <span class="rd-chip rd-chip--historia">⭐ Historia del código (automática)</span>
+            <span class="rd-chip rd-chip--historia"><svg class=fx-i aria-hidden=true><use href=#i-star /></svg> Historia del código (automática)</span>
             ${(rdState.series || []).filter((s) => s.activa !== false && /^#[0-9a-f]{6}$/i.test(s.color || '')).map((s) => `<span class="rd-chip" style="border-color:${s.color};background:${s.color}33;border-left-width:4px" title="Serie de reels">🎬 ${escapeHtml(s.nombre)}</span>`).join('')}
         </div>
         <div class="rd-cal${semana ? ' rd-cal--semana' : ''}">
@@ -45280,7 +45280,7 @@ function rdAbrirDia(fecha) {
             <p class="cd-entrega-titulo">${escapeHtml(_cdFechaLarga(fecha))}</p>
             <div class="rd-modal-lista">${items.map(rdChipHtml).join('') || '<p class="cd-muted">Nada este día.</p>'}</div>
             <div class="cd-entrega-acciones">
-                ${fecha >= _rdHoy() ? `<button type="button" class="section-action-btn primary" data-rd-m="nueva">✍️ Nueva publicación</button>` : ''}
+                ${fecha >= _rdHoy() ? `<button type="button" class="section-action-btn primary" data-rd-m="nueva">Nueva publicación</button>` : ''}
                 <button type="button" class="cd-btn" data-rd-m="cerrar">Cerrar</button>
             </div>
         </div>`;
@@ -45400,7 +45400,7 @@ function rdPhoneHtml(ed) {
             <div class="rd-phone-head"><img src="isotipo.png" alt=""><strong>roalburger</strong></div>
             <div class="rd-phone-img">${principal && ed.id ? `<img src="${escapeHtml(rdUrlImagen(ed, principal))}" alt="">` : '<span class="cd-muted">Sin imagen</span>'}${ed.tipo === 'carrusel' && ed.imagenes.length > 1 ? `<span class="rd-phone-count">1/${ed.imagenes.length}</span>` : ''}</div>
             ${ed.tipo === 'carrusel' && ed.imagenes.length > 1 ? `<div class="rd-phone-dots">${ed.imagenes.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-            <div class="rd-phone-acc">♡ 💬 ✈️</div>
+            <div class="rd-phone-acc">💬 ✈️</div>
             <p class="rd-phone-cap"><strong>roalburger</strong> ${html || '<span class="cd-muted">Tu texto aparecerá aquí…</span>'}</p>
         </div>`;
 }
@@ -45444,10 +45444,10 @@ function rdRenderEditor(body) {
                 <div class="rd-campo">
                     <span class="rd-label">Tipo</span>
                     <div class="rd-vista" role="group">
-                        <button type="button" class="cd-btn${ed.tipo === 'foto' ? ' is-on' : ''}" data-rd-tipo="foto" ${editable ? '' : 'disabled'}>📷 Post</button>
-                        <button type="button" class="cd-btn${ed.tipo === 'carrusel' ? ' is-on' : ''}" data-rd-tipo="carrusel" ${editable ? '' : 'disabled'}>🎠 Carrusel (hasta 10)</button>
-                        <button type="button" class="cd-btn${ed.tipo === 'historia' ? ' is-on' : ''}" data-rd-tipo="historia" ${editable ? '' : 'disabled'}>📱 Historia</button>
-                        <button type="button" class="cd-btn${ed.tipo === 'reel' ? ' is-on' : ''}" data-rd-tipo="reel" ${editable ? '' : 'disabled'}>🎬 Reel</button>
+                        <button type="button" class="cd-btn${ed.tipo === 'foto' ? ' is-on' : ''}" data-rd-tipo="foto" ${editable ? '' : 'disabled'}><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Post</button>
+                        <button type="button" class="cd-btn${ed.tipo === 'carrusel' ? ' is-on' : ''}" data-rd-tipo="carrusel" ${editable ? '' : 'disabled'}><svg class=fx-i aria-hidden=true><use href=#i-image /></svg> Carrusel (hasta 10)</button>
+                        <button type="button" class="cd-btn${ed.tipo === 'historia' ? ' is-on' : ''}" data-rd-tipo="historia" ${editable ? '' : 'disabled'}><svg class=fx-i aria-hidden=true><use href=#i-smartphone /></svg> Historia</button>
+                        <button type="button" class="cd-btn${ed.tipo === 'reel' ? ' is-on' : ''}" data-rd-tipo="reel" ${editable ? '' : 'disabled'}><svg class=fx-i aria-hidden=true><use href=#i-film /></svg> Reel</button>
                     </div>
                 </div>
 
@@ -45459,25 +45459,25 @@ function rdRenderEditor(body) {
                                 <img src="${escapeHtml(rdUrlImagen(ed, im))}" alt="Imagen ${i + 1}">
                                 <figcaption>${i + 1}</figcaption>
                                 ${editable ? `<div class="rd-img-acc">
-                                    <button type="button" data-rd-img-mover="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} title="Mover antes" aria-label="Mover antes">◀</button>
-                                    <button type="button" data-rd-img-mover="${i}" data-dir="1" ${i === ed.imagenes.length - 1 ? 'disabled' : ''} title="Mover después" aria-label="Mover después">▶</button>
-                                    <button type="button" data-rd-img-quitar="${im.slot}" title="Quitar" aria-label="Quitar">✕</button>
+                                    <button type="button" data-rd-img-mover="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} title="Mover antes" aria-label="Mover antes"><svg class=fx-i aria-hidden=true><use href=#i-chevron-left /></svg></button>
+                                    <button type="button" data-rd-img-mover="${i}" data-dir="1" ${i === ed.imagenes.length - 1 ? 'disabled' : ''} title="Mover después" aria-label="Mover después"><svg class=fx-i aria-hidden=true><use href=#i-chevron-right /></svg></button>
+                                    <button type="button" data-rd-img-quitar="${im.slot}" title="Quitar" aria-label="Quitar"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button>
                                 </div>` : ''}
                             </figure>`).join('')}
                         ${editable && ed.imagenes.length < maxImg ? `
                             <div class="rd-img rd-img--add">
-                                <label class="cd-btn rd-subir">⬆ Subir<input type="file" id="rdArchivo" accept="image/*" ${ed.tipo === 'carrusel' ? 'multiple' : ''} hidden></label>
-                                <button type="button" class="cd-btn" data-rd-catalogo>🍔 Del catálogo</button>
+                                <label class="cd-btn rd-subir"><svg class=fx-i aria-hidden=true><use href=#i-upload /></svg> Subir<input type="file" id="rdArchivo" accept="image/*" ${ed.tipo === 'carrusel' ? 'multiple' : ''} hidden></label>
+                                <button type="button" class="cd-btn" data-rd-catalogo><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Del catálogo</button>
                             </div>` : ''}
                     </div>
-                    ${ed.ocupado ? '<p class="cd-muted" role="status">⏳ Procesando imágenes…</p>' : ''}
+                    ${ed.ocupado ? '<p class="cd-muted" role="status"><svg class=fx-i aria-hidden=true><use href=#i-clock /></svg> Procesando imágenes…</p>' : ''}
                 </div>`}
 
-                ${historia ? '<p class="cd-muted rd-nota">📱 Las historias llevan solo la imagen: Instagram no permite texto, hashtags ni música en las historias programadas. Si quieres letras, ponlas dentro de la imagen.</p>' : `
+                ${historia ? '<p class="cd-muted rd-nota"><svg class=fx-i aria-hidden=true><use href=#i-smartphone /></svg> Las historias llevan solo la imagen: Instagram no permite texto, hashtags ni música en las historias programadas. Si quieres letras, ponlas dentro de la imagen.</p>' : `
                 ${editable ? rdIaCajaHtml(ed) : ''}
                 <div class="rd-campo rd-rel">
                     <div class="rd-label rd-label-fila"><span>Texto de la publicación <span class="cd-muted" id="rdContadorTexto"></span></span>
-                        ${editable ? '<button type="button" class="cd-btn rd-emoji-btn" id="rdEmojiBtn" aria-haspopup="true" aria-expanded="false">😊 Emojis</button>' : ''}</div>
+                        ${editable ? '<button type="button" class="cd-btn rd-emoji-btn" id="rdEmojiBtn" aria-haspopup="true" aria-expanded="false">Emojis</button>' : ''}</div>
                     <textarea id="rdCaption" rows="6" maxlength="2200" placeholder="Escribe el texto: puedes usar emojis y @menciones…" ${editable ? '' : 'disabled'}>${escapeHtml(ed.caption)}</textarea>
                     <div class="rd-emoji-pop" id="rdEmojiPop" hidden></div>
                 </div>
@@ -45507,16 +45507,16 @@ function rdRenderEditor(body) {
 
                 <div class="rd-acciones">
                     ${editable ? `
-                        <button type="button" class="cd-btn" data-rd-a="guardar">💾 Guardar borrador</button>
-                        <button type="button" class="section-action-btn primary" data-rd-a="programar">🗓️ Programar</button>
-                        <button type="button" class="cd-btn" data-rd-a="ahora">🚀 Publicar ahora</button>` : ''}
-                    ${ed.id && ed.estado === 'programada' ? '<button type="button" class="cd-btn" data-rd-a="desprogramar">↩ Volver a borrador</button>' : ''}
-                    ${ed.id && ed.fbEstado === 'error' ? '<button type="button" class="cd-btn" data-rd-a="fbReintentar">🔁 Reintentar en Facebook</button>' : ''}
-                    ${ed.id && editable && ed.productoId ? '<button type="button" class="cd-btn" data-rd-a="regenerar">🔁 Otro texto con IA</button>' : ''}
-                    ${ed.id ? '<button type="button" class="cd-btn" data-rd-a="duplicar">📋 Duplicar</button>' : ''}
-                    ${ed.id && editable && ed.estado !== 'cancelada' && ed.estado !== 'borrador' ? '<button type="button" class="cd-btn rd-peligro" data-rd-a="cancelar">🚫 Cancelar y borrar</button>' : ''}
-                    ${ed.id && ['borrador', 'cancelada', 'error'].includes(ed.estado) ? '<button type="button" class="cd-btn rd-peligro" data-rd-a="borrar">🗑️ Borrar</button>' : ''}
-                    <button type="button" class="cd-btn" data-rd-a="volver">← Volver al calendario</button>
+                        <button type="button" class="cd-btn" data-rd-a="guardar">Guardar borrador</button>
+                        <button type="button" class="section-action-btn primary" data-rd-a="programar"><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg> Programar</button>
+                        <button type="button" class="cd-btn" data-rd-a="ahora">Publicar ahora</button>` : ''}
+                    ${ed.id && ed.estado === 'programada' ? '<button type="button" class="cd-btn" data-rd-a="desprogramar"><svg class=fx-i aria-hidden=true><use href=#i-undo /></svg> Volver a borrador</button>' : ''}
+                    ${ed.id && ed.fbEstado === 'error' ? '<button type="button" class="cd-btn" data-rd-a="fbReintentar"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Reintentar en Facebook</button>' : ''}
+                    ${ed.id && editable && ed.productoId ? '<button type="button" class="cd-btn" data-rd-a="regenerar"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Otro texto con IA</button>' : ''}
+                    ${ed.id ? '<button type="button" class="cd-btn" data-rd-a="duplicar"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Duplicar</button>' : ''}
+                    ${ed.id && editable && ed.estado !== 'cancelada' && ed.estado !== 'borrador' ? '<button type="button" class="cd-btn rd-peligro" data-rd-a="cancelar"><svg class=fx-i aria-hidden=true><use href=#i-ban /></svg> Cancelar y borrar</button>' : ''}
+                    ${ed.id && ['borrador', 'cancelada', 'error'].includes(ed.estado) ? '<button type="button" class="cd-btn rd-peligro" data-rd-a="borrar"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg> Borrar</button>' : ''}
+                    <button type="button" class="cd-btn" data-rd-a="volver"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg> Volver al calendario</button>
                 </div>
             </div>
             <aside class="rd-preview">${ed.id ? rdEstadoHtml(ed, true) : ''}${rdPhoneHtml(ed)}</aside>
@@ -45573,11 +45573,11 @@ function rdVideoCampoHtml(ed, editable) {
         cuerpo = `<div class="rd-video-prog" role="status"><strong id="rdVideoTxt">${escapeHtml(sub.texto)}</strong><div class="rd-barra-pista"><i id="rdVideoBarra" style="width:${sub.pct}%"></i></div><span class="cd-muted">No cierres esta pantalla mientras sube.</span></div>`;
     } else if (listo) {
         cuerpo = `<div class="rd-video-ok"><span>🎬 <strong>${escapeHtml(v.nombre || 'Video')}</strong><br><span class="cd-muted">${Number(v.duracionS).toLocaleString('es-CO')} s · ${v.ancho}×${v.alto} · ${rdMB(v.size)}</span></span>
-            ${editable ? `<span class="rd-video-acc"><label class="cd-btn rd-subir">🔄 Cambiar<input type="file" id="rdVideo" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label><button type="button" class="cd-btn rd-peligro" data-rd-video-quitar>✕ Quitar</button></span>` : ''}</div>`;
+            ${editable ? `<span class="rd-video-acc"><label class="cd-btn rd-subir"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Cambiar<input type="file" id="rdVideo" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label><button type="button" class="cd-btn rd-peligro" data-rd-video-quitar><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Quitar</button></span>` : ''}</div>`;
     } else if (v?.borrado) {
-        cuerpo = '<p class="cd-muted">✅ Este reel ya salió en todas las redes elegidas y el video se borró del servidor (no se guarda para ahorrar espacio).</p>';
+        cuerpo = '<p class="cd-muted"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Este reel ya salió en todas las redes elegidas y el video se borró del servidor (no se guarda para ahorrar espacio).</p>';
     } else {
-        cuerpo = editable ? `<div class="rd-video-vacio"><label class="cd-btn rd-subir">⬆ Subir video<input type="file" id="rdVideo" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label>
+        cuerpo = editable ? `<div class="rd-video-vacio"><label class="cd-btn rd-subir"><svg class=fx-i aria-hidden=true><use href=#i-upload /></svg> Subir video<input type="file" id="rdVideo" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></label>
             <span class="cd-muted">MP4 o MOV <strong>vertical 9:16</strong> (ideal 1080×1920), de 3 a 90 segundos, hasta 150 MB, con códec H.264 (el de casi todos los editores y celulares).</span></div>` : '<p class="cd-muted">Sin video.</p>';
     }
     return `<div class="rd-campo"><span class="rd-label">Video del reel</span>${cuerpo}</div>`;
@@ -46008,9 +46008,9 @@ function rdTarjetaIAHtml(p) {
                 <p class="rd-ia-texto">${escapeHtml(rdTextoCorto(p.caption, 260))}</p>
                 <p class="rd-ia-tags">${(p.hashtags || []).map((h) => `#${escapeHtml(h)}`).join(' ')}</p>
                 <div class="rd-ia-acc">
-                    <button type="button" class="section-action-btn primary" data-rd-ia-a="aprobar" ${listo ? '' : 'disabled'} title="${listo ? 'Programa la publicación a la hora propuesta' : (pasada ? 'La hora propuesta ya pasó: edítala' : 'Falta la foto')}">✅ Aprobar</button>
-                    <button type="button" class="cd-btn" data-rd-ia-a="regenerar">🔁 Otro texto</button>
-                    <button type="button" class="cd-btn" data-rd-ia-a="editar">✏️ Editar</button>
+                    <button type="button" class="section-action-btn primary" data-rd-ia-a="aprobar" ${listo ? '' : 'disabled'} title="${listo ? 'Programa la publicación a la hora propuesta' : (pasada ? 'La hora propuesta ya pasó: edítala' : 'Falta la foto')}"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Aprobar</button>
+                    <button type="button" class="cd-btn" data-rd-ia-a="regenerar"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Otro texto</button>
+                    <button type="button" class="cd-btn" data-rd-ia-a="editar"><svg class=fx-i aria-hidden=true><use href=#i-pencil /></svg> Editar</button>
                     <button type="button" class="cd-btn rd-peligro" data-rd-ia-a="descartar">🗑 Descartar</button>
                 </div>
             </div>
@@ -46027,7 +46027,7 @@ function rdRenderIA(body, { sinAdjuntar = false } = {}) {
     body.innerHTML = `
         ${rdAvisosHtml()}
         <section class="rd-ia-gen">
-            <h3>🤖 Generar publicaciones con IA</h3>
+            <h3><svg class=fx-i aria-hidden=true><use href=#i-bot /></svg> Generar publicaciones con IA</h3>
             <p class="cd-muted">La IA propone el texto y los hashtags de cada producto de tu menú (sin precios ni promociones) y los deja como <strong>borradores</strong> en el calendario. <strong>Nada se publica hasta que tú lo apruebes.</strong></p>
             <div class="rd-ia-form">
                 <label>Desde<input type="date" id="rdIaDesde" value="${hoy}" min="${hoy}"></label>
@@ -46035,14 +46035,14 @@ function rdRenderIA(body, { sinAdjuntar = false } = {}) {
                     <select id="rdIaDias">${[7, 14, 21, 30].map((n) => `<option value="${n}"${n === 14 ? ' selected' : ''}>${n} días</option>`).join('')}</select>
                 </label>
                 <label>Publicaciones por semana<input type="number" id="rdIaSemana" min="1" max="14" value="${Number(cfg?.postsPorSemana) || 3}"></label>
-                <button type="button" class="section-action-btn primary" id="rdIaGenerar">✨ Generar borradores</button>
+                <button type="button" class="section-action-btn primary" id="rdIaGenerar"><svg class=fx-i aria-hidden=true><use href=#i-sparkles /></svg> Generar borradores</button>
             </div>
             <p class="cd-muted">Horarios y tono se cambian en ⚙️ Configuración → Contenido de la IA. Respeta los días de descanso y lo que ya tienes programado.</p>
         </section>
         <div class="rd-toolbar">
             <h3 class="rd-sub">Pendientes de aprobar <span class="cd-muted">(${pendientes.length})</span></h3>
             <span class="cd-muted" id="rdIaEstado" role="status">${escapeHtml(estadoPrevio)}</span>
-            <button type="button" class="section-action-btn" id="rdIaAprobarTodos" ${listos.length ? '' : 'disabled'}>✅ Aprobar los ${listos.length} listos</button>
+            <button type="button" class="section-action-btn" id="rdIaAprobarTodos" ${listos.length ? '' : 'disabled'}><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Aprobar los ${listos.length} listos</button>
         </div>
         <div class="rd-ia-lista">
             ${pendientes.length ? pendientes.map(rdTarjetaIAHtml).join('') : '<p class="admin-hint">No hay borradores de la IA por aprobar. Pulsa "Generar borradores" para crear los de las próximas semanas.</p>'}
@@ -46114,7 +46114,7 @@ function rdRenderContenido(body) {
     const productos = productsState.filter((p) => String(p.image_url || '').trim()).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
     body.innerHTML = `
         <form class="rd-form rd-config" id="rdConfigForm">
-            <h3>⚙️ Contenido de las publicaciones con IA</h3>
+            <h3><svg class=fx-i aria-hidden=true><use href=#i-sliders /></svg> Contenido de las publicaciones con IA</h3>
             <label class="rd-campo"><span class="rd-label">Sobre la marca <span class="cd-muted">(la IA lo lee para escribir)</span></span>
                 <textarea name="marca" rows="2" maxlength="300">${escapeHtml(c.marca || '')}</textarea></label>
             <label class="rd-campo"><span class="rd-label">Tono de voz</span>
@@ -46148,7 +46148,7 @@ function rdRenderContenido(body) {
                         <span><strong>${escapeHtml(p.nombre)}</strong><br><span class="cd-muted">${escapeHtml(p.categoria || '')}</span></span>
                     </label>`).join('') || '<p class="cd-muted">Aún no hay productos con foto.</p>'}</div>
             </div>
-            <div class="rd-acciones"><button type="submit" class="section-action-btn primary">💾 Guardar contenido</button></div>
+            <div class="rd-acciones"><button type="submit" class="section-action-btn primary">Guardar contenido</button></div>
         </form>`;
     const contarExcl = () => {
         const n = body.querySelectorAll('input[name="prodExcl"]:checked').length;
@@ -46253,7 +46253,7 @@ async function rdRenderMetricasFb(body) {
 
     body.innerHTML = `
         ${rdAvisosHtml()}
-        ${sinPermiso ? '<p class="cd-aviso">⚠️ Facebook no entrega vistas ni alcance: al token de la página le falta el permiso <strong>read_insights</strong>. Reacciones, comentarios y compartidas sí se muestran. Genera un token nuevo con ese permiso y reconecta la página en 🔗 Cuentas.</p>' : ''}
+        ${sinPermiso ? '<p class="cd-aviso"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Facebook no entrega vistas ni alcance: al token de la página le falta el permiso <strong>read_insights</strong>. Reacciones, comentarios y compartidas sí se muestran. Genera un token nuevo con ese permiso y reconecta la página en 🔗 Cuentas.</p>' : ''}
         <div class="rd-toolbar">
             <div class="rd-filtros">
                 ${rdSelectorRedHtml('facebook')}
@@ -46261,7 +46261,7 @@ async function rdRenderMetricasFb(body) {
                 <label>Período<select id="rdMtDias">${[[7, 'Últimos 7 días'], [30, 'Últimos 30 días'], [90, 'Últimos 90 días'], [0, 'Todo']].map(([v, e]) => `<option value="${v}"${dias === v ? ' selected' : ''}>${e}</option>`).join('')}</select></label>
                 <label>Ordenar por<select id="rdMtOrden">${RD_METRICAS_FB.map((m) => `<option value="${m.clave}"${orden === m.clave ? ' selected' : ''}>${m.etiqueta}</option>`).join('')}</select></label>
             </div>
-            <button type="button" class="section-action-btn" id="rdMtActualizar">🔄 Actualizar métricas ahora</button>
+            <button type="button" class="section-action-btn" id="rdMtActualizar"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Actualizar métricas ahora</button>
         </div>
         <div class="cd-kpis">
             <div class="cd-kpi"><span>Publicaciones medidas</span><strong>${_rdN(conDatos.length)}</strong><span>de ${_rdN(filas.length)} publicadas en el período</span></div>
@@ -46397,7 +46397,7 @@ async function rdRenderMetricas(body) {
 
     body.innerHTML = `
         ${rdAvisosHtml()}
-        ${sinPermiso ? '<p class="cd-aviso">⚠️ Instagram no entrega las métricas: al token le falta el permiso <strong>instagram_business_manage_insights</strong>. Agrégalo en tu app de Meta, genera un token nuevo y reconéctalo en Código del día → Configuración → Instagram.</p>' : ''}
+        ${sinPermiso ? '<p class="cd-aviso"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Instagram no entrega las métricas: al token le falta el permiso <strong>instagram_business_manage_insights</strong>. Agrégalo en tu app de Meta, genera un token nuevo y reconéctalo en Código del día → Configuración → Instagram.</p>' : ''}
         <div class="rd-toolbar">
             <div class="rd-filtros">
                 ${rdSelectorRedHtml('instagram')}
@@ -46405,7 +46405,7 @@ async function rdRenderMetricas(body) {
                 <label>Período<select id="rdMtDias">${[[7, 'Últimos 7 días'], [30, 'Últimos 30 días'], [90, 'Últimos 90 días'], [0, 'Todo']].map(([v, e]) => `<option value="${v}"${dias === v ? ' selected' : ''}>${e}</option>`).join('')}</select></label>
                 <label>Ordenar por<select id="rdMtOrden">${RD_METRICAS.map((m) => `<option value="${m.clave}"${orden === m.clave ? ' selected' : ''}>${m.etiqueta}</option>`).join('')}</select></label>
             </div>
-            <button type="button" class="section-action-btn" id="rdMtActualizar">🔄 Actualizar métricas ahora</button>
+            <button type="button" class="section-action-btn" id="rdMtActualizar"><svg class=fx-i aria-hidden=true><use href=#i-refresh /></svg> Actualizar métricas ahora</button>
         </div>
         <div class="cd-kpis">
             <div class="cd-kpi"><span>Publicaciones medidas</span><strong>${_rdN(conDatos.length)}</strong><span>de ${_rdN(filas.length)} publicadas en el período</span></div>
@@ -46561,7 +46561,7 @@ function rdChatsHiloHtml() {
 
 function rdChatsPanelHtml() {
     const chat = rdChats.chats.find((c) => c.id === rdChats.sel);
-    if (!chat) return '<div class="rd-chat-vacio"><span>💬</span><p>Elige un chat de la lista para verlo y responder.</p></div>';
+    if (!chat) return '<div class="rd-chat-vacio"><span><svg class=fx-i aria-hidden=true><use href=#i-message /></svg></span><p>Elige un chat de la lista para verlo y responder.</p></div>';
     const resta = (chat.ventanaHastaMs || 0) - Date.now();
     const ventana = resta > 0;
     const horas = Math.floor(resta / 3600000);
@@ -46570,7 +46570,7 @@ function rdChatsPanelHtml() {
     const rapidas = (rdChats.config?.rapidas || []).map((q) => `<button type="button" class="rd-rapida" data-rd-rapida="${escapeHtml(q.id)}" title="${escapeHtml(q.texto)}">${escapeHtml(q.titulo)}</button>`).join('');
     return `
         <header class="rd-chat-cab">
-            <button type="button" class="rd-volver" data-rd-volver aria-label="Volver a la lista">←</button>
+            <button type="button" class="rd-volver" data-rd-volver aria-label="Volver a la lista"><svg class=fx-i aria-hidden=true><use href=#i-arrow-left /></svg></button>
             ${_rdChatAvatar(_rdChatNombre(chat), chat.canal || 'instagram')}
             <div class="rd-chat-quien"><strong>${escapeHtml(_rdChatNombre(chat))}</strong>
                 <small class="${ventana ? (resta < 2 * 3600000 ? 'rd-pronto' : 'rd-ok') : 'rd-vencida'}">${ventana ? `Puedes responder ${horas ? `${horas} h ` : ''}${mins} min más` : 'Ventana de 24 h cerrada'}</small>
@@ -46617,7 +46617,7 @@ function rdChatsReglaEditorHtml(clave, titulo, ayuda, regla) {
 function rdChatsComentariosEditorHtml(cfg) {
     const com = cfg.comentarios || RD_CFG_BASE.comentarios;
     return `<div class="rd-comentarios" data-rd-com-cfg>
-        <h4 class="cd-ig-titulo">🗨️ Comentarios en publicaciones y reels (Instagram y Facebook)</h4>
+        <h4 class="cd-ig-titulo">Comentarios en publicaciones y reels (Instagram y Facebook)</h4>
         <p class="cd-muted">Sin IA: si el comentario contiene una palabra clave, se responde en público con tu frase fija (y, si quieres, se manda un mensaje privado <strong>una sola vez</strong> por comentario). Solo comentarios principales: no responde dentro de hilos ni a tu propia cuenta. Lo que no coincide queda en la pestaña Comentarios para ti. Requiere el interruptor general de arriba.</p>
         <label class="cpana-toggle"><input type="checkbox" id="rdComActiva"${com.activa !== false ? ' checked' : ''}><span><strong>Responder comentarios automáticamente</strong></span></label>
         <div class="cd-ig-fila"><label>Tope diario de respuestas públicas <input type="number" id="rdComTope" min="1" max="500" value="${Number(com.topeDia) || 40}"></label>
@@ -46626,7 +46626,7 @@ function rdChatsComentariosEditorHtml(cfg) {
         ${(com.reglas || []).map((p, i) => `<div class="rd-regla" data-rd-creg="${i}" data-id="${escapeHtml(p.id)}">
             <div class="cd-ig-fila"><input type="text" data-f="nombre" maxlength="40" placeholder="Nombre de la regla" value="${escapeHtml(p.nombre)}">
                 <label class="cpana-toggle"><input type="checkbox" data-f="activa"${p.activa !== false ? ' checked' : ''}><span>Activa</span></label>
-                <button type="button" class="cd-btn" data-rd-creg-del="${i}" aria-label="Borrar regla">🗑</button></div>
+                <button type="button" class="cd-btn" data-rd-creg-del="${i}" aria-label="Borrar regla"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button></div>
             <input type="text" data-f="claves" maxlength="400" placeholder="Palabras separadas por coma: precio, carta, cuánto vale" value="${escapeHtml(Array.isArray(p.claves) ? p.claves.join(', ') : (p.claves || ''))}">
             <textarea rows="2" maxlength="300" data-f="texto" placeholder="Respuesta pública (corta, máx. 300)">${escapeHtml(p.texto)}</textarea>
             <label class="cpana-toggle"><input type="checkbox" data-f="dm"${p.dm ? ' checked' : ''}><span>También enviar mensaje privado (una vez por comentario)</span></label>
@@ -46651,7 +46651,7 @@ function rdChatsAutomatizacionHtml() {
             ${(cfg.palabras || []).map((p, i) => `<div class="rd-regla" data-rd-pal="${i}" data-id="${escapeHtml(p.id)}">
                 <div class="cd-ig-fila"><input type="text" data-f="nombre" maxlength="40" placeholder="Nombre de la regla" value="${escapeHtml(p.nombre)}">
                     <label class="cpana-toggle"><input type="checkbox" data-f="activa"${p.activa !== false ? ' checked' : ''}><span>Activa</span></label>
-                    <button type="button" class="cd-btn" data-rd-pal-del="${i}" aria-label="Borrar regla">🗑</button></div>
+                    <button type="button" class="cd-btn" data-rd-pal-del="${i}" aria-label="Borrar regla"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg></button></div>
                 <input type="text" data-f="claves" maxlength="400" placeholder="Palabras separadas por coma: horario, abren, hora" value="${escapeHtml(Array.isArray(p.claves) ? p.claves.join(', ') : (p.claves || ''))}">
                 <textarea rows="2" maxlength="1000" data-f="texto" placeholder="Respuesta">${escapeHtml(p.texto)}</textarea></div>`).join('')}
             <button type="button" class="cd-btn" id="rdPalAgregar">+ Agregar regla de palabras</button>
@@ -46997,7 +46997,7 @@ function rdCuentaFbHtml() {
         <label class="cpana-toggle"><input type="checkbox" id="rdFbHashtags"${fb.conHashtags ? ' checked' : ''}><span><strong>Incluir los hashtags en Facebook</strong><br><span class="cd-muted">Por defecto no: en Facebook rinden poco y el texto se ve más limpio.</span></span></label>
         <div class="cd-ig-fila">
             <button type="button" class="cd-btn" id="rdFbProbar">Probar conexión</button>
-            <button type="button" class="cd-btn" id="rdFbPrueba" title="Publica YA el logo de Roal en la página para comprobar que todo funciona">🧪 Publicar prueba (logo)</button>
+            <button type="button" class="cd-btn" id="rdFbPrueba" title="Publica YA el logo de Roal en la página para comprobar que todo funciona">Publicar prueba (logo)</button>
             <button type="button" class="cd-btn" id="rdFbDesconectar">Desconectar</button>
         </div>
         <details class="cd-muted"><summary>Reconectar con un token nuevo</summary>
@@ -47041,7 +47041,7 @@ function rdCuentaTgHtmlBase(tg) {
         <label class="cpana-toggle"><input type="checkbox" id="rdTgActivo"${tg.activo ? ' checked' : ''}><span><strong>Publicar automáticamente en Telegram</strong><br><span class="cd-muted">Apagado: nada sale solo en el canal.</span></span></label>
         <label class="cpana-toggle"><input type="checkbox" id="rdTgCodigo"${tg.historiasCodigo ? ' checked' : ''}><span><strong>Publicar el Código del día y el aviso de agotado</strong></span></label>
         <div class="cd-ig-fila">
-            <button type="button" class="cd-btn" id="rdTgProbar" title="Envía un mensaje de prueba al canal">🧪 Enviar mensaje de prueba</button>
+            <button type="button" class="cd-btn" id="rdTgProbar" title="Envía un mensaje de prueba al canal">Enviar mensaje de prueba</button>
             <button type="button" class="cd-btn" id="rdTgDesconectar">Desconectar</button>
         </div>`;
 }
@@ -47053,21 +47053,21 @@ const RD_REEL_ESTADOS = [['', 'Todos'], ['borrador', 'Borrador'], ['programado',
 
 // Campo datetime-local ↔ ms, siempre en hora de Colombia (UTC-5), sin importar la zona del navegador.
 const rdReelFechaInput = (ms) => (ms ? new Date(Number(ms) - 5 * 3600 * 1000).toISOString().slice(0, 16) : '');
-const RD_REEL_CAMPO = 'width:100%;box-sizing:border-box;background:#161a23;color:#f3f4f6;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:7px 9px;color-scheme:dark;font:inherit';
+const RD_REEL_CAMPO = 'width:100%;box-sizing:border-box;background:#161a23;color:#f3f4f6;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 8px;color-scheme:dark;font:inherit';
 const rdReelHashtags = (r) => (r.hashtags || []).map((h) => '#' + String(h).replace(/^#/, '')).join(' ');
 
 function rdReelTarjetaHtml(r) {
     const sub = rdReels.subiendo[r.id];
     const marca = r.videoListo
-        ? '<span class="cd-chip" style="background:rgba(60,180,100,.18)">✅ Video listo</span>'
-        : (r.video && r.video.borrado ? '<span class="cd-chip">🗑️ Video borrado</span>' : '<span class="cd-chip" style="background:rgba(220,70,70,.2)">❌ Sin video</span>');
+        ? '<span class="cd-chip" style="background:rgba(60,180,100,.18)"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Video listo</span>'
+        : (r.video && r.video.borrado ? '<span class="cd-chip"><svg class=fx-i aria-hidden=true><use href=#i-trash /></svg> Video borrado</span>' : '<span class="cd-chip" style="background:rgba(220,70,70,.2)"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Sin video</span>');
     const portada = r.videoListo && r.video.url
         ? `<video muted playsinline preload="metadata" tabindex="-1" src="${escapeHtml(r.video.url)}#t=0.1" style="width:100%;height:100%;object-fit:cover;pointer-events:none"></video><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#fff;text-shadow:0 1px 6px #000">▶</span>`
-        : '<span style="display:flex;height:100%;align-items:center;justify-content:center;font-size:1.6rem;opacity:.5">🎬</span>';
-    return `<article class="admin-card" data-rr-id="${escapeHtml(r.id)}" style="display:flex;gap:10px;margin:0;padding:10px">
-        <button type="button" data-rr="abrir" aria-label="Abrir reel" style="position:relative;flex:0 0 72px;height:128px;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:#000;overflow:hidden;cursor:pointer">${portada}</button>
+        : '<span style="display:flex;height:100%;align-items:center;justify-content:center;font-size:1.6rem;opacity:.5"><svg class=fx-i aria-hidden=true><use href=#i-film /></svg></span>';
+    return `<article class="admin-card" data-rr-id="${escapeHtml(r.id)}" style="display:flex;gap:8px;margin:0;padding:8px">
+        <button type="button" data-rr="abrir" aria-label="Abrir reel" style="position:relative;flex:0 0 72px;height:128px;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:#000;overflow:hidden;cursor:pointer">${portada}</button>
         <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><strong>${escapeHtml(r.estado.toUpperCase())}</strong> ${marca}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><strong>${escapeHtml(r.estado.toUpperCase())}</strong> ${marca}</div>
             <div class="cd-muted" style="font-size:.8rem;line-height:1.4">📅 ${escapeHtml(r.programadoPara || 'Sin fecha')}<br>⬆️ ${escapeHtml(r.subidoVideoEn || r.creado || '—')}${r.videoListo ? ` · ${escapeHtml(String(r.video.megas))} MB` : ''}</div>
             <div style="font-size:.85rem;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${escapeHtml(r.texto || '(sin texto)')}</div>
             ${r.error || r.errorVideo ? `<div style="color:#ff8a8a;font-size:.8rem">⚠️ ${escapeHtml(r.error || r.errorVideo)}</div>` : ''}
@@ -47085,32 +47085,32 @@ function rdReelAbrirModal(body, r) {
     ov.id = 'rdReelOverlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:1rem';
     const video = r.videoListo && r.video.url
-        ? `<video controls autoplay playsinline preload="auto" src="${escapeHtml(r.video.url)}" style="display:block;margin:0 auto;max-width:100%;max-height:48vh;background:#000;border-radius:9px"></video>`
-        : '<p style="text-align:center;color:#ff8a8a;margin:8px 0">❌ Este reel todavía no tiene video.</p>';
+        ? `<video controls autoplay playsinline preload="auto" src="${escapeHtml(r.video.url)}" style="display:block;margin:0 auto;max-width:100%;max-height:48vh;background:#000;border-radius:8px"></video>`
+        : '<p style="text-align:center;color:#ff8a8a;margin:8px 0"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg> Este reel todavía no tiene video.</p>';
     const campos = editable ? `
-        <label style="display:block;margin-top:10px">Texto<textarea data-f="texto" rows="4" maxlength="2200" style="${RD_REEL_CAMPO}">${escapeHtml(r.texto)}</textarea></label>
+        <label style="display:block;margin-top:8px">Texto<textarea data-f="texto" rows="4" maxlength="2200" style="${RD_REEL_CAMPO}">${escapeHtml(r.texto)}</textarea></label>
         <label style="display:block;margin-top:8px">Hashtags (separados por espacio)<input data-f="hashtags" type="text" value="${escapeHtml(rdReelHashtags(r))}" style="${RD_REEL_CAMPO}"></label>
         <label style="display:block;margin-top:8px">Fecha y hora de publicación (hora de Colombia)<input data-f="cuando" type="datetime-local" value="${rdReelFechaInput(r.programadaAtMs)}" style="${RD_REEL_CAMPO}"></label>
-        <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input data-f="facebook" type="checkbox" ${r.facebookActivo ? 'checked' : ''}> Publicar también en la página de Facebook (además de Instagram)</label>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input data-f="facebook" type="checkbox" ${r.facebookActivo ? 'checked' : ''}> Publicar también en la página de Facebook (además de Instagram)</label>
         ${(rdState.series || []).length ? `<label style="display:block;margin-top:8px">Serie (su fecha la fija la semana fija de la serie)<select data-f="serie" style="${RD_REEL_CAMPO}"><option value="">— elige una serie —</option>${rdState.series.map((s) => `<option value="${escapeHtml(s.id)}" ${r.serieId === s.id ? 'selected' : ''}>${escapeHtml(s.nombre)}${s.activa ? '' : ' (en pausa)'}</option>`).join('')}</select></label>` : ''}`
-        : `<p style="white-space:pre-wrap;margin:10px 0 4px">${escapeHtml(r.texto || '(sin texto)')}</p><p class="cd-muted">${escapeHtml(rdReelHashtags(r))}</p>`;
+        : `<p style="white-space:pre-wrap;margin:8px 0 4px">${escapeHtml(r.texto || '(sin texto)')}</p><p class="cd-muted">${escapeHtml(rdReelHashtags(r))}</p>`;
     const btns = [
         '<button type="button" class="cd-btn" data-m="cerrar">Cerrar</button>',
         r.estado === 'programado' ? '<button type="button" class="cd-btn" data-m="cancelar">Cancelar reel</button>' : '',
         ['borrador', 'cancelado', 'error'].includes(r.estado) ? '<button type="button" class="cd-btn" data-m="borrar">Borrar</button>' : '',
         r.estado !== 'publicado' ? `<label class="cd-btn" style="cursor:pointer">${r.videoListo ? 'Reemplazar video' : 'Subir video'}<input type="file" accept="video/mp4,video/quicktime,.mp4,.mov" data-m-file hidden></label>` : '',
         editable ? '<button type="button" class="cd-btn" data-m="guardar">Guardar</button>' : '',
-        editable && (rdState.series || []).length ? '<button type="button" class="cd-btn" data-m="serie">🗂️ Poner en serie</button>' : '',
+        editable && (rdState.series || []).length ? '<button type="button" class="cd-btn" data-m="serie">Poner en serie</button>' : '',
         editable ? `<button type="button" class="cd-btn" data-m="programar"${r.videoListo ? '' : 'disabled title="Falta el video"'}>Programar</button>` : '',
         editable ? `<button type="button" class="cd-btn" data-m="publicar" ${r.videoListo ? '' : 'disabled title="Falta el video"'}>Publicar ahora</button>` : ''
     ].join(' ');
-    ov.innerHTML = `<div role="dialog" aria-modal="true" style="background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.07);border-radius:9px;width:min(100%,var(--modal-w-estandar,560px));max-height:var(--modal-h-max,90vh);overflow:auto;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+    ov.innerHTML = `<div role="dialog" aria-modal="true" style="background:#1f2430;color:#f3f4f6;border:1px solid rgba(255,255,255,.07);border-radius:8px;width:min(100%,var(--modal-w-estandar,560px));max-height:var(--modal-h-max,90vh);overflow:auto;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px"><strong>🎬 Reel · ${escapeHtml(r.estado)}</strong><span class="cd-muted" style="font-size:.75rem">id ${escapeHtml(r.id)}</span></div>
         ${video}
         <div class="cd-muted" style="font-size:.82rem;margin-top:8px">📅 ${escapeHtml(r.programadoPara || 'Sin fecha')}${r.publicadoEn ? ` · Publicado: ${escapeHtml(r.publicadoEn)}` : ''} · ⬆️ ${escapeHtml(r.subidoVideoEn || r.creado || '—')}${r.videoListo ? ` · ${escapeHtml(String(r.video.megas))} MB · ${escapeHtml(String(r.video.duracionSegundos))} s` : ''}</div>
         ${r.error ? `<p style="color:#ff8a8a">⚠️ ${escapeHtml(r.error)}</p>` : ''}
         ${campos}
-        <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:14px">${btns}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px">${btns}</div>
     </div>`;
     document.body.appendChild(ov);
     const cerrar = () => { ov.querySelector('video')?.pause(); ov.remove(); };
@@ -47212,17 +47212,17 @@ async function rdSeriesCargar(body) {
 
 function rdSerieFilaHtml(r, i, total, serie, otras, arrastrable) {
     const pub = r.grupo === 'publicados';
-    return `<div class="rs-fila" data-rs-id="${escapeHtml(r.id)}" ${arrastrable ? 'draggable="true"' : ''} style="display:flex;gap:10px;align-items:flex-start;padding:8px;margin-bottom:6px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:rgba(255,255,255,.03)">
-        ${arrastrable ? '<div title="Arrastra para reordenar" style="cursor:grab;font-size:1.2rem;opacity:.6;align-self:center">☰</div>' : ''}
-        ${r.videoUrl ? `<video controls preload="none" playsinline src="${escapeHtml(r.videoUrl)}" style="width:64px;aspect-ratio:9/16;object-fit:cover;background:#000;border-radius:9px;flex:none"></video>` : '<div style="width:64px;aspect-ratio:9/16;background:#000;border-radius:9px;flex:none"></div>'}
+    return `<div class="rs-fila" data-rs-id="${escapeHtml(r.id)}" ${arrastrable ? 'draggable="true"' : ''} style="display:flex;gap:8px;align-items:flex-start;padding:8px;margin-bottom:8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.03)">
+        ${arrastrable ? '<div title="Arrastra para reordenar" style="cursor:grab;font-size:1.2rem;opacity:.6;align-self:center"><svg class=fx-i aria-hidden=true><use href=#i-menu /></svg></div>' : ''}
+        ${r.videoUrl ? `<video controls preload="none" playsinline src="${escapeHtml(r.videoUrl)}" style="width:64px;aspect-ratio:9/16;object-fit:cover;background:#000;border-radius:8px;flex:none"></video>` : '<div style="width:64px;aspect-ratio:9/16;background:#000;border-radius:8px;flex:none"></div>'}
         <div style="flex:1;min-width:0">
             <div><strong>${escapeHtml(r.nombre)}</strong> · <span class="cd-muted">${escapeHtml(r.estado)}</span></div>
             <div class="cd-muted" style="font-size:.82rem">📅 ${escapeHtml(r.publicaEstimada || 'Sin fecha')}${r.dia ? ` · ${escapeHtml(r.dia)}` : ''}${r.facebook ? ' · IG + Facebook' : ' · solo Instagram'}${r.duracionSegundos ? ` · ${escapeHtml(String(r.duracionSegundos))} s` : ''}</div>
-            <div style="margin-top:2px;overflow-wrap:anywhere;font-size:.85rem">${escapeHtml(r.texto || '(sin texto)')}</div>
+            <div style="margin-top:4px;overflow-wrap:anywhere;font-size:.85rem">${escapeHtml(r.texto || '(sin texto)')}</div>
             ${r.error ? `<div style="color:#ff8a8a;font-size:.8rem">⚠️ ${escapeHtml(r.error)} (intentos: ${r.intentos})</div>` : ''}
-            ${pub ? '' : `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center">
-                <button type="button" class="cd-btn" data-rs="arriba" ${i === 0 ? 'disabled' : ''} aria-label="Subir">⬆️</button>
-                <button type="button" class="cd-btn" data-rs="abajo" ${i === total - 1 ? 'disabled' : ''} aria-label="Bajar">⬇️</button>
+            ${pub ? '' : `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center">
+                <button type="button" class="cd-btn" data-rs="arriba" ${i === 0 ? 'disabled' : ''} aria-label="Subir"><svg class=fx-i aria-hidden=true><use href=#i-upload /></svg></button>
+                <button type="button" class="cd-btn" data-rs="abajo" ${i === total - 1 ? 'disabled' : ''} aria-label="Bajar"><svg class=fx-i aria-hidden=true><use href=#i-download /></svg></button>
                 ${otras.length ? `<select data-rs-mover style="${RD_REEL_CAMPO};width:auto"><option value="">Mover a…</option>${otras.map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.nombre)}</option>`).join('')}</select>` : ''}
                 <button type="button" class="cd-btn" data-rs="quitar">Quitar de la serie</button>
             </div>`}
@@ -47239,18 +47239,18 @@ function rdSerieTarjetaHtml(s, todas) {
     const filas = lista.length
         ? lista.map((r, i) => rdSerieFilaHtml(r, i, lista.length, s, otras, grupo === 'cola')).join('')
         : `<p class="cd-muted">${grupo === 'publicados' ? 'Todavía no se ha publicado ninguno.' : 'No hay videos aquí. Claude los agrega desde el conector (subir_video con la serie) o desde la pestaña Reels.'}</p>`;
-    return `<article class="admin-card" data-serie-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};margin-bottom:12px">
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:8px">
-            <label>Color<input data-sc="color" type="color" value="${color}" style="${RD_REEL_CAMPO};width:56px;padding:2px"></label>
+    return `<article class="admin-card" data-serie-id="${escapeHtml(s.id)}" style="border-left:4px solid ${color};margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:8px">
+            <label>Color<input data-sc="color" type="color" value="${color}" style="${RD_REEL_CAMPO};width:56px;padding:4px"></label>
             <label style="flex:1;min-width:180px">Nombre<input data-sc="nombre" type="text" maxlength="80" value="${escapeHtml(s.nombre)}" style="${RD_REEL_CAMPO}"></label>
             <label>Hora diaria${s.horaPorDefinir ? ' <span class="cd-muted">(por definir)</span>' : ''}<input data-sc="hora" data-orig="${escapeHtml(s.hora)}" type="time" value="${escapeHtml(s.hora)}" style="${RD_REEL_CAMPO};width:auto"></label>
-            <label style="display:flex;gap:6px;align-items:center"><input data-sc="facebook" type="checkbox" ${s.facebook ? 'checked' : ''}> También en Facebook</label>
+            <label style="display:flex;gap:8px;align-items:center"><input data-sc="facebook" type="checkbox" ${s.facebook ? 'checked' : ''}> También en Facebook</label>
             <button type="button" class="cd-btn" data-rs="guardar-serie">Guardar</button>
             <button type="button" class="cd-btn" data-rs="${s.activa ? 'pausar' : 'reactivar'}">${s.activa ? '⏸️ Pausar serie' : '▶️ Reactivar serie'}</button>
         </div>
         <p class="cd-muted" style="margin:0 0 8px;font-size:.85rem">${s.activa ? '🟢 Activa' : '⏸️ En pausa: sus reels no aparecen en el calendario y ese día no sale nada'} · Días: ${s.dias.length ? escapeHtml(s.dias.join(', ')) : 'ninguno (asígnalos en la semana fija)'} · ${s.conteo.programados} programados · ${s.conteo.borradores} borradores · ${s.conteo.publicados} publicados</p>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${RD_SERIE_GRUPOS.map(([g, t]) => `<button type="button" class="rd-tab ${grupo === g ? 'on' : ''}" data-rs-grupo="${g}">${t} (${cuenta[g]})</button>`).join('')}</div>
-        ${grupo === 'cola' && lista.length > 1 ? '<p class="cd-muted" style="margin:0 0 6px;font-size:.8rem">Arrastra ☰ (o usa ⬆️⬇️) para cambiar el orden: el primero sale en el próximo día de esta serie.</p>' : ''}
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">${RD_SERIE_GRUPOS.map(([g, t]) => `<button type="button" class="rd-tab ${grupo === g ? 'on' : ''}" data-rs-grupo="${g}">${t} (${cuenta[g]})</button>`).join('')}</div>
+        ${grupo === 'cola' && lista.length > 1 ? '<p class="cd-muted" style="margin:0 0 8px;font-size:.8rem">Arrastra ☰ (o usa ⬆️⬇️) para cambiar el orden: el primero sale en el próximo día de esta serie.</p>' : ''}
         <div data-rs-lista>${filas}</div>
     </article>`;
 }
@@ -47260,35 +47260,35 @@ function rdSeriesHtml() {
     if (!v) return '<p class="cd-muted">Cargando las series…</p>';
     const opciones = (sel) => `<option value="">Ninguna</option>${v.series.map((s) => `<option value="${escapeHtml(s.id)}" ${sel === s.id ? 'selected' : ''}>${escapeHtml(s.nombre)}${s.activa ? '' : ' (en pausa)'}</option>`).join('')}`;
     const avisos = (v.avisos || []).length
-        ? `<article class="admin-card" style="border-left:4px solid #f59e0b"><strong>⚠️ Días en los que no saldrá nada</strong><ul style="margin:6px 0 0 18px">${v.avisos.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul></article>`
+        ? `<article class="admin-card" style="border-left:4px solid #f59e0b"><strong>⚠️ Días en los que no saldrá nada</strong><ul style="margin:8px 0 0 16px">${v.avisos.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul></article>`
         : '';
-    const semana = `<article class="admin-card" style="margin-bottom:12px">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><h4 style="margin:0">📆 Semana fija</h4>
+    const semana = `<article class="admin-card" style="margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><h4 style="margin:0">Semana fija</h4>
             <button type="button" class="cd-btn" data-rs="refrescar">🔄</button></div>
-        <p class="cd-muted" style="margin:4px 0 10px;font-size:.85rem">Qué serie sale cada día, a la hora de esa serie. Editable cuando quieras: el calendario se actualiza solo.</p>
+        <p class="cd-muted" style="margin:4px 0 8px;font-size:.85rem">Qué serie sale cada día, a la hora de esa serie. Editable cuando quieras: el calendario se actualiza solo.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${RD_SERIE_DIAS.map(([k, t]) => `<label>${t}<select data-sem="${k}" style="${RD_REEL_CAMPO}">${opciones(v.semana[k]?.serieId || '')}</select></label>`).join('')}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px">
-            <label style="display:flex;gap:6px;align-items:center"><input data-sem-saltar type="checkbox" ${v.semana.saltarMiercoles ? 'checked' : ''}> Saltar los miércoles (cerrado)</label>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:8px">
+            <label style="display:flex;gap:8px;align-items:center"><input data-sem-saltar type="checkbox" ${v.semana.saltarMiercoles ? 'checked' : ''}> Saltar los miércoles (cerrado)</label>
             <button type="button" class="section-action-btn primary" data-rs="guardar-semana">Guardar semana</button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${(v.proximos || []).map((d) => `<span class="rd-chip" title="${escapeHtml(d.detalle || '')}" style="${d.color ? `border-color:${rdColorOk(d.color)};background:${rdColorOk(d.color)}33;border-left-width:4px;` : ''}display:inline-block">${RD_SERIE_ICONO[d.estado] || '·'} ${escapeHtml(d.dia.slice(0, 3))} ${escapeHtml(d.fecha.slice(8))}${d.serie ? ` · ${escapeHtml(d.serie.slice(0, 18))}` : ''}${d.reel ? ` · ${escapeHtml(d.reel.slice(0, 16))}` : ''}</span>`).join('')}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">${(v.proximos || []).map((d) => `<span class="rd-chip" title="${escapeHtml(d.detalle || '')}" style="${d.color ? `border-color:${rdColorOk(d.color)};background:${rdColorOk(d.color)}33;border-left-width:4px;` : ''}display:inline-block">${RD_SERIE_ICONO[d.estado] || '·'} ${escapeHtml(d.dia.slice(0, 3))} ${escapeHtml(d.fecha.slice(8))}${d.serie ? ` · ${escapeHtml(d.serie.slice(0, 18))}` : ''}${d.reel ? ` · ${escapeHtml(d.reel.slice(0, 16))}` : ''}</span>`).join('')}</div>
     </article>`;
     const nueva = rdSeries.nueva
-        ? `<article class="admin-card" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+        ? `<article class="admin-card" style="margin-bottom:16px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end">
             <label style="flex:1;min-width:200px">Nombre de la serie<input data-sn="nombre" type="text" maxlength="80" style="${RD_REEL_CAMPO}"></label>
             <label>Hora diaria<input data-sn="hora" type="time" value="18:00" style="${RD_REEL_CAMPO};width:auto"></label>
-            <label>Color<input data-sn="color" type="color" value="${['#e11d48', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'][v.series.length % 6]}" style="${RD_REEL_CAMPO};width:56px;padding:2px"></label>
+            <label>Color<input data-sn="color" type="color" value="${['#e11d48', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'][v.series.length % 6]}" style="${RD_REEL_CAMPO};width:56px;padding:4px"></label>
             <button type="button" class="section-action-btn primary" data-rs="crear-serie">Crear serie</button>
             <button type="button" class="cd-btn" data-rs="cancelar-nueva">Cancelar</button></div></article>`
         : '';
     return `${avisos}${semana}
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 10px"><h4 style="margin:0">🗂️ Series</h4><button type="button" class="section-action-btn primary" data-rs="nueva">➕ Nueva serie</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px"><h4 style="margin:0">Series</h4><button type="button" class="section-action-btn primary" data-rs="nueva"><svg class=fx-i aria-hidden=true><use href=#i-plus /></svg> Nueva serie</button></div>
         ${nueva}${v.series.length ? v.series.map((s) => rdSerieTarjetaHtml(s, v.series)).join('') : '<p class="cd-muted">Todavía no hay series.</p>'}`;
 }
 
 // Reels y Series comparten sub-pestaña: un selector arriba pasa de una a otra.
 function rdReelsSegHtml(act) {
-    return `<div class="rd-vista" role="group" aria-label="Reels y series" style="margin-bottom:10px"><button type="button" class="cd-btn${act === 'reels' ? ' is-on' : ''}" data-rd-seg="reels">🎬 Reels</button><button type="button" class="cd-btn${act === 'series' ? ' is-on' : ''}" data-rd-seg="series">🗂️ Series</button></div>`;
+    return `<div class="rd-vista" role="group" aria-label="Reels y series" style="margin-bottom:8px"><button type="button" class="cd-btn${act === 'reels' ? ' is-on' : ''}" data-rd-seg="reels"><svg class=fx-i aria-hidden=true><use href=#i-film /></svg> Reels</button><button type="button" class="cd-btn${act === 'series' ? ' is-on' : ''}" data-rd-seg="series">Series</button></div>`;
 }
 function rdReelsSegEnlazar(body) {
     body.querySelectorAll('[data-rd-seg]').forEach((b) => b.addEventListener('click', () => { rdState.tab = b.dataset.rdSeg; rdPintarTabs(); rdRender(); }));
@@ -47390,12 +47390,12 @@ function rdRenderReels(body, soloPintar) {
     const lista = rdReels.lista;
     body.innerHTML = `
         ${rdReelsSegHtml('reels')}
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px">
             ${RD_REEL_ESTADOS.map(([v, t]) => `<button type="button" class="rd-tab ${rdReels.filtro === v ? 'on' : ''}" data-rr-filtro="${v}">${t}</button>`).join('')}
-            <button type="button" class="cd-btn" data-rr="nuevo">➕ Nuevo reel</button>
+            <button type="button" class="cd-btn" data-rr="nuevo"><svg class=fx-i aria-hidden=true><use href=#i-plus /></svg> Nuevo reel</button>
             <button type="button" class="cd-btn" data-rr="refrescar">🔄</button>
         </div>
-        ${!lista ? '<p class="cd-muted">Cargando reels…</p>' : (lista.reels.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">${lista.reels.map(rdReelTarjetaHtml).join('')}</div>` : '<p class="cd-muted">No hay reels con este filtro.</p>')}`;
+        ${!lista ? '<p class="cd-muted">Cargando reels…</p>' : (lista.reels.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px">${lista.reels.map(rdReelTarjetaHtml).join('')}</div>` : '<p class="cd-muted">No hay reels con este filtro.</p>')}`;
     rdReelsSegEnlazar(body);
     if (!lista && !soloPintar) rdReelsCargar(body);
     body.querySelectorAll('[data-rr-filtro]').forEach((b) => b.addEventListener('click', () => { rdReels.filtro = b.dataset.rrFiltro; rdReels.lista = null; rdReels.cola = null; rdRenderReels(body); }));
@@ -47421,10 +47421,10 @@ function rdRenderReels(body, soloPintar) {
 function rdRenderCuentas(body) {
     const canal = rdState.tab.replace('cuentas_', '');
     body.innerHTML = canal === 'fb'
-        ? `<section class="cd-ig"><h4 class="cd-ig-titulo">📘 Facebook (página)</h4>${rdCuentaFbHtml()}</section>`
+        ? `<section class="cd-ig"><h4 class="cd-ig-titulo"><svg class=fx-i aria-hidden=true><use href=#i-book /></svg> Facebook (página)</h4>${rdCuentaFbHtml()}</section>`
         : canal === 'tg'
-            ? `<section class="cd-ig"><h4 class="cd-ig-titulo">✈️ Telegram (canal)</h4>${rdCuentaTgHtml()}</section>`
-            : `<section class="cd-ig"><h4 class="cd-ig-titulo">📸 Instagram</h4>${rdCuentaIgHtml()}</section>`;
+            ? `<section class="cd-ig"><h4 class="cd-ig-titulo">Telegram (canal)</h4>${rdCuentaTgHtml()}</section>`
+            : `<section class="cd-ig"><h4 class="cd-ig-titulo"><svg class=fx-i aria-hidden=true><use href=#i-camera /></svg> Instagram</h4>${rdCuentaIgHtml()}</section>`;
     const refrescar = async () => {
         [rdState.fb, rdState.tg] = await Promise.all([rdFbLlamar('estado').catch(() => null), rdTgLlamar('estado').catch(() => null)]);
         rdRenderCuentas(body);
@@ -47939,7 +47939,7 @@ function _asistAcciones(msg, acciones) {
     cont.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin:8px 0 0';
     for (const a of acciones) {
         const card = document.createElement('div');
-        card.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);white-space:normal;text-align:left;font-size:.9rem;line-height:1.4;width:100%;box-sizing:border-box';
+        card.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;border-radius:16px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);white-space:normal;text-align:left;font-size:.9rem;line-height:1.4;width:100%;box-sizing:border-box';
         let txt = '', btn = '';
         if (a.tipo === 'navegar') {
             txt = `Ir a <b>${escapeHtml(a.tab === 'costos' && a.vista ? `Costos y recetas › ${a.vista}` : a.tab)}</b>`;
@@ -47974,11 +47974,11 @@ function _asistAcciones(msg, acciones) {
         } else continue;
         // no guardan nada por sí solos (navegar, abrir TV, abrir la ventana de cobro): sin "Descartar" ni "ya quedó guardado"
         const soloAbre = a.tipo === 'navegar' || a.tipo === 'abrir_tv' || a.tipo === 'cobrar_cuentas';
-        const BTN = 'cursor:pointer;border:0;border-radius:10px;padding:10px 16px;min-height:40px;font:700 .9rem system-ui,sans-serif;touch-action:manipulation;';
+        const BTN = 'cursor:pointer;border:0;border-radius:8px;padding:8px 16px;min-height:40px;font:700 .9rem system-ui,sans-serif;touch-action:manipulation;';
         const conTransf = a.tipo === 'crear_pedido' && (a.resumen || {}).entrega !== 'mesa';
         card.innerHTML = `<span style="flex:1 1 100%;min-width:160px">${txt}</span>`
             + `<button type="button" data-acc="ok" style="${BTN}background:#ff6a00;color:#fff">${btn}</button>`
-            + (conTransf ? `<button type="button" data-acc="transf" style="${BTN}background:#1565c0;color:#fff">🏦 Por transferencia</button>` : '')
+            + (conTransf ? `<button type="button" data-acc="transf" style="${BTN}background:#1565c0;color:#fff"><svg class=fx-i aria-hidden=true><use href=#i-landmark /></svg> Por transferencia</button>` : '')
             + (soloAbre ? '' : `<button type="button" data-acc="no" style="${BTN}background:rgba(255,255,255,.16);color:inherit">Descartar</button>`)
             + `<span data-acc="estado" role="status" style="flex:1 1 100%;font-weight:600"></span>`;
         const estado = card.querySelector('[data-acc="estado"]'), bNo = card.querySelector('[data-acc="no"]');
@@ -48782,7 +48782,7 @@ function _costosRender() {
         html += `</tbody></table></div>${lista.length ? '' : '<p class="cs-muted">Nada por aquí.</p>'}`;
     } else if (_costosVista === 'insumos') {
         if (alzas.length) {
-            html += `<div class="cs-muted" style="border:1px solid #f59e0b;border-radius:10px;padding:8px 12px;margin-bottom:8px"><strong>📈 Subieron de precio (últimos 30 días)</strong><ul style="margin:6px 0 0 18px">${alzas.map((a) => `<li><strong>${escapeHtml(a.nombre)}</strong>: ${money(a.desde)} → ${money(a.hasta)} (+${a.pct}%)${a.platos.length ? ` · afecta: ${escapeHtml(a.platos.slice(0, 6).join(', '))}${a.platos.length > 6 ? ` y ${a.platos.length - 6} más` : ''}` : ''}</li>`).join('')}</ul></div>`;
+            html += `<div class="cs-muted" style="border:1px solid #f59e0b;border-radius:8px;padding:8px 16px;margin-bottom:8px"><strong>📈 Subieron de precio (últimos 30 días)</strong><ul style="margin:8px 0 0 16px">${alzas.map((a) => `<li><strong>${escapeHtml(a.nombre)}</strong>: ${money(a.desde)} → ${money(a.hasta)} (+${a.pct}%)${a.platos.length ? ` · afecta: ${escapeHtml(a.platos.slice(0, 6).join(', '))}${a.platos.length > 6 ? ` y ${a.platos.length - 6} más` : ''}` : ''}</li>`).join('')}</ul></div>`;
         }
         html += `<p class="cs-muted">Cambia el precio de compra y la merma real; todo se recalcula. El historial de precios se guarda solo.</p><div class="cs-scroll"><table class="cs-tbl"><thead><tr><th>Insumo</th><th>Unidad</th><th>Precio compra</th><th>Peso empaque</th><th>Merma %</th><th>Costo/unid</th><th>Con colchón ${_costos.cfg.colchonPct}%</th></tr></thead><tbody>`;
         filtra(_costos.insumos).forEach((i) => {
@@ -48846,7 +48846,7 @@ function _costosSinVincular() {
 function _costosVinculoTag(p) {
     const pm = _cProdPorId(p.productoMenuId);
     if (!pm) return '';
-    return _cNum(pm.precio) !== _cNum(p.precio) ? ` <small title="Precio en el menú: ${formatMoney(_cNum(pm.precio))}" style="color:#fca5a5">🔗 menú ${formatMoney(_cNum(pm.precio))}</small>` : ' <small>🔗</small>';
+    return _cNum(pm.precio) !== _cNum(p.precio) ? ` <small title="Precio en el menú: ${formatMoney(_cNum(pm.precio))}" style="color:#fca5a5"><svg class=fx-i aria-hidden=true><use href=#i-link /></svg> menú ${formatMoney(_cNum(pm.precio))}</small>` : ' <small><svg class=fx-i aria-hidden=true><use href=#i-link /></svg></small>';
 }
 function _costosVincular(col, id, pid) {
     const doc = _costos[col].find((x) => x.id === id); if (!doc) return Promise.resolve();
@@ -48863,7 +48863,7 @@ function _costosEditorItems(col, doc) {
         <select class="cs-inp" data-cs-line="${idx}" data-k="tipo"><option value="insumo" ${it.tipo !== 'receta' ? 'selected' : ''}>Insumo</option><option value="receta" ${it.tipo === 'receta' ? 'selected' : ''}>Receta</option>${col === 'promos' ? `<option value="plato" ${it.tipo === 'plato' ? 'selected' : ''}>Plato</option>` : ''}</select>
         <select class="cs-inp" data-cs-line="${idx}" data-k="id" style="flex:1;min-width:140px">${opciones(it.tipo, it.id)}</select>
         <input type="text" inputmode="decimal" class="cs-inp" style="width:80px" data-cs-line="${idx}" data-k="cantidad" value="${_cNum(it.cantidad)}">
-        <button type="button" class="pm-icon-btn" data-cs-act="delLine" data-idx="${idx}">✕</button></div>`;
+        <button type="button" class="pm-icon-btn" data-cs-act="delLine" data-idx="${idx}"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button></div>`;
     const extra = col !== 'recetas'
         ? `<label>Precio <input type="text" inputmode="numeric" class="cs-inp" style="width:90px" data-cs-campo="precio" value="${_cNum(doc.precio)}"></label>
            <label>Mano de obra <input type="text" inputmode="numeric" class="cs-inp" style="width:90px" data-cs-campo="manoObra" value="${_cNum(doc.manoObra)}"></label>`
@@ -49024,10 +49024,10 @@ function _fodiFlotInit() {
         log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
     };
     const ffChips = () => {
-        const fila = document.createElement('div'); fila.className = 'ff-chips'; fila.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px';
+        const fila = document.createElement('div'); fila.className = 'ff-chips'; fila.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 4px';
         ['Ventas de ayer', 'Top productos del mes', '¿Algo falló hoy? Revísalo', 'Crear un producto'].forEach((t) => {
             const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
-            b.style.cssText = 'cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit;border-radius:999px;padding:7px 12px;font:600 .8rem system-ui,sans-serif;touch-action:manipulation';
+            b.style.cssText = 'cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit;border-radius:999px;padding:8px 16px;font:600 .8rem system-ui,sans-serif;touch-action:manipulation';
             b.addEventListener('click', () => { fila.remove(); enviar(t === 'Crear un producto' ? 'Quiero crear un producto nuevo para el menú' : t); });
             fila.appendChild(b);
         });
@@ -49273,7 +49273,7 @@ function _fodiFlotInit() {
         if (!abierto) { hola.textContent = n > 1 ? `📦 ${n} pedidos nuevos` : '📦 Pedido nuevo'; hola.classList.add('on'); clearTimeout(ocultaHola); ocultaHola = setTimeout(() => hola.classList.remove('on'), 6000); set('surprised', 1500, 'happy'); }
         if (log.querySelector('.ff-pedido-nuevo')) return;
         const b = document.createElement('button'); b.type = 'button'; b.className = 'ff-pedido-nuevo'; b.textContent = '📦 Ver qué pidió el pedido nuevo';
-        b.style.cssText = 'align-self:flex-start;cursor:pointer;border:0;border-radius:999px;padding:9px 14px;background:#ff6a00;color:#fff;font:700 .85rem system-ui,sans-serif;touch-action:manipulation';
+        b.style.cssText = 'align-self:flex-start;cursor:pointer;border:0;border-radius:999px;padding:8px 16px;background:#ff6a00;color:#fff;font:700 .85rem system-ui,sans-serif;touch-action:manipulation';
         b.addEventListener('click', () => { b.remove(); raiz.classList.add('abierto'); enviar('Entró un pedido nuevo. Revísalo y dime qué pidió el cliente, la entrega, la dirección, el domicilio y el pago, y si ves algo raro.'); });
         log.appendChild(b); log.scrollTop = log.scrollHeight;
     };
@@ -49509,7 +49509,7 @@ async function _fodiAlertasCargar(recalcular) {
         }
         const items = (data && data.items) || [];
         const ic = { alta: '🔴', media: '🟠', info: '🔵' };
-        box.innerHTML = `<details ${items.some((x) => x.severidad !== 'info') ? 'open' : ''} style="padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07)">
+        box.innerHTML = `<details ${items.some((x) => x.severidad !== 'info') ? 'open' : ''} style="padding:8px 16px;border-radius:16px;background:rgba(255,255,255,.07)">
             <summary style="cursor:pointer;font-weight:700">🔔 Alertas de FODI${data ? ` (${escapeHtml(data.fecha || '')}) · ${items.length}` : ''}</summary>
             ${items.length ? items.map((x) => `<div style="margin:8px 0"><strong>${ic[x.severidad] || '🔵'} ${escapeHtml(x.titulo)}</strong><br><small>${escapeHtml(x.detalle || '')}</small></div>`).join('') : `<p class="asist-hint" style="text-align:left;opacity:1">${data ? 'Todo en orden hoy. 🎉' : 'Aún no hay alertas calculadas.'}</p>`}
             <button type="button" class="section-action-btn" id="fodiAlertasRecalc">Recalcular ahora</button></details>`;
@@ -49538,7 +49538,7 @@ async function _fodiInformeCargar(generar) {
             const sn = await firebaseDb.collection('fodi_informes').orderBy('creadaMs', 'desc').limit(1).get();
             d = sn.empty ? null : sn.docs[0].data();
         }
-        box.innerHTML = `<details style="padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07)">
+        box.innerHTML = `<details style="padding:8px 16px;border-radius:16px;background:rgba(255,255,255,.07)">
             <summary style="cursor:pointer;font-weight:700">📰 Informe semanal${d ? ` (${escapeHtml(d.desde || '')} a ${escapeHtml(d.hasta || d.fecha || '')})` : ''}</summary>
             ${d ? `<div class="asist-msg" style="margin:8px 0">${_asistRender(d.texto || '')}</div>` : '<p class="empty-state">Aún no hay informe; se genera solo los lunes a las 8:00 a. m.</p>'}
             <button type="button" class="section-action-btn" id="fodiInformeGen">Generar ahora (máx. 1 al día)</button></details>`;
@@ -49567,10 +49567,10 @@ function _fodiMemPintar(items) {
     const box = document.getElementById('fodiMemLista');
     if (!box) return;
     if (!items.length) { box.innerHTML = '<p class="empty-state">Todavía no recuerda nada. Conversa con ella o agrega algo abajo.</p>'; return; }
-    box.innerHTML = items.sort((a, b) => (b.fijo ? 1 : 0) - (a.fijo ? 1 : 0) || a.tema.localeCompare(b.tema)).map((m) => `<div class="fm-item" data-tema="${escapeHtml(m.tema)}" style="margin:8px 0;padding:8px;border-radius:10px;background:rgba(255,255,255,.06)">
+    box.innerHTML = items.sort((a, b) => (b.fijo ? 1 : 0) - (a.fijo ? 1 : 0) || a.tema.localeCompare(b.tema)).map((m) => `<div class="fm-item" data-tema="${escapeHtml(m.tema)}" style="margin:8px 0;padding:8px;border-radius:8px;background:rgba(255,255,255,.06)">
         <strong>${m.fijo ? '📌 ' : ''}${escapeHtml(m.tema)}</strong> <small>${escapeHtml(m.actualizado || '')}</small>
         <textarea class="fm-txt" rows="2" maxlength="400" style="width:100%;box-sizing:border-box;margin-top:4px">${escapeHtml(m.texto)}</textarea>
-        <div style="margin-top:4px;display:flex;gap:6px"><button type="button" class="section-action-btn fm-save">Guardar 📌</button><button type="button" class="section-action-btn fm-del">Olvidar</button></div></div>`).join('');
+        <div style="margin-top:4px;display:flex;gap:8px"><button type="button" class="section-action-btn fm-save">Guardar 📌</button><button type="button" class="section-action-btn fm-del">Olvidar</button></div></div>`).join('');
 }
 async function _fodiMemCargar() {
     if (_meseroSession) return;
@@ -49599,8 +49599,8 @@ async function _fodiBaseLlamar(datos) { return (await firebaseFunctions.httpsCal
 function _fodiBasePintar(r) {
     _fodiBaseDocs = r.docs || [];
     const lista = document.getElementById('fodiBaseLista'), sin = document.getElementById('fodiBaseSin');
-    if (lista) lista.innerHTML = _fodiBaseDocs.length ? _fodiBaseDocs.map((d) => `<div class="fb-item" data-id="${escapeHtml(d.id)}" style="margin:6px 0;padding:8px;border-radius:10px;background:rgba(255,255,255,.06)"><strong>${escapeHtml(d.titulo)}</strong>${d.categoria ? ` <small>· ${escapeHtml(d.categoria)}</small>` : ''} <small>(${d.texto.length} car.)</small><br><small>${escapeHtml(d.texto.slice(0, 140))}…</small><div style="margin-top:4px;display:flex;gap:6px"><button type="button" class="section-action-btn fb-edit">Editar</button><button type="button" class="section-action-btn fb-del">Borrar</button></div></div>`).join('') : '<p class="empty-state">Aún no hay documentos propios. Agrega el primero abajo.</p>';
-    if (sin) sin.innerHTML = (r.sinResultado || []).length ? `<div style="margin:6px 0;padding:8px;border-radius:10px;border:1px solid #f59e0b"><strong>⚠️ Cosas que FODI buscó y no encontró</strong> <small>(documéntalas para que las sepa)</small>${r.sinResultado.map((x) => `<div class="fb-sin" data-id="${escapeHtml(x.id)}" style="margin-top:4px">• ${escapeHtml(x.consulta)} <small>(${x.veces}×)</small> <button type="button" class="section-action-btn fb-sin-x" style="padding:0 8px">✕</button></div>`).join('')}</div>` : '';
+    if (lista) lista.innerHTML = _fodiBaseDocs.length ? _fodiBaseDocs.map((d) => `<div class="fb-item" data-id="${escapeHtml(d.id)}" style="margin:8px 0;padding:8px;border-radius:8px;background:rgba(255,255,255,.06)"><strong>${escapeHtml(d.titulo)}</strong>${d.categoria ? ` <small>· ${escapeHtml(d.categoria)}</small>` : ''} <small>(${d.texto.length} car.)</small><br><small>${escapeHtml(d.texto.slice(0, 140))}…</small><div style="margin-top:4px;display:flex;gap:8px"><button type="button" class="section-action-btn fb-edit">Editar</button><button type="button" class="section-action-btn fb-del">Borrar</button></div></div>`).join('') : '<p class="empty-state">Aún no hay documentos propios. Agrega el primero abajo.</p>';
+    if (sin) sin.innerHTML = (r.sinResultado || []).length ? `<div style="margin:8px 0;padding:8px;border-radius:8px;border:1px solid #f59e0b"><strong>⚠️ Cosas que FODI buscó y no encontró</strong> <small>(documéntalas para que las sepa)</small>${r.sinResultado.map((x) => `<div class="fb-sin" data-id="${escapeHtml(x.id)}" style="margin-top:4px">• ${escapeHtml(x.consulta)} <small>(${x.veces}×)</small> <button type="button" class="section-action-btn fb-sin-x" style="padding:0 8px">✕</button></div>`).join('')}</div>` : '';
 }
 async function _fodiBaseCargar() {
     if (_meseroSession || !document.getElementById('fodiBaseLista')) return;
@@ -49759,10 +49759,10 @@ function _bancoPintarLista(docs) {
             cuando = aviso.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short' }) + ' · ';
             cuando += x.correoMs ? `correo ${hora(new Date(x.correoMs))} → aviso ${hora(aviso)}` : `aviso ${hora(aviso)}`;
         } catch (_) { /* sin fecha aún */ }
-        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(128,128,128,.25);">
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(128,128,128,.25);">
             <div><div style="font-weight:700;">${escapeHtml(x.nombre || '')}${x.prueba ? ' (prueba)' : ''}</div><div style="font-size:0.78rem;color:var(--admin-muted);">${escapeHtml(cuando)}</div></div>
             <div style="font-weight:800;white-space:nowrap;">${formatMoney(x.monto || 0)}</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:8px;">
                 <button type="button" class="section-action-btn" data-banco-repetir="${escapeHtml(d.id)}" title="Oír otra vez en este navegador" aria-label="Oír otra vez">🔊</button>
                 <button type="button" class="section-action-btn" data-banco-borrar="${escapeHtml(d.id)}" title="Eliminar este registro" aria-label="Eliminar este registro">🗑️</button>
             </div>
@@ -49801,7 +49801,7 @@ function _bancoEquiposUI() {
     btn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9998;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.92);color:#fff;font-size:21px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);padding:0';
     btn.textContent = '💳'; btn.dataset.tip = 'Voz de pagos (silenciar / activar)'; btn.setAttribute('aria-label', 'Voz de pagos: silenciar o activar cada computador');
     const caja = document.createElement('div'); caja.id = 'bancoSilencioCaja'; caja.hidden = true;
-    caja.style.cssText = 'position:fixed;right:14px;bottom:68px;z-index:9998;width:min(330px,calc(100vw - 28px));max-height:60vh;overflow:auto;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+    caja.style.cssText = 'position:fixed;right:14px;bottom:68px;z-index:9998;width:min(330px,calc(100vw - 28px));max-height:60vh;overflow:auto;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
     btn.addEventListener('click', () => { caja.hidden = !caja.hidden; });
     // En PC el botón vive dentro de la barra inferior (#rrWrap); en celular queda flotante en la esquina.
     document.body.appendChild(caja);
@@ -49821,14 +49821,14 @@ function _bancoPintarEquipos(docs) {
         const min = t ? Math.round((ahora - t) / 60000) : null;
         const enLinea = min !== null && min <= 5;
         const estado = enLinea ? '🟢 en línea' : (min === null ? '⚪ sin señal' : `⚪ sin señal hace ${min >= 120 ? Math.round(min / 60) + ' h' : min + ' min'}`);
-        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);">
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);">
             <div style="min-width:0;"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(e.equipo || e.id)}</div><div style="font-size:12px;opacity:.75;">${estado}${e.silenciado ? ' · 🔇 silenciado' : ''}</div></div>
-            <button type="button" data-banco-equipo="${escapeHtml(e.id)}" data-banco-mudo="${e.silenciado ? '0' : '1'}" style="flex:none;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:${e.silenciado ? '#2e7d32' : '#c62828'};color:#fff;">${e.silenciado ? '🔊 Activar' : '🔇 Silenciar'}</button>
-            ${enLinea ? '' : `<button type="button" data-banco-equipo-borrar="${escapeHtml(e.id)}" title="Quitar este computador de la lista" aria-label="Quitar este computador de la lista" style="flex:none;border:0;border-radius:10px;padding:8px 10px;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;">🗑️</button>`}
+            <button type="button" data-banco-equipo="${escapeHtml(e.id)}" data-banco-mudo="${e.silenciado ? '0' : '1'}" style="flex:none;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;background:${e.silenciado ? '#2e7d32' : '#c62828'};color:#fff;">${e.silenciado ? '🔊 Activar' : '🔇 Silenciar'}</button>
+            ${enLinea ? '' : `<button type="button" data-banco-equipo-borrar="${escapeHtml(e.id)}" title="Quitar este computador de la lista" aria-label="Quitar este computador de la lista" style="flex:none;border:0;border-radius:8px;padding:8px 8px;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;">🗑️</button>`}
         </div>`;
     };
     const contenido = equipos.length ? equipos.map(fila).join('') : '<div class="empty-state">Aún no hay computadores con el programa de voz. Instálalo y espera 1 minuto.</div>';
-    caja.innerHTML = `<div style="font-weight:800;margin-bottom:6px;">Voz de pagos por computador</div>` + contenido;
+    caja.innerHTML = `<div style="font-weight:800;margin-bottom:8px;">Voz de pagos por computador</div>` + contenido;
     const inline = document.getElementById('bancoEquiposInline');
     if (inline) inline.innerHTML = contenido;
     [caja, inline].forEach((raiz) => raiz && raiz.querySelectorAll('[data-banco-equipo-borrar]').forEach((b) => b.addEventListener('click', async () => {
@@ -49931,7 +49931,7 @@ function _qpPintar() {
     if (!l.length) { if (p) p.hidden = true; return; }
     if (!p) {
         p = document.createElement('div'); p.id = 'parcialQrPanel';
-        p.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147482000;width:min(320px,calc(100vw - 28px));border-radius:14px;border:1px solid rgba(255,212,121,.6);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+        p.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147482000;width:min(320px,calc(100vw - 28px));border-radius:16px;border:1px solid rgba(255,212,121,.6);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
         p.addEventListener('click', (e) => {
             const b = e.target.closest('button[data-qp]'); if (!b) return;
             const it = _qpLeer().find((i) => i.pedidoId === b.dataset.id); if (!it) return;
@@ -49946,14 +49946,14 @@ function _qpPintar() {
         document.body.appendChild(p); _qrHacerMovible(p, 'parcial');
     }
     p.hidden = false;
-    p.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:#ffd479">⚠️ Falta cobrar el resto</div>' + l.map((i) => `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b>${escapeHtml(i.codigo ? '#' + i.codigo : 'Pedido')}${i.cliente ? ' · ' + escapeHtml(i.cliente) : ''}</b><br><span style="opacity:.85;font-size:13px">Ya pagó ${formatMoney(i.pagado)} por transferencia · resta <b>${formatMoney(i.pedidoTotal - i.pagado)}</b></span><div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-qp="abrir" data-id="${i.pedidoId}" style="flex:1;border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#2e7d32">Cobrar el resto</button><button type="button" data-qp="x" data-id="${i.pedidoId}" title="Quitar de la lista" style="border:0;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#555">✕</button></div></div>`).join('');
+    p.innerHTML = '<div style="font-weight:800;margin-bottom:4px;color:#ffd479">⚠️ Falta cobrar el resto</div>' + l.map((i) => `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b>${escapeHtml(i.codigo ? '#' + i.codigo : 'Pedido')}${i.cliente ? ' · ' + escapeHtml(i.cliente) : ''}</b><br><span style="opacity:.85;font-size:13px">Ya pagó ${formatMoney(i.pagado)} por transferencia · resta <b>${formatMoney(i.pedidoTotal - i.pagado)}</b></span><div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-qp="abrir" data-id="${i.pedidoId}" style="flex:1;border:0;border-radius:8px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#2e7d32">Cobrar el resto</button><button type="button" data-qp="x" data-id="${i.pedidoId}" title="Quitar de la lista" style="border:0;border-radius:8px;padding:8px;font-weight:700;cursor:pointer;color:#fff;background:#555">✕</button></div></div>`).join('');
 }
 setInterval(() => { try { if (typeof ordersState !== 'undefined' && !_meseroSession) _qpPintar(); } catch (_) { /* aún no cargó */ } }, 3000);
 function _cqTarjeta() {
     let c = document.getElementById('cobroQrCard');
     if (!c) {
         c = document.createElement('div'); c.id = 'cobroQrCard'; c.hidden = true;
-        c.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147482000;width:min(340px,calc(100vw - 28px));border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+        c.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147482000;width:min(340px,calc(100vw - 28px));border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
         document.body.appendChild(c);
         _qrHacerMovible(c, 'cobro');
     }
@@ -49967,17 +49967,17 @@ function _cqPintar() {
     const seg = Math.max(0, Math.round((Date.now() - x.creadoMs) / 1000));
     const reloj = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
     const quien = (x.cliente ? ` · ${escapeHtml(x.cliente)}` : '') + (x.parcial && x.pedidoTotal ? ` · paga solo una parte (pedido ${formatMoney(x.pedidoTotal)})` : '');
-    const btn = (id, txt, color) => `<button type="button" id="${id}" style="flex:1;border:0;border-radius:10px;padding:9px 8px;font-weight:700;cursor:pointer;background:${color};color:#fff;">${txt}</button>`;
+    const btn = (id, txt, color) => `<button type="button" id="${id}" style="flex:1;border:0;border-radius:8px;padding:8px 8px;font-weight:700;cursor:pointer;background:${color};color:#fff;">${txt}</button>`;
     if (x.estado === 'pagado') {
         c.innerHTML = `<div style="font-weight:800;color:#7ee2a8;">✅ Pago recibido${x.pagador ? ' de ' + escapeHtml(x.pagador) : ''}</div><div style="margin-top:4px;">${formatMoney(x.total)}${quien} · registrando el cobro del pedido…</div>`;
     } else if (st.pagoSuelto) {
         const p = st.pagoSuelto, ped = Number(x.pedidoTotal) || Number(x.total);
         const rel = p.monto < ped ? `es menos del total del pedido (${formatMoney(ped)}): quedaría como pago parcial` : (p.monto > ped ? `es más del total del pedido (${formatMoney(ped)}): se registra el total` : 'es el total del pedido');
-        c.innerHTML = `<div style="font-weight:800;color:#ffd479;">💬 Llegó un pago distinto</div><div style="margin:4px 0 10px;">${formatMoney(p.monto)}${p.nombre ? ' de ' + escapeHtml(p.nombre) : ''}<br><span style="opacity:.8;font-size:12px;">El cobro era de ${formatMoney(x.total)}; ${rel}. ¿Es de este cliente?</span></div><div style="display:flex;gap:8px;">${btn('cqAceptarBtn', '✓ Sí, aplicarlo', '#2e7d32')}${btn('cqIgnorarBtn', 'No', '#555')}</div>`;
+        c.innerHTML = `<div style="font-weight:800;color:#ffd479;">💬 Llegó un pago distinto</div><div style="margin:4px 0 8px;">${formatMoney(p.monto)}${p.nombre ? ' de ' + escapeHtml(p.nombre) : ''}<br><span style="opacity:.8;font-size:12px;">El cobro era de ${formatMoney(x.total)}; ${rel}. ¿Es de este cliente?</span></div><div style="display:flex;gap:8px;">${btn('cqAceptarBtn', '✓ Sí, aplicarlo', '#2e7d32')}${btn('cqIgnorarBtn', 'No', '#555')}</div>`;
         document.getElementById('cqAceptarBtn')?.addEventListener('click', _cqAceptarPagoSuelto);
         document.getElementById('cqIgnorarBtn')?.addEventListener('click', () => { _cqEstado().pagoSuelto = null; _cqPintar(); });
     } else {
-        c.innerHTML = `<div style="font-weight:800;">📲 Esperando pago · ${reloj}</div><div style="margin:4px 0 10px;">${formatMoney(x.total)}${quien}<br><span style="opacity:.75;font-size:12px;">${x.origen === 'transferencia' ? 'Pedido por transferencia: cuando llegue este valor exacto de Bancolombia se cobra e imprime solo.' : 'El cliente escanea el QR de la TV y paga este valor exacto.'}</span>${x.parcial && x.pedidoTotal ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,212,121,.15);color:#ffd479;font-weight:700;">Resta ${formatMoney(Number(x.pedidoTotal) - Number(x.total))} por pagar en efectivo u otro método</div>` : ''}</div><div style="display:flex;gap:8px;">${btn('cqYaPagoBtn', '✓ Ya pagó', '#2e7d32')}${btn('cqCancelarBtn', 'Cancelar', '#c62828')}</div>`;
+        c.innerHTML = `<div style="font-weight:800;">📲 Esperando pago · ${reloj}</div><div style="margin:4px 0 8px;">${formatMoney(x.total)}${quien}<br><span style="opacity:.75;font-size:12px;">${x.origen === 'transferencia' ? 'Pedido por transferencia: cuando llegue este valor exacto de Bancolombia se cobra e imprime solo.' : 'El cliente escanea el QR de la TV y paga este valor exacto.'}</span>${x.parcial && x.pedidoTotal ? `<div style="margin-top:8px;padding:8px 8px;border-radius:8px;background:rgba(255,212,121,.15);color:#ffd479;font-weight:700;">Resta ${formatMoney(Number(x.pedidoTotal) - Number(x.total))} por pagar en efectivo u otro método</div>` : ''}</div><div style="display:flex;gap:8px;">${btn('cqYaPagoBtn', '✓ Ya pagó', '#2e7d32')}${btn('cqCancelarBtn', 'Cancelar', '#c62828')}</div>`;
         document.getElementById('cqYaPagoBtn')?.addEventListener('click', _cqConfirmarManual);
         document.getElementById('cqCancelarBtn')?.addEventListener('click', () => _cqCancelar('cancelado'));
     }
@@ -50136,19 +50136,19 @@ function _cqPedirMonto(total, cliente, titulo = '📲 Cobrar con QR') {
         const fondo = document.createElement('div');
         fondo.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;box-sizing:border-box;z-index:2147483000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px';
         const caja = document.createElement('div');
-        caja.style.cssText = 'width:min(420px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:20px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
-        const boton = 'border:0;border-radius:12px;padding:13px 14px;font-weight:800;font-size:16px;cursor:pointer;color:#fff;';
+        caja.style.cssText = 'width:min(420px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:24px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
+        const boton = 'border:0;border-radius:16px;padding:16px 16px;font-weight:800;font-size:16px;cursor:pointer;color:#fff;';
         caja.innerHTML = `<div style="font-weight:800;font-size:18px;margin-bottom:4px;">${titulo}</div>
-            <div style="opacity:.75;margin-bottom:14px;">${cliente ? escapeHtml(cliente) + ' · ' : ''}Total del pedido ${fmt(total)}</div>
+            <div style="opacity:.75;margin-bottom:16px;">${cliente ? escapeHtml(cliente) + ' · ' : ''}Total del pedido ${fmt(total)}</div>
             <button type="button" id="cqmTotal" style="${boton}width:100%;background:#2e7d32;">Cobrar el total · ${fmt(total)}</button>
-            <div style="text-align:center;opacity:.7;margin:12px 0 8px;">o cobrar otro monto (el cliente paga solo una parte)</div>
+            <div style="text-align:center;opacity:.7;margin:16px 0 8px;">o cobrar otro monto (el cliente paga solo una parte)</div>
             <div style="display:flex;gap:8px;">
-                <input type="text" id="cqmOtro" inputmode="numeric" autocomplete="off" placeholder="Monto" style="flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:18px;font-weight:700;padding:11px 12px;">
+                <input type="text" id="cqmOtro" inputmode="numeric" autocomplete="off" placeholder="Monto" style="flex:1;min-width:0;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:18px;font-weight:700;padding:8px 16px;">
                 <button type="button" id="cqmOtroBtn" style="${boton}background:#ff7a1a;">Cobrar</button>
             </div>
-            <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" id="cqmMitad" style="${boton}flex:1;background:rgba(255,255,255,.14);font-size:14px;padding:9px;">Mitad · ${fmt(Math.round(total / 2))}</button></div>
+            <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" id="cqmMitad" style="${boton}flex:1;background:rgba(255,255,255,.14);font-size:14px;padding:8px;">Mitad · ${fmt(Math.round(total / 2))}</button></div>
             <div id="cqmError" style="color:#ff9c9c;min-height:20px;margin-top:8px;font-size:13px;"></div>
-            <button type="button" id="cqmCancelar" style="${boton}width:100%;background:transparent;border:1px solid rgba(255,255,255,.3);font-size:14px;padding:10px;">Cancelar</button>`;
+            <button type="button" id="cqmCancelar" style="${boton}width:100%;background:transparent;border:1px solid rgba(255,255,255,.3);font-size:14px;padding:8px;">Cancelar</button>`;
         fondo.appendChild(caja);
         document.body.appendChild(fondo);
         const q = (id) => caja.querySelector('#' + id);
@@ -50178,12 +50178,12 @@ function _cqPedirCanal(total) {
         const fondo = document.createElement('div');
         fondo.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;box-sizing:border-box;z-index:2147483000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px';
         const caja = document.createElement('div');
-        caja.style.cssText = 'width:min(380px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:20px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px';
-        const B = 'border:0;border-radius:12px;padding:14px;font-weight:800;font-size:16px;cursor:pointer;color:#fff;width:100%;';
-        caja.innerHTML = `<div style="font-weight:800;font-size:18px">📲 Cobrar ${formatMoney(total)} con QR</div><div style="opacity:.75">¿Dónde se muestra el QR?</div>
-            <button type="button" data-c="tv" style="${B}background:#2e7d32">📺 En la pantalla</button>
-            <button type="button" data-c="whatsapp" style="${B}background:#1565c0">💬 Por WhatsApp</button>
-            <button type="button" data-c="" style="${B}background:transparent;border:1px solid rgba(255,255,255,.3);font-size:14px;padding:10px">Cancelar</button>`;
+        caja.style.cssText = 'width:min(380px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:24px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:8px';
+        const B = 'border:0;border-radius:16px;padding:16px;font-weight:800;font-size:16px;cursor:pointer;color:#fff;width:100%;';
+        caja.innerHTML = `<div style="font-weight:800;font-size:18px"><svg class=fx-i aria-hidden=true><use href=#i-send /></svg> Cobrar ${formatMoney(total)} con QR</div><div style="opacity:.75">¿Dónde se muestra el QR?</div>
+            <button type="button" data-c="tv" style="${B}background:#2e7d32"><svg class=fx-i aria-hidden=true><use href=#i-tv /></svg> En la pantalla</button>
+            <button type="button" data-c="whatsapp" style="${B}background:#1565c0"><svg class=fx-i aria-hidden=true><use href=#i-message /></svg> Por WhatsApp</button>
+            <button type="button" data-c="" style="${B}background:transparent;border:1px solid rgba(255,255,255,.3);font-size:14px;padding:8px">Cancelar</button>`;
         fondo.appendChild(caja); document.body.appendChild(fondo);
         const cerrar = (v) => { document.removeEventListener('keydown', tecla, true); fondo.remove(); resolve(v || null); };
         const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(null); } };
@@ -50311,16 +50311,16 @@ async function _tfMostrarDatos(id, datosDirectos, auto) {
     fondo.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;box-sizing:border-box;z-index:2147482500;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
     if (auto) fondo.style.visibility = 'hidden'; // «Por WhatsApp»: se copia sola la imagen y no se muestra la ventana (si falla, se muestra)
     const caja = document.createElement('div');
-    caja.style.cssText = 'width:min(420px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:18px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);text-align:center';
-    const B = 'border:0;border-radius:12px;padding:12px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;width:100%;';
+    caja.style.cssText = 'width:min(420px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:16px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);text-align:center';
+    const B = 'border:0;border-radius:16px;padding:16px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;width:100%;';
     caja.innerHTML = `<div style="font-weight:800;font-size:18px">🏦 ${escapeHtml(c.codigo ? 'Pedido ' + c.codigo : 'Pago por transferencia')}${c.cliente ? ' · ' + escapeHtml(c.cliente) : ''}</div>
-        <div style="font-size:26px;font-weight:800;margin:6px 0">${formatMoney(c.total)}</div>
-        <div style="opacity:.75;font-size:13px;margin-bottom:10px">Llave Bre-B <b>${escapeHtml(TRANSFERENCIA_LLAVE)}</b>${c.parcial ? ` · parte del pedido (${formatMoney(c.pedidoTotal)})` : ''}</div>
-        <div id="tfQrBox" style="background:#fff;border-radius:12px;padding:8px;margin:0 auto 12px;width:240px;height:240px;display:flex;align-items:center;justify-content:center;color:#333;font-size:13px">Preparando QR…</div>
+        <div style="font-size:26px;font-weight:800;margin:8px 0">${formatMoney(c.total)}</div>
+        <div style="opacity:.75;font-size:13px;margin-bottom:8px">Llave Bre-B <b>${escapeHtml(TRANSFERENCIA_LLAVE)}</b>${c.parcial ? ` · parte del pedido (${formatMoney(c.pedidoTotal)})` : ''}</div>
+        <div id="tfQrBox" style="background:#fff;border-radius:16px;padding:8px;margin:0 auto 16px;width:240px;height:240px;display:flex;align-items:center;justify-content:center;color:#333;font-size:13px">Preparando QR…</div>
         <div style="display:flex;flex-direction:column;gap:8px">
-            <button type="button" id="tfCopiarTxt" style="${B}background:#2e7d32">📋 Copiar mensaje con la llave</button>
-            <button type="button" id="tfCopiarImg" style="${B}background:#1565c0" disabled>🖼️ Copiar imagen (lleva todo el mensaje)</button>
-            <button type="button" id="tfCompartir" style="${B}background:#6a1b9a" hidden>📤 Compartir imagen</button>
+            <button type="button" id="tfCopiarTxt" style="${B}background:#2e7d32"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Copiar mensaje con la llave</button>
+            <button type="button" id="tfCopiarImg" style="${B}background:#1565c0" disabled><svg class=fx-i aria-hidden=true><use href=#i-image /></svg> Copiar imagen (lleva todo el mensaje)</button>
+            <button type="button" id="tfCompartir" style="${B}background:#6a1b9a" hidden><svg class=fx-i aria-hidden=true><use href=#i-upload /></svg> Compartir imagen</button>
             <button type="button" id="tfCerrar" style="${B}background:transparent;border:1px solid rgba(255,255,255,.3)">Cerrar</button>
         </div><div id="tfMsg" style="min-height:18px;margin-top:8px;font-size:13px;color:#7ee2a8"></div>`;
     fondo.appendChild(caja); document.body.appendChild(fondo);
@@ -50360,7 +50360,7 @@ function _tfPintar() {
     if (!st.mapa.size) { if (p) p.hidden = true; _tfApilar(); return; }
     if (!p) {
         p = document.createElement('div'); p.id = 'transfPanel';
-        p.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147482000;width:min(340px,calc(100vw - 28px));max-height:50vh;overflow:auto;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+        p.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:2147482000;width:min(340px,calc(100vw - 28px));max-height:50vh;overflow:auto;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(20,23,42,.97);color:#fff;font:14px system-ui,sans-serif;padding:8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
         p.addEventListener('click', (e) => {
             const b = e.target.closest('button[data-tf]'); if (!b) return;
             const id = b.dataset.id;
@@ -50369,12 +50369,12 @@ function _tfPintar() {
         document.body.appendChild(p);
         _qrHacerMovible(p, 'transf');
     }
-    const BT = 'border:0;border-radius:9px;padding:8px 6px;font-weight:700;cursor:pointer;color:#fff;font-size:13px;';
-    const html = `<div style="font-weight:800;margin-bottom:4px">🏦 Esperando transferencias (${st.mapa.size})</div>` + [...st.mapa.values()].map((it) => {
+    const BT = 'border:0;border-radius:8px;padding:8px 8px;font-weight:700;cursor:pointer;color:#fff;font-size:13px;';
+    const html = `<div style="font-weight:800;margin-bottom:4px"><svg class=fx-i aria-hidden=true><use href=#i-landmark /></svg> Esperando transferencias (${st.mapa.size})</div>` + [...st.mapa.values()].map((it) => {
         const c = it.datos, min = Math.max(0, Math.floor((Date.now() - (c.creadoMs || Date.now())) / 60000));
         const quien = `${escapeHtml(c.codigo ? '#' + c.codigo : '')}${c.cliente ? ' · ' + escapeHtml(c.cliente) : ''}`;
         if (c.estado === 'pagado') return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><b style="color:#7ee2a8">✅ Pago recibido${c.pagador ? ' de ' + escapeHtml(c.pagador) : ''}</b><br>${quien} · ${formatMoney(c.total)} · registrando el cobro…</div>`;
-        return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><div><b>${quien}</b> · ${formatMoney(c.total)}${c.parcial ? ` <small style="opacity:.8">(parte de ${formatMoney(c.pedidoTotal)})</small>` : ''}</div>${c.parcial ? `<div style="color:#ffd479;font-weight:700;font-size:12px;margin-top:2px">Resta ${formatMoney(Number(c.pedidoTotal) - Number(c.total))} en efectivo u otro método</div>` : ''}<div style="opacity:.7;font-size:12px;margin:2px 0 6px">hace ${min} min</div><div style="display:flex;gap:6px"><button type="button" data-tf="datos" data-id="${it.id}" style="${BT}flex:1;background:#1565c0">QR / llave</button><button type="button" data-tf="img" data-id="${it.id}" title="Copiar imagen del QR" style="${BT}background:#6a1b9a">🖼️ Copiar</button><button type="button" data-tf="ya" data-id="${it.id}" style="${BT}flex:1;background:#2e7d32">✓ Ya pagó</button><button type="button" data-tf="x" data-id="${it.id}" style="${BT}background:#c62828">✕</button></div></div>`;
+        return `<div style="border-top:1px solid rgba(255,255,255,.15);padding:8px 0"><div><b>${quien}</b> · ${formatMoney(c.total)}${c.parcial ? ` <small style="opacity:.8">(parte de ${formatMoney(c.pedidoTotal)})</small>` : ''}</div>${c.parcial ? `<div style="color:#ffd479;font-weight:700;font-size:12px;margin-top:4px">Resta ${formatMoney(Number(c.pedidoTotal) - Number(c.total))} en efectivo u otro método</div>` : ''}<div style="opacity:.7;font-size:12px;margin:4px 0 8px">hace ${min} min</div><div style="display:flex;gap:8px"><button type="button" data-tf="datos" data-id="${it.id}" style="${BT}flex:1;background:#1565c0">QR / llave</button><button type="button" data-tf="img" data-id="${it.id}" title="Copiar imagen del QR" style="${BT}background:#6a1b9a"><svg class=fx-i aria-hidden=true><use href=#i-image /></svg> Copiar</button><button type="button" data-tf="ya" data-id="${it.id}" style="${BT}flex:1;background:#2e7d32"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Ya pagó</button><button type="button" data-tf="x" data-id="${it.id}" style="${BT}background:#c62828"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button></div></div>`;
     }).join('');
     if (html !== st.html) { st.html = html; p.innerHTML = html; } // no se repinta si nada cambió: evita que un clic se pierda
     p.hidden = false;
@@ -50460,9 +50460,9 @@ function _tfPreguntarCual(avisoId, p, opciones) {
     const fondo = document.createElement('div');
     fondo.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px';
     const caja = document.createElement('div');
-    caja.style.cssText = 'width:min(420px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:18px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
-    const B = 'border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px;cursor:pointer;color:#fff;width:100%;background:#2e7d32;margin-top:8px;text-align:left;';
-    caja.innerHTML = `<div style="font-weight:800;font-size:18px">💬 Llegó ${formatMoney(p.monto)}${p.nombre ? ' de ' + escapeHtml(p.nombre) : ''}</div><div style="opacity:.8;margin:6px 0 4px">Hay ${opciones.length} pedidos esperando ese valor. ¿De cuál es?</div>`
+    caja.style.cssText = 'width:min(420px,100%);border-radius:16px;background:#14172a;color:#fff;border:1px solid rgba(255,255,255,.2);padding:16px;font:15px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
+    const B = 'border:0;border-radius:16px;padding:16px;font-weight:800;font-size:15px;cursor:pointer;color:#fff;width:100%;background:#2e7d32;margin-top:8px;text-align:left;';
+    caja.innerHTML = `<div style="font-weight:800;font-size:18px">💬 Llegó ${formatMoney(p.monto)}${p.nombre ? ' de ' + escapeHtml(p.nombre) : ''}</div><div style="opacity:.8;margin:8px 0 4px">Hay ${opciones.length} pedidos esperando ese valor. ¿De cuál es?</div>`
         + opciones.map((it) => `<button type="button" data-id="${it.id}" style="${B}">${escapeHtml(it.datos.codigo ? '#' + it.datos.codigo : 'Pedido')}${it.datos.cliente ? ' · ' + escapeHtml(it.datos.cliente) : ''}</button>`).join('')
         + `<button type="button" data-id="" style="${B}background:transparent;border:1px solid rgba(255,255,255,.3);text-align:center">Ninguno / decidir después</button>`;
     fondo.appendChild(caja); document.body.appendChild(fondo);
@@ -50736,15 +50736,15 @@ async function _bancoConciliar() {
         const r = concConciliar(banco, pagos);
         const $ = (n) => (Number(n) < 0 ? '-$' : '$') + Math.abs(Number(n)).toLocaleString('es-CO');
         const hora = (ms) => new Date(ms).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' });
-        const lista = (titulo, color, items, fila) => items.length ? `<div style="margin-top:10px;"><div style="font-weight:800;color:${color};">${titulo} (${items.length})</div>${items.map((x) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid rgba(128,128,128,.2);"><span>${fila(x)}</span><strong style="white-space:nowrap;">${$(x.monto)}</strong></div>`).join('')}</div>` : '';
+        const lista = (titulo, color, items, fila) => items.length ? `<div style="margin-top:8px;"><div style="font-weight:800;color:${color};">${titulo} (${items.length})</div>${items.map((x) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(128,128,128,.2);"><span>${fila(x)}</span><strong style="white-space:nowrap;">${$(x.monto)}</strong></div>`).join('')}</div>` : '';
         const cab = r.cuadra
-            ? `<div style="font-weight:800;color:#7ee2a8;">✅ Cuadra: ${r.emparejados.length} pago${r.emparejados.length === 1 ? '' : 's'} del banco, todos con su pedido · ${$(r.totales.emparejados.monto)}</div>`
-            : `<div style="font-weight:800;color:#ffd479;">⚠️ Hay diferencias · banco ${$(r.totales.banco.monto)} (${r.totales.banco.pagos}) vs POS ${$(r.totales.pos.monto)} (${r.totales.pos.pagos}) · diferencia ${$(r.totales.diferencia)}</div>`;
+            ? `<div style="font-weight:800;color:#7ee2a8;"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Cuadra: ${r.emparejados.length} pago${r.emparejados.length === 1 ? '' : 's'} del banco, todos con su pedido · ${$(r.totales.emparejados.monto)}</div>`
+            : `<div style="font-weight:800;color:#ffd479;"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Hay diferencias · banco ${$(r.totales.banco.monto)} (${r.totales.banco.pagos}) vs POS ${$(r.totales.pos.monto)} (${r.totales.pos.pagos}) · diferencia ${$(r.totales.diferencia)}</div>`;
         out.innerHTML = cab
             + lista('💸 Entró plata al banco SIN pedido', '#ff9c9c', r.banco_sin_pedido, (x) => `${hora(x.ms)} · ${escapeHtml(x.nombre || 'sin nombre')}`)
             + lista('🧾 Pedido cobrado como Bancolombia SIN pago del banco', '#ff9c9c', r.pos_sin_banco, (x) => `${hora(x.ms)} · ${escapeHtml(x.cliente || 'sin cliente')} · pedido ${escapeHtml(String(x.pedidoId).slice(0, 8))}`)
             + lista('🔎 Por revisar (parte Bancolombia de un pago dividido: no se sabe si fue transferencia o tarjeta)', '#ffd479', r.pos_por_revisar, (x) => `${hora(x.ms)} · ${escapeHtml(x.cliente || 'sin cliente')}`)
-            + (tarjeta ? `<div style="margin-top:10px;opacity:.75;font-size:0.82rem;">ℹ️ ${tarjeta} cobro${tarjeta === 1 ? '' : 's'} con tarjeta de Bancolombia (${$(tarjetaMonto)}): no generan correo de pago, por eso no se concilian.</div>` : '');
+            + (tarjeta ? `<div style="margin-top:8px;opacity:.75;font-size:0.82rem;">ℹ️ ${tarjeta} cobro${tarjeta === 1 ? '' : 's'} con tarjeta de Bancolombia (${$(tarjetaMonto)}): no generan correo de pago, por eso no se concilian.</div>` : '');
     } catch (e) {
         out.textContent = `No se pudo conciliar: ${(e && e.message) || e}`;
     } finally { if (btn) btn.disabled = false; }
@@ -50927,11 +50927,11 @@ async function openAlmuerzoPicker(prod) {
         };
         modal.innerHTML = `<div class="alm-box" role="dialog" aria-label="Almuerzo Ejecutivo">
             <div class="alm-head"><div><strong>${escapeHtml(prod.nombre)}</strong> <span class="alm-precio">${formatMoney(precio)}</span></div>
-                <button type="button" class="alm-x" data-alm-cerrar aria-label="Cerrar">✕</button></div>
+                <button type="button" class="alm-x" data-alm-cerrar aria-label="Cerrar"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button></div>
             <div class="alm-arroz">🍚 ${escapeHtml(_alm.cfg.arroz.nombre || 'Arroz')} ${_alm.cfg.arroz.porcion} ${_alm.cfg.arroz.unidad} · incluido</div>
             ${A.ORDEN_CATEGORIAS.map(seccion).join('')}
             <details class="alm-costo" ${abierto ? "open" : ""}><summary>Ver costo y utilidad</summary>${completa
-                ? `<div>Costo real: <b>${formatMoney(r.snapshot.costoReal)}</b> · Utilidad bruta: <b>${formatMoney(r.snapshot.utilidadBruta)}</b> (${r.snapshot.margenPct}%)</div>${r.snapshot.faltantes.length ? '<div class="alm-warn">⚠️ Falta vincular alguna receta: el costo real está incompleto.</div>' : ''}`
+                ? `<div>Costo real: <b>${formatMoney(r.snapshot.costoReal)}</b> · Utilidad bruta: <b>${formatMoney(r.snapshot.utilidadBruta)}</b> (${r.snapshot.margenPct}%)</div>${r.snapshot.faltantes.length ? '<div class="alm-warn"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Falta vincular alguna receta: el costo real está incompleto.</div>' : ''}`
                 : '<div>Elige las 4 opciones para ver el costo de esta combinación.</div>'}</details>
             <div class="alm-pie">
                 <div class="alm-resumen">${completa ? escapeHtml(A.etiquetaCombinacion(r.snapshot)) : `Faltan: ${A.ORDEN_CATEGORIAS.filter((c) => !sel[c]).map((c) => A.CATEGORIAS[c].label.toLowerCase()).join(', ')}`}</div>
@@ -51009,9 +51009,9 @@ function _almHtmlMenu() {
     const base = (arrozF ? arrozF.costoReal : 0) + _alm.cfg.manoObra;
     const resumen = completo
         ? `<p class="cs-muted">Hoy se pueden armar <b>${posibles}</b> combinaciones. Costo real por almuerzo: <b>${money(Math.round(minC + base))}</b> a <b>${money(Math.round(maxC + base))}</b> · utilidad bruta: <b>${money(Math.round(precio - maxC - base))}</b> a <b>${money(Math.round(precio - minC - base))}</b> (precio ${money(precio)}).</p>`
-        : `<p class="cs-muted">⚠️ Falta encender al menos una opción en cada categoría para poder vender el almuerzo.</p>`;
-    return `<article class="admin-card"><div class="card-head"><h2>📅 Menú de hoy</h2></div><div class="card-body">
-        <div class="cs-bar">${aviso}<button type="button" class="alm-btn" data-alm-act="apagar">Apagar todo</button><button type="button" class="alm-btn" data-alm-act="menuOk">✔ Confirmar que este es el menú de hoy</button><button type="button" class="alm-btn" data-alm-act="copiarMenu" title="Copia el menú del día listo para pegar en WhatsApp o Instagram">📋 Copiar menú del día</button></div>
+        : `<p class="cs-muted"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> Falta encender al menos una opción en cada categoría para poder vender el almuerzo.</p>`;
+    return `<article class="admin-card"><div class="card-head"><h2><svg class=fx-i aria-hidden=true><use href=#i-calendar /></svg> Menú de hoy</h2></div><div class="card-body">
+        <div class="cs-bar">${aviso}<button type="button" class="alm-btn" data-alm-act="apagar">Apagar todo</button><button type="button" class="alm-btn" data-alm-act="menuOk"><svg class=fx-i aria-hidden=true><use href=#i-check /></svg> Confirmar que este es el menú de hoy</button><button type="button" class="alm-btn" data-alm-act="copiarMenu" title="Copia el menú del día listo para pegar en WhatsApp o Instagram"><svg class=fx-i aria-hidden=true><use href=#i-clipboard /></svg> Copiar menú del día</button></div>
         <p class="cs-muted">Marca lo que hay hoy. El cajero solo podrá elegir lo encendido; la estructura del producto no cambia.</p>
         ${resumen}<div class="alm-cols">${colum}</div></div></article>`;
 }
@@ -51026,8 +51026,8 @@ function _almHtmlComponentes() {
             <td>${f.porcion} ${f.unidad}</td><td>${money(f.costoReal)}</td>
             <td><button type="button" class="alm-btn" data-alm-act="editar" data-id="${escapeHtml(c.id)}">✎</button> <button type="button" class="alm-btn" data-alm-act="borrar" data-id="${escapeHtml(c.id)}">🗑</button></td></tr>`;
     }).join('');
-    return `<article class="admin-card"><div class="card-head"><h2>🧩 Componentes</h2></div><div class="card-body">
-        <div class="cs-bar"><button type="button" class="section-save-btn" data-alm-act="nuevo">➕ Nuevo componente</button></div>
+    return `<article class="admin-card"><div class="card-head"><h2>Componentes</h2></div><div class="card-body">
+        <div class="cs-bar"><button type="button" class="section-save-btn" data-alm-act="nuevo"><svg class=fx-i aria-hidden=true><use href=#i-plus /></svg> Nuevo componente</button></div>
         <p class="cs-muted">Cada componente se vincula a una receta de <b>Costos y recetas</b> (ingredientes, gramajes, rendimiento y costo viven ahí). Aquí defines la porción que se sirve; el costo por porción se calcula solo.</p>
         <div class="cs-scroll" data-alm-busca="comp"><table class="cs-tbl"><thead><tr><th>Categoría</th><th>Componente</th><th>Receta vinculada</th><th>Porción</th><th>Costo / porción</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="6" class="cs-muted">Todavía no hay componentes.</td></tr>'}</tbody></table></div></div></article>`;
 }
@@ -51047,7 +51047,7 @@ function _almHtmlInventario() {
             <td><span class="alm-pill ${e.cls}">${e.txt}</span></td>
             <td><button type="button" class="alm-btn" data-alm-act="guardarStock" data-id="${escapeHtml(i.id)}">Guardar</button> <button type="button" class="alm-btn" data-alm-act="entrada" data-id="${escapeHtml(i.id)}">＋ Entrada</button></td></tr>`;
     }).join('');
-    return `<article class="admin-card"><div class="card-head"><h2>📦 Inventario de insumos</h2></div><div class="card-body">
+    return `<article class="admin-card"><div class="card-head"><h2><svg class=fx-i aria-hidden=true><use href=#i-package /></svg> Inventario de insumos</h2></div><div class="card-body">
         <p class="cs-muted">Cada venta descuenta los ingredientes de las 4 preparaciones elegidas y del arroz. Un insumo <b>sin cantidad</b> no se controla (nunca bloquea una venta); con cantidad, la venta se rechaza si no alcanza. Las cantidades van en la unidad del insumo (g, ml, und).</p>
         <div class="cs-bar"><label><input type="checkbox" data-alm-todos ${_alm.verTodosInsumos ? 'checked' : ''}> Ver todos los insumos (no solo los de almuerzos)</label></div>
         <div class="cs-scroll" data-alm-busca="insumo"><table class="cs-tbl"><thead><tr><th>Insumo</th><th>Unidad</th><th>Existencias</th><th>Mínimo</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="6" class="cs-muted">Aún no hay insumos ligados a almuerzos.</td></tr>'}</tbody></table></div></div></article>`;
@@ -51067,7 +51067,7 @@ function _almHtmlReportes() {
     let cuerpo = '<p class="cs-muted">Cargando ventas…</p>';
     if (rep) {
         cuerpo = `<div class="alm-kpis">${kpi('Almuerzos vendidos', rep.vendidos, `${rep.pedidos} pedido${rep.pedidos === 1 ? '' : 's'}`)}${kpi('Ventas', money(rep.ingresos))}${kpi('Costo real', money(rep.costoReal), `${money(rep.costoPromedio)} c/u`)}${kpi('Utilidad bruta', money(rep.utilidadBruta), `${money(rep.utilidadPromedio)} c/u`)}${kpi('Rentabilidad', rep.margenPct == null ? '—' : rep.margenPct + '%', 'utilidad / ventas')}</div>
-            ${rep.sinCostoCompleto ? `<p class="cs-muted">⚠️ ${rep.sinCostoCompleto} almuerzo(s) se vendieron con alguna receta incompleta: su costo está subestimado.</p>` : ''}
+            ${rep.sinCostoCompleto ? `<p class="cs-muted"><svg class=fx-i aria-hidden=true><use href=#i-alert /></svg> ${rep.sinCostoCompleto} almuerzo(s) se vendieron con alguna receta incompleta: su costo está subestimado.</p>` : ''}
             <div class="alm-ranks">${rank('🍗 Proteínas más vendidas', rep.proteinas, rep.vendidos)}${rank('🍟 Contornos más utilizados', rep.contornos, rep.vendidos)}${rank('🥗 Ensaladas más vendidas', rep.ensaladas, rep.vendidos)}${rank('🥤 Bebidas más vendidas', rep.bebidas, rep.vendidos)}</div>
             <h3 style="margin-top:16px">Combinaciones: costo real y utilidad</h3>
             <div class="cs-scroll" data-alm-busca="combo"><table class="cs-tbl"><thead><tr><th>Combinación</th><th>Vendidos</th><th>Costo real c/u</th><th>Utilidad c/u</th><th>Utilidad total</th></tr></thead><tbody>${rep.combinaciones.map((c) => `<tr><td>${escapeHtml(c.nombre)}</td><td>${c.cantidad}</td><td>${money(Math.round(c.costoUnidad))}</td><td>${money(Math.round(c.utilidadUnidad))}</td><td>${money(Math.round(c.utilidad))}</td></tr>`).join('') || '<tr><td colspan="5" class="cs-muted">Sin ventas en este período.</td></tr>'}</tbody></table></div>
@@ -51082,7 +51082,7 @@ function _almHtmlConfig() {
     const arrozOpts = ['<option value="">— elige la receta del arroz —</option>']
         .concat(_costos.recetas.map((r) => `<option value="receta:${escapeHtml(r.id)}" ${cfg.arroz.ref?.tipo === 'receta' && cfg.arroz.ref.id === r.id ? 'selected' : ''}>${escapeHtml(r.nombre)}</option>`))
         .concat(_costos.insumos.map((i) => `<option value="insumo:${escapeHtml(i.id)}" ${cfg.arroz.ref?.tipo === 'insumo' && cfg.arroz.ref.id === i.id ? 'selected' : ''}>${escapeHtml(i.nombre)} (insumo)</option>`)).join('');
-    return `<article class="admin-card"><div class="card-head"><h2>⚙️ Producto y arroz fijo</h2></div><div class="card-body">
+    return `<article class="admin-card"><div class="card-head"><h2><svg class=fx-i aria-hidden=true><use href=#i-sliders /></svg> Producto y arroz fijo</h2></div><div class="card-body">
         <p class="cs-muted"><b>Producto principal:</b> ${prod ? `${escapeHtml(prod.nombre)} · ${money(Number(prod.precio))} · categoría ${escapeHtml(prod.categoria)}. El domicilio se cobra aparte, como en cualquier pedido.` : 'Aún no existe. Se crea una sola vez y no se duplica por combinación ni por menú del día.'}</p>
         <div class="cs-bar">${prod ? `<button type="button" class="alm-btn" data-alm-act="precio">Cambiar precio</button>` : `<button type="button" class="section-save-btn" data-alm-act="crearProducto">Crear producto «Almuerzo Ejecutivo» (${money(_almCore().ALMUERZO_PRECIO)})</button>`}</div>
         <div class="cs-line"><label>Arroz fijo (receta o insumo)</label><select class="cs-inp" data-alm-cfg="arrozRef" style="max-width:320px">${arrozOpts}</select></div>
@@ -51130,7 +51130,7 @@ function _almAbrirEditor(comp) {
         .concat(`<optgroup label="Recetas">${_costos.recetas.map((r) => `<option value="receta:${escapeHtml(r.id)}" ${refVal === `receta:${r.id}` ? 'selected' : ''}>${escapeHtml(r.nombre)}</option>`).join('')}</optgroup>`)
         .concat(`<optgroup label="Insumos (ej. una gaseosa o un jugo embotellado)">${_costos.insumos.map((i) => `<option value="insumo:${escapeHtml(i.id)}" ${refVal === `insumo:${i.id}` ? 'selected' : ''}>${escapeHtml(i.nombre)}</option>`).join('')}</optgroup>`).join('');
     m.innerHTML = `<div class="alm-box" role="dialog" aria-label="Componente">
-        <div class="alm-head"><strong>${comp ? 'Editar componente' : 'Nuevo componente'}</strong><button type="button" class="alm-x" data-x aria-label="Cerrar">✕</button></div>
+        <div class="alm-head"><strong>${comp ? 'Editar componente' : 'Nuevo componente'}</strong><button type="button" class="alm-x" data-x aria-label="Cerrar"><svg class=fx-i aria-hidden=true><use href=#i-x /></svg></button></div>
         <div class="alm-form">
             <label>Categoría<select class="cs-inp" data-f="categoria">${A.ORDEN_CATEGORIAS.map((k) => `<option value="${k}" ${c.categoria === k ? 'selected' : ''}>${A.CATEGORIAS[k].label}</option>`).join('')}</select></label>
             <label>Nombre<input class="cs-inp" data-f="nombre" maxlength="60" value="${escapeHtml(c.nombre || '')}" placeholder="Ej: Pollo a la plancha"></label>
@@ -51459,15 +51459,15 @@ function _cnCelda(p) {
         if (m) {
             val = m.label;
             if (m.precio != null && p.precioVenta != null && Math.round(m.precio) !== Math.round(p.precioVenta)) {
-                extra = `<div style="color:#d9a406;font-size:.72rem;margin-top:2px">Precio menú ${_cnFmt(m.precio)} ≠ Costos ${_cnFmt(p.precioVenta)}</div>`;
+                extra = `<div style="color:#d9a406;font-size:.72rem;margin-top:4px">Precio menú ${_cnFmt(m.precio)} ≠ Costos ${_cnFmt(p.precioVenta)}</div>`;
             }
         } else {
-            extra = `<div style="color:#d64545;font-size:.72rem;margin-top:2px">⚠ Ya no existe en el menú (${escapeHtml(e.menuId || '—')})</div>`;
+            extra = `<div style="color:#d64545;font-size:.72rem;margin-top:4px">⚠ Ya no existe en el menú (${escapeHtml(e.menuId || '—')})</div>`;
         }
     } else {
         const s = _cnSug(p);
         if (s) {
-            extra = `<div style="margin-top:4px"><button type="button" class="category-filter-btn" style="padding:5px 10px;font-size:.66rem" data-cnconf="${escapeHtml(p.id)}|${s.col}|${escapeHtml(s.id)}">Sugerido: ${escapeHtml(s.label)}${s.precio != null ? ' · ' + _cnFmt(s.precio) : ''} — ✓ Confirmar</button></div>`;
+            extra = `<div style="margin-top:4px"><button type="button" class="category-filter-btn" style="padding:4px 8px;font-size:.66rem" data-cnconf="${escapeHtml(p.id)}|${s.col}|${escapeHtml(s.id)}">Sugerido: ${escapeHtml(s.label)}${s.precio != null ? ' · ' + _cnFmt(s.precio) : ''} — ✓ Confirmar</button></div>`;
         }
     }
     return `<input type="search" class="metrics-search" list="cnMenuLista" data-cnenl="${escapeHtml(p.id)}" value="${escapeHtml(val)}" placeholder="Elegir…" autocomplete="off" style="min-width:210px;width:100%">${extra}`;
@@ -51496,7 +51496,7 @@ function _cnRender() {
     lista.forEach(p => { (grupos[p.categoria] = grupos[p.categoria] || []).push(p); });
     const datalist = `<datalist id="cnMenuLista"><option value="${_CN_SIN_PAR}"></option>${_cnMenu.map(m => `<option value="${escapeHtml(m.label)}"></option>`).join('')}</datalist>`;
     body.innerHTML = datalist + Object.keys(grupos).map(cat => `
-        <h3 style="margin:14px 0 6px">${escapeHtml(cat)}</h3>
+        <h3 style="margin:16px 0 8px">${escapeHtml(cat)}</h3>
         <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.85rem">
             <thead><tr><th>Producto</th><th>Costo</th><th>Precio</th><th>% costo</th><th>Actualizado</th><th>Producto del menú</th></tr></thead>
             <tbody>${grupos[cat].map(p => `<tr${p.activo ? '' : ' style="opacity:.55"'}>

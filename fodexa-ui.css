@@ -69,7 +69,7 @@
 
 /* ── Ícono base (regla 3) ── */
 .fx-i {
-    width: var(--fx-icon); height: var(--fx-icon);
+    width: 1.15em; height: 1.15em;
     flex: 0 0 auto;
     stroke: currentColor; stroke-width: 2; fill: none;
     stroke-linecap: round; stroke-linejoin: round;
@@ -233,6 +233,98 @@ html body.ui-reglas .caja-type-badge {   /* la etiqueta Mesa/Domicilio pasa a te
 }
 
 /* ── Ventanas (dpm-card): van en la segunda pasada, junto con Registrar gasto, que se rehízo el 28–31 dic. ── */
+
+/* ══ Segunda pasada (2 ene 2027): el mismo sistema para todas las pantallas ══ */
+
+/* Regla 4: nada de sombras ni brillos que compitan. Solo las ventanas y los menús que se abren encima conservan una sombra. */
+html body.ui-reglas .admin-shell *:not(.dpm-card):not(.act-menu-list):not(.modal-card):not([role="dialog"]) { box-shadow: none !important; text-shadow: none !important; }
+html body.ui-reglas :focus-visible { outline: 2px solid var(--fx-accent) !important; outline-offset: 2px; }
+
+/* Botones de sección: neutros; .primary lleva el acento */
+html body.ui-reglas .section-action-btn,
+html body.ui-reglas .ghost-button,
+html body.ui-reglas .cd-btn,
+html body.ui-reglas .admin-button,
+html body.ui-reglas .section-save-btn,
+html body.ui-reglas .feedback-pending-btn,
+html body.ui-reglas .card-collapse-btn,
+html body.ui-reglas .cierre-drp-btn,
+html body.ui-reglas .date-preset-btn,
+html body.ui-reglas .mini-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--fx-2);
+    min-height: var(--fx-h-control);
+    padding: 0 var(--fx-3) !important;
+    border-radius: var(--fx-r-inner) !important;
+    background: var(--fx-surface-2) !important;
+    border: 1px solid var(--fx-line-strong) !important;
+    color: var(--fx-text) !important;
+    font-weight: 600;
+    background-image: none !important;
+}
+html body.ui-reglas .mini-btn { min-height: 32px; padding: 0 var(--fx-2) !important; }
+html body.ui-reglas .ghost-button,
+html body.ui-reglas .card-collapse-btn { background: transparent !important; color: var(--fx-text-2) !important; }
+html body.ui-reglas .section-action-btn.primary,
+html body.ui-reglas .section-save-btn,
+html body.ui-reglas .admin-button.primary,
+html body.ui-reglas .cd-btn.primary {
+    background: var(--fx-accent) !important; border-color: transparent !important; color: var(--fx-on-accent) !important;
+}
+html body.ui-reglas .cierre-drp-btn.active,
+html body.ui-reglas .date-preset-btn.active,
+html body.ui-reglas .metrics-tab-btn.active,
+html body.ui-reglas .cpana-tab.active { background: var(--fx-surface-3) !important; border-color: var(--fx-line-strong) !important; color: var(--fx-text) !important; }
+html body.ui-reglas .metrics-tab-btn,
+html body.ui-reglas .cpana-tab {
+    min-height: var(--fx-h-control); padding: 0 var(--fx-3) !important; gap: var(--fx-2);
+    border-radius: var(--fx-r-pill) !important; background: transparent !important;
+    border: 1px solid transparent !important; color: var(--fx-text-3) !important; background-image: none !important;
+}
+
+/* Campos */
+html body.ui-reglas .admin-input,
+html body.ui-reglas .pm-form-input,
+html body.ui-reglas .cs-inp,
+html body.ui-reglas .cierre-drp-input,
+html body.ui-reglas .pts-input,
+html body.ui-reglas .metrics-search {
+    min-height: var(--fx-h-control);
+    padding: 0 var(--fx-3) !important;
+    border-radius: var(--fx-r-inner) !important;
+    background: var(--fx-bg) !important;
+    border: 1px solid var(--fx-line-strong) !important;
+    color: var(--fx-text) !important;
+}
+html body.ui-reglas textarea.admin-input, html body.ui-reglas textarea.cs-inp { padding: var(--fx-2) var(--fx-3) !important; }
+
+/* Ventanas (dpm-card): radio 32 − padding 24 = 8 en campos y botones de adentro.
+   La ventana Registrar gasto conserva su orden y sus pasos (28–31 dic); solo toma medidas y colores. */
+html body.ui-reglas .dpm-card {
+    border-radius: var(--fx-r-modal) !important;
+    background: var(--fx-surface) !important;
+    border: 1px solid var(--fx-line) !important;
+    background-image: none !important;
+}
+html body.ui-reglas .dpm-card .dpm-header,
+html body.ui-reglas .dpm-card .dpm-footer { padding: var(--fx-3) var(--fx-pad-modal) !important; gap: var(--fx-2) !important; }
+html body.ui-reglas .dpm-card .dpm-header { border-bottom: 1px solid var(--fx-line); }
+html body.ui-reglas .dpm-card .dpm-footer { border-top: 1px solid var(--fx-line); }
+html body.ui-reglas .dpm-card input,
+html body.ui-reglas .dpm-card select,
+html body.ui-reglas .dpm-card textarea,
+html body.ui-reglas .dpm-card button { border-radius: var(--fx-r-modal-inner) !important; }
+
+/* Etiquetas y chips: texto gris, sin relleno de color, para que no compitan con el dato principal */
+html body.ui-reglas .caja-type-badge,
+html body.ui-reglas .koc-promo-item-label,
+html body.ui-reglas .pos-item-promo-badge,
+html body.ui-reglas .sales-day-chip {
+    background: var(--fx-surface-2) !important; border: 1px solid var(--fx-line) !important;
+    color: var(--fx-text-2) !important; border-radius: var(--fx-r-pill) !important;
+}
+/* Íconos dentro de texto */
+html body.ui-reglas .nav-icon, html body.ui-reglas .menu-inner-tab-icon, html body.ui-reglas .biz-section-icon,
+html body.ui-reglas .qo-ico, html body.ui-reglas .pts-type-icon, html body.ui-reglas .met-seg-icon { display: inline-flex; align-items: center; line-height: 0; }
 
 /* ── Celular (solo aquí; el computador no cambia por esto) ── */
 @media (max-width: 768px) {
