@@ -9059,6 +9059,14 @@
             color: #ff5a5a;
         }
         .chatroal-settings-btn { margin-left: 8px; }
+        /* Interruptor de FODI (configuracion/asistente_ia.pausado): apagada se esconde todo lo suyo; nada se borra */
+        .fodi-pausa-aviso { display: none; }
+        body.fodi-pausado .fodi-pausa-aviso { display: block; text-align: left; opacity: 1; }
+        body.fodi-pausado #asistShell .card-body > :not(.fodi-pausa-aviso),
+        body.fodi-pausado #respClienteAbrir,
+        body.fodi-pausado #asistNuevoBtn,
+        body.fodi-pausado #fodiFlot,
+        body.fodi-pausado #rrFodi { display: none !important; }
         .chatroal-settings-btn:hover { background: rgba(255,255,255,0.06); }
 
         .chatroal-settings-panel {
@@ -16450,9 +16458,11 @@
                 <article class="admin-card" id="asistShell">
                     <div class="card-head">
                         <h2>Asistente FODI</h2>
+                        <button type="button" class="chatroal-agent-toggle" id="fodiPausaToggle" title="Prender/apagar a FODI">🤖 FODI: …</button>
                         <button type="button" class="section-action-btn" id="respClienteAbrir">💬 Responder a un cliente</button> <button type="button" class="section-action-btn" id="asistNuevoBtn">Nueva conversación</button>
                     </div>
                     <div class="card-body">
+                        <p class="asist-hint fodi-pausa-aviso" id="fodiPausaAviso">FODI está apagada: no responde ni gasta IA. Su memoria y tus datos siguen guardados. Para prenderla, toca «FODI: APAGADA» arriba.</p>
                         <div id="fodiAlertasBox" style="margin:0 0 8px"></div>
                         <div id="fodiInformeBox" style="margin:0 0 8px"></div>
                         <details id="fodiBaseBox" style="margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07)">

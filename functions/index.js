@@ -4098,6 +4098,12 @@ const ASISTENTE_MODELOS = {
     // Modo profundo e informe semanal. USD por millón de tokens: confirmar contra la tarifa vigente de Anthropic.
     opus: { id: 'claude-opus-5-5', in: 5, out: 25, cacheRead: 0.5, cacheWrite: 6.25, effort: 'high' }
 };
+// Interruptor de FODI (configuracion/asistente_ia.pausado): el dueño la apaga desde Fodexa > Asistente.
+// Apagada, no gasta IA: ni chat, ni informe semanal, ni respuestas a clientes. Nada se borra; se prende con el mismo botón.
+const FODI_PAUSADA_MSG = 'FODI está apagada. Préndela en Fodexa > Asistente.';
+async function fodiPausada(db) {
+    try { return ((await db.collection('configuracion').doc('asistente_ia').get()).data() || {}).pausado === true; } catch (_) { return false; }
+}
 async function asistenteModeloActivo(db) {
     try {
         const d = (await db.collection('configuracion').doc('asistente_ia').get()).data() || {};
@@ -4168,6 +4174,7 @@ exports.adminAsistenteIA = onCall(
         const emailUsuario = String(request.auth.token?.email || '').slice(0, 80);
         // Solo el perfil (para saludar por el nombre al abrir el chat): no gasta consulta del modelo
         if (request.data?.solo_perfil === true) return { usuario: { nombre: nombreUsuario, email: emailUsuario || null } };
+        if (await fodiPausada(db)) throw new HttpsError('failed-precondition', FODI_PAUSADA_MSG);
 
         const entrada = Array.isArray(request.data?.mensajes) ? request.data.mensajes : [];
         const mensajes = entrada
@@ -4445,7 +4452,7 @@ async function fodiGenerarInforme(db, apiKey) {
 exports.fodiInformeSemanal = onSchedule(
     { cpu: 0.5, schedule: '0 8 * * 1', timeZone: 'America/Bogota', region: 'us-central1', secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 300, memory: '512MiB' },
     async () => {
-        try { const r = await fodiGenerarInforme(getFirestore(), ANTHROPIC_API_KEY.value()); console.log('fodiInformeSemanal', r.fecha, r.costoUsd); } catch (e) { console.error('fodiInformeSemanal error:', e); }
+        try { if (await fodiPausada(getFirestore())) { console.log('fodiInformeSemanal: FODI apagada, no se genera'); return; } const r = await fodiGenerarInforme(getFirestore(), ANTHROPIC_API_KEY.value()); console.log('fodiInformeSemanal', r.fecha, r.costoUsd); } catch (e) { console.error('fodiInformeSemanal error:', e); }
     }
 );
 // Generar el informe a demanda (botón del admin); máx. 1 por día para acotar costo.
@@ -4454,6 +4461,7 @@ exports.adminGenerarInformeSemanal = onCall(
     async (request) => {
         await ensureAdminCaller(request);
         const db = getFirestore();
+        if (await fodiPausada(db)) throw new HttpsError('failed-precondition', FODI_PAUSADA_MSG);
         const ref = db.collection('admin_ai_usage_daily').doc(adminAsistente.bogotaDateKey(Date.now()));
         if ((((await ref.get()).data() || {}).informesSemanales || 0) >= 1) throw new HttpsError('resource-exhausted', 'Ya se generó un informe hoy. Mañana puedes pedir otro.');
         try { return await fodiGenerarInforme(db, ANTHROPIC_API_KEY.value()); } catch (e) { console.error('adminGenerarInformeSemanal:', e); throw new HttpsError('internal', 'No se pudo generar el informe. Intenta de nuevo.'); }
@@ -4523,6 +4531,7 @@ exports.adminEstiloFodi = onCall(
             return { ok: true };
         }
         if (d.accion !== 'chats') throw new HttpsError('invalid-argument', 'Acción inválida.');
+        if (await fodiPausada(db)) throw new HttpsError('failed-precondition', FODI_PAUSADA_MSG);
         const chats = s(d.texto, 9000);
         if (chats.length < 40) throw new HttpsError('invalid-argument', 'Pega al menos un chat completo.');
         const apiKey = ANTHROPIC_API_KEY.value();

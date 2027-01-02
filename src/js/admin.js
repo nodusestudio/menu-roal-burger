@@ -24854,6 +24854,9 @@ function setupLiveFirebaseSync() {
     // que el aviso sonoro/visual de chat nuevo funcione aunque el admin esté en otra pestaña.
     initChatRoal();
 
+    // Interruptor de FODI: escucha configuracion/asistente_ia.pausado en todos los aparatos
+    _fodiPausaInit();
+
     // Jornada de ventas: recarga el estado y el banner/caja diaria
     const salesHandler = _makeDebouncedHandler(async () => {
         await fetchSalesDayState();
@@ -49009,6 +49012,45 @@ function _costosBind() {
 }
 document.getElementById('costosRefreshBtn')?.addEventListener('click', () => _ensureCostosLoaded(true));
 
+// ── Interruptor de FODI (configuracion/asistente_ia.pausado) ─────────────────────────────────────
+// Apagada: se esconden la burbuja flotante, el botón 💛 y el chat de la pestaña Asistente, y el
+// servidor no responde (no gasta IA). Los avisos siguen saliendo en el centro. Nada se borra.
+let _fodiPausado = false, _fodiPausaSuscrito = false, _fodiPausaBtnListo = false;
+function _fodiPausaAplicar() {
+    document.body.classList.toggle('fodi-pausado', _fodiPausado);
+    const btn = document.getElementById('fodiPausaToggle');
+    if (btn) {
+        btn.textContent = _fodiPausado ? '🔴 FODI: APAGADA' : '🤖 FODI: ENCENDIDA';
+        btn.classList.toggle('is-off', _fodiPausado);
+        btn.setAttribute('aria-pressed', String(!_fodiPausado));
+    }
+    if (_fodiPausado && typeof window._fodiCallar === 'function') window._fodiCallar();
+    if (typeof window._fodiFlotAplicar === 'function') window._fodiFlotAplicar();
+}
+function _fodiPausaInit() {
+    if (!firebaseDb) return;
+    const btn = document.getElementById('fodiPausaToggle');
+    if (btn && !_fodiPausaBtnListo) {
+        _fodiPausaBtnListo = true;
+        btn.addEventListener('click', async () => {
+            const apagar = !_fodiPausado;
+            btn.disabled = true;
+            try {
+                await firebaseDb.collection('configuracion').doc('asistente_ia').set({ pausado: apagar, pausadoAt: firestoreNow() }, { merge: true });
+                showNotice(apagar ? 'FODI apagada. No responde ni gasta IA; nada se borró.' : 'FODI prendida otra vez.', 'ok');
+            } catch (err) {
+                showNotice(`Error: ${err.message || 'no se pudo cambiar'}`, 'error');
+            } finally { btn.disabled = false; }
+        });
+    }
+    if (_fodiPausaSuscrito) return;
+    _fodiPausaSuscrito = true;
+    firebaseDb.collection('configuracion').doc('asistente_ia').onSnapshot((doc) => {
+        _fodiPausado = !!(doc.exists && (doc.data() || {}).pausado === true);
+        _fodiPausaAplicar();
+    }, (err) => { _fodiPausaSuscrito = false; console.error('FODI pausa onSnapshot error:', err); });
+}
+
 // ── FODI flotante: carita tierna y minimalista; al tocarla se abre un chat abajo ─────────────────
 let _ffHist = [], _ffBusy = false, _ffRec = null, _ffIniciado = false;
 function _fodiFlotInit() {
@@ -49025,13 +49067,15 @@ function _fodiFlotInit() {
         apagada = guardado === '1' || (guardado === null && window.matchMedia('(min-width:1024px)').matches);
     } catch (_) { /* sin storage */ }
     const aplicar = () => {
-        raiz.classList.toggle('on', !apagada); if (apagada) raiz.classList.remove('abierto'); if (toggle) toggle.checked = !apagada;
+        const oculta = apagada || _fodiPausado; // FODI apagada desde Asistente: se esconde en todos los aparatos
+        raiz.classList.toggle('on', !oculta); if (oculta) raiz.classList.remove('abierto'); if (toggle) toggle.checked = !apagada;
         const rf = document.getElementById('rrFodi'); // botón de la barra inferior (PC)
-        if (rf) { rf.classList.toggle('on', !apagada); rf.setAttribute('aria-pressed', String(!apagada)); }
+        if (rf) { rf.classList.toggle('on', !oculta); rf.setAttribute('aria-pressed', String(!oculta)); }
     };
     aplicar();
+    window._fodiFlotAplicar = aplicar;
     // Barra inferior: tocar a FODI lo muestra en pantalla y volver a tocar lo oculta (se recuerda en este navegador)
-    window._fodiFlotOculta = () => apagada; // true = escondida: los avisos solo suenan, no se ven
+    window._fodiFlotOculta = () => apagada && !_fodiPausado; // true = escondida: los avisos solo suenan, no se ven
     window._fodiFlotAlternar = () => { apagada = !apagada; try { localStorage.setItem('fodiFlotOff', apagada ? '1' : '0'); } catch (_) { /* sin storage */ } aplicar(); };
     if (toggle) toggle.addEventListener('change', () => { apagada = !toggle.checked; try { localStorage.setItem('fodiFlotOff', apagada ? '1' : '0'); } catch (_) { /* sin storage */ } aplicar(); });
     _fodiMontar(burbuja, {});
@@ -49303,7 +49347,7 @@ function _fodiFlotInit() {
         b.addEventListener('click', () => { b.remove(); raiz.classList.add('abierto'); enviar('Entró un pedido nuevo. Revísalo y dime qué pidió el cliente, la entrega, la dirección, el domicilio y el pago, y si ves algo raro.'); });
         log.appendChild(b); log.scrollTop = log.scrollHeight;
     };
-    window._fodiPreguntar = (t) => { raiz.classList.add('abierto'); hola.classList.remove('on'); if (!log.childElementCount) { log.innerHTML = ''; } enviar(t); };
+    window._fodiPreguntar = (t) => { if (_fodiPausado) { showNotice('FODI está apagada. Préndela en Asistente.', 'info'); return; } raiz.classList.add('abierto'); hola.classList.remove('on'); if (!log.childElementCount) { log.innerHTML = ''; } enviar(t); };
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _fodiFlotInit); else _fodiFlotInit();
 
