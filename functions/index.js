@@ -2575,12 +2575,38 @@ exports.llenarRoalCaja = onCall(
     async (request) => {
         await ensureAdminCaller(request);
         try {
+            // Cierre de mes (Finanzas › Cierre de mes): pestaña «Cierre de mes» de la hoja del año.
+            if (request.data?.cierreMes) {
+                try { return { cierreMes: await require('./roalCaja').llenarCierreMes(request.data.cierreMes) }; }
+                catch (err) { console.error('llenarRoalCaja.cierreMes:', err?.message || err); return { cierreMes: { ok: false, error: err?.message === 'monto-invalido' ? 'monto-invalido' : 'error' } }; }
+            }
             return await require('./roalCaja').llenar(request.data?.fila || {});
         } catch (err) {
             console.error('llenarRoalCaja:', err?.message || err);
             if (err?.message === 'monto-invalido') throw new HttpsError('invalid-argument', 'Hay un monto que no es válido.');
             return { ok: false, error: 'error' };
         }
+    }
+);
+
+// Cierre de mes (2 ene 2027, pedido de Johan): el día 1 a las 7:00 a. m. (Bogotá) avisa al celular que toca cerrar el
+// mes anterior, si tuvo cierres de caja y todavía no está cerrado (admin_estado/cierre_mes_AAAA-MM). El cierre se hace
+// en Fodexa › Finanzas › Cierre de mes, y Fodexa también lo pide antes de abrir la caja.
+exports.avisoCierreMes = onSchedule(
+    { cpu: 0.5, schedule: '0 7 1 * *', timeZone: 'America/Bogota', region: 'us-central1' },
+    async () => {
+        const db = getFirestore();
+        const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        const mes = require('./roalCaja').mesAnterior(hoy);
+        const ya = await db.collection('admin_estado').doc(`cierre_mes_${mes}`).get();
+        if (ya.exists) { console.log('avisoCierreMes', JSON.stringify({ mes, estado: 'ya cerrado' })); return; }
+        const nombre = new Date(`${mes}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', timeZone: 'UTC' });
+        const r = await require('./pushAdmin').enviarPush(db, {
+            title: `📅 Hoy toca el cierre de ${nombre}`,
+            body: 'Ventas, gastos, sueldos, proveedores y utilidad del mes. Ábrelo en Fodexa › Finanzas › Cierre de mes antes de abrir la caja.',
+            tag: `cierre-mes-${mes}`, url: '/admin.html', tipo: 'cierre_mes'
+        });
+        console.log('avisoCierreMes', JSON.stringify({ mes, ...r }));
     }
 );
 

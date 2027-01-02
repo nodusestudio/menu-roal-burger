@@ -146,4 +146,65 @@ async function llenar(filaIn, { fetchFn = fetch } = {}) {
     return { ok: true, hojaId: hoja.id, tab: hoja.tab, fila: fil, leido, ...(detalle ? { detalle } : {}) };
 }
 
-module.exports = { llenar, hojaDe, buscarFila, limpiarFila, limpiarDetalle, filasDetalle, HOJA_PRUEBA, HOJA_2027, TAB_DETALLE };
+
+// ── CIERRE DE MES (2 ene 2027, pedido de Johan) ────────────────────────────────────────────────────────────────
+// Al cerrar el mes en Fodexa (Finanzas › Cierre de mes) se escribe en la pestaña «Cierre de mes» de la hoja del año:
+// Mes · Sección · Concepto · Monto · Nota (resumen, gastos por tipo, sueldos, proveedores, pagos fijos, lo que quedó y
+// el reparto de la utilidad). Al volver a mandar un mes, sus filas se reemplazan (no se duplican).
+const TAB_CIERRE_MES = 'Cierre de mes';
+const CABECERA_CIERRE_MES = ['Mes', 'Sección', 'Concepto', 'Monto', 'Nota'];
+const MAX_FILAS_MES = 400;
+
+function limpiarCierreMes(d) {
+    const mes = String(d?.mes || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new Error('mes-invalido');
+    const filas = (Array.isArray(d?.filas) ? d.filas : []).slice(0, MAX_FILAS_MES).map((f) => {
+        const monto = f?.[2] === '' || f?.[2] === null || f?.[2] === undefined ? '' : _monto(f[2]);
+        return [mes, _txt(f?.[0], 40), _txt(f?.[1], 80), monto, _txt(f?.[3], 120)];
+    }).filter((f) => f[1] && f[2]);
+    if (!filas.length) throw new Error('sin-filas');
+    return { mes, filas };
+}
+
+async function llenarCierreMes(dIn, { fetchFn = fetch } = {}) {
+    const { mes, filas } = limpiarCierreMes(dIn);
+    const hoja = hojaDe(`${mes}-28`);
+    if (!hoja) return { ok: false, error: 'fuera-de-rango' };
+    const tk = await token(fetchFn);
+    const api = 'https://sheets.googleapis.com/v4/spreadsheets/' + hoja.id;
+    const auth = { Authorization: 'Bearer ' + tk };
+    const meta = await fetchFn(api + '?fields=' + encodeURIComponent('sheets.properties.title'), { headers: auth });
+    if (meta.status === 403 || meta.status === 404) return { ok: false, error: 'sin-permiso', correo: await correoCuenta(fetchFn) };
+    if (!meta.ok) return { ok: false, error: 'leer' };
+    const titulos = ((await meta.json()).sheets || []).map((s) => s?.properties?.title);
+    if (!titulos.includes(TAB_CIERRE_MES)) {
+        const r = await fetchFn(api + ':batchUpdate', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requests: [{ addSheet: { properties: { title: TAB_CIERRE_MES, gridProperties: { frozenRowCount: 1 } } } }] }) });
+        if (r.status === 403) return { ok: false, error: 'sin-permiso', correo: await correoCuenta(fetchFn) };
+        if (!r.ok) return { ok: false, error: 'crear' };
+    }
+    const rango = (a) => encodeURIComponent(`${TAB_CIERRE_MES}!${a}`);
+    const r1 = await fetchFn(api + '/values/' + rango('A2:E'), { headers: auth });
+    if (!r1.ok) return { ok: false, error: 'leer' };
+    const viejas = ((await r1.json()).values || []).filter((f) => String(f?.[0] || '') && String(f[0]) !== mes);
+    const todas = [...viejas, ...filas].map((f, i) => ({ f, i })).sort((a, b) => String(a.f[0]).localeCompare(String(b.f[0])) || a.i - b.i).map((x) => x.f);
+    const r2 = await fetchFn(api + '/values/' + rango('A2:E') + ':clear', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r2.ok) return { ok: false, error: 'escribir' };
+    const r3 = await fetchFn(api + '/values:batchUpdate', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valueInputOption: 'RAW', data: [
+            { range: `${TAB_CIERRE_MES}!A1:E1`, values: [CABECERA_CIERRE_MES] },
+            { range: `${TAB_CIERRE_MES}!A2:E${todas.length + 1}`, values: todas }
+        ] }) });
+    if (r3.status === 403) return { ok: false, error: 'sin-permiso', correo: await correoCuenta(fetchFn) };
+    if (!r3.ok) return { ok: false, error: 'escribir' };
+    return { ok: true, hojaId: hoja.id, tab: TAB_CIERRE_MES, filas: filas.length };
+}
+
+// Mes anterior al día de hoy en Bogotá ('2027-01-01' → '2026-12').
+function mesAnterior(diaBogota) {
+    const d = new Date(`${String(diaBogota).slice(0, 7)}-15T12:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    return d.toISOString().slice(0, 7);
+}
+
+module.exports = { llenar, llenarCierreMes, limpiarCierreMes, mesAnterior, hojaDe, buscarFila, limpiarFila, limpiarDetalle, filasDetalle, HOJA_PRUEBA, HOJA_2027, TAB_DETALLE, TAB_CIERRE_MES };

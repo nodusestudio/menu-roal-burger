@@ -14067,6 +14067,31 @@
         .gv-que small { color:rgba(255,255,255,0.6); font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .gv-cta { font-size:0.82rem; color:rgba(255,255,255,0.8); }
         .gv-der { text-align:right; }
+        /* Cierre de mes (2 ene 2027): mismas piezas de Gastos; dos columnas en el computador, una en el celular. */
+        .cm-kpis { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+        .cm-kpi { display:flex; flex-direction:column; gap:2px; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); }
+        .cm-kpi small { color:var(--admin-muted); font-size:0.75rem; }
+        .cm-kpi b { font-size:1.25rem; font-weight:800; }
+        .cm-verde { color:#6ee7b7; font-weight:800; white-space:nowrap; }
+        .cm-ambar { color:#fbbf24; font-weight:800; white-space:nowrap; }
+        .cm-estado { font-size:0.78rem; font-weight:800; padding:4px 12px; border-radius:999px; background:rgba(251,191,36,0.12); color:#fbbf24; }
+        .cm-estado.ok { background:rgba(110,231,183,0.12); color:#6ee7b7; }
+        .cm-col { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; align-items:start; }
+        .cm-fila { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 2px; border-top:1px solid rgba(255,255,255,0.06); }
+        .cm-fila:first-child { border-top:none; }
+        .cm-que { min-width:0; display:flex; flex-direction:column; }
+        .cm-que b { color:#fff; font-size:0.88rem; }
+        .cm-que small { color:var(--admin-muted); font-size:0.75rem; }
+        .cm-reparto { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-top:10px; }
+        .cm-nota { margin:10px 0 0; color:var(--admin-muted); font-size:0.78rem; line-height:1.45; }
+        .cm .gv-pf-lista { grid-template-columns:1fr; }
+        @media (max-width: 700px) {
+            .cm-kpis { grid-template-columns:1fr 1fr; }
+            .cm-kpis .cm-kpi:last-child { grid-column:1 / -1; }
+            .cm-col { grid-template-columns:1fr; }
+            .cm .gv-barra .cm-estado { order:5; }
+            .cm .gv-barra [data-cm-cerrar], .cm .gv-barra [data-cm-enviar] { flex:1 1 100%; order:6; }
+        }
         .pf-edit-fila { display:flex; gap:8px; align-items:center; }
         .pf-edit-fila input[data-pf-campo="nombre"] { flex:0 0 120px; }
         .pf-edit-fila input[data-pf-campo="palabras"] { flex:1; min-width:0; }
@@ -15110,6 +15135,7 @@
                                             <button type="button" class="date-preset-btn" data-lc-modo="dia">Balance</button>
                                             <button type="button" class="date-preset-btn" data-lc-modo="mes">Por mes</button>
                                             <button type="button" class="date-preset-btn" data-lc-modo="gastos">Gastos</button>
+                                            <button type="button" class="date-preset-btn" data-lc-modo="cierremes">Cierre de mes</button>
                                         </div>
                                         <button type="button" class="informes-action-btn" id="refreshLibroContableBtn">↺ Actualizar</button>
                                     </div>
@@ -15118,6 +15144,8 @@
                                 <div id="lcHojaWrap"></div>
                                 <!-- Gastos: hoy / mes, pagos fijos del mes y cada gasto (31 dic 2026), lo llena _renderGastosVista() -->
                                 <div id="lcGastosWrap" style="display:none;"></div>
+                                <!-- Cierre de mes: ventas, gastos, sueldos, proveedores, utilidad y reparto (2 ene 2027), lo llena _renderCierreMes() -->
+                                <div id="lcCierreMesWrap" style="display:none;"></div>
                                 <!-- Balance / Por mes: tabla de movimientos -->
                                 <div id="lcMovimientosWrap" style="display:none;">
                                     <div id="lcBalHoja"></div>

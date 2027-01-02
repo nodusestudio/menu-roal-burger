@@ -37330,6 +37330,8 @@ document.getElementById('cerrarCajaBtn')?.addEventListener('click', () => {
 
 // ── Apertura de Caja ──────────────────────────────────────────────────────────
 async function _showAbrirCajaModal() {
+    // Día 1 en adelante: si el mes anterior no está cerrado, primero se cierra (pedido de Johan, 2 ene 2027).
+    if (typeof _cmAntesDeAbrirCaja === 'function' && !(await _cmAntesDeAbrirCaja())) return;
     document.getElementById('_abrirCajaOverlay')?.remove();
     // Lectura directa (no confiar solo en el listener en vivo): este modal puede abrirse
     // apenas carga la página —antes de que setupLiveFirebaseSync() reciba el primer
@@ -38522,7 +38524,7 @@ let _lcModo = 'hoja';
 document.getElementById('lcModoRow')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lc-modo]');
     if (!b) return;
-    _lcModo = ['hoja', 'mes', 'gastos'].includes(b.dataset.lcModo) ? b.dataset.lcModo : 'dia';
+    _lcModo = ['hoja', 'mes', 'gastos', 'cierremes'].includes(b.dataset.lcModo) ? b.dataset.lcModo : 'dia';
     document.querySelectorAll('#lcModoRow [data-lc-modo]').forEach((x) => x.classList.toggle('active', x === b));
     _renderLcTable();
 });
@@ -39677,6 +39679,306 @@ function _openPagosFijosEditar() {
     });
 }
 
+// ── CIERRE DE MES (Finanzas → «Cierre de mes», 2 ene 2027, pedido de Johan) ─────────────────────────────────────
+// «Un cierre de mes detallado: cuánto se gastó en arriendo, en sueldos (cada uno), en cada proveedor, la utilidad y
+// cuánto de esa utilidad puedo sacar y cuánto guardar. El primer día del mes, antes de abrir la caja, hay que cerrar el
+// mes anterior, y el cierre se manda a Roal Caja en una pestaña nueva «Cierre de mes».»
+// Todo sale de lo que ya guarda Fodexa (cierres de caja, gastos desde una cuenta, ajustes); no se escribe nada a mano.
+// El cierre queda guardado en admin_estado/cierre_mes_AAAA-MM (quién y cuándo cerró, y la foto de los números).
+// SYNC:cierre-mes:inicio
+// Propuesta para repartir la utilidad (la decide Johan): primero se deja en las cuentas lo de los pagos fijos del mes que
+// viene; de lo que sobre, guardarPct % se guarda y el resto es para el dueño (aparte de su sueldo, que ya es un gasto).
+const REPARTO_UTILIDAD_DEFAULT = { guardarPct: 50, duenio: 'Johan' };
+const _cmNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+// A quién o a qué proveedor fue el gasto: la subcategoría (así se anotan sueldos y proveedores), si no el proveedor o el detalle.
+function cmNombreDe(g) {
+    return String(g.subcategoria || g.proveedor || g.descripcion || '').replace(/\s+/g, ' ').trim() || 'Sin nombre';
+}
+function cmAgrupar(gastos, nombreDe) {
+    const grupos = {};
+    gastos.forEach((g) => {
+        const nombre = nombreDe(g);
+        const k = _cmNorm(nombre) || 'sin nombre';
+        const x = grupos[k] || (grupos[k] = { nombre: nombre.charAt(0).toUpperCase() + nombre.slice(1), total: 0, n: 0 });
+        x.total += Number(g.monto || 0);
+        x.n += 1;
+    });
+    return Object.values(grupos).map((x) => ({ ...x, total: Math.round(x.total) })).sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
+}
+function cierreDelMes({ mes, gastos = [], ventas = 0, pedidos = 0, dias = 0, entra = {}, cats = [], pagosFijos = [], saldoFinal = null, porCuentaFinal = null, reparto = REPARTO_UTILIDAD_DEFAULT }) {
+    const cat = (id) => cats.find((c) => c.id === id) || null;
+    const totalGastos = Math.round(gastos.reduce((t, g) => t + Number(g.monto || 0), 0));
+    const porCat = {};
+    gastos.forEach((g) => {
+        const k = g.categoria || 'sin';
+        const c = cat(k);
+        const x = porCat[k] || (porCat[k] = { id: k, nombre: c ? c.nombre : (k === 'sin' ? 'Sin categoría' : k), icon: c ? c.icon : '🧾', total: 0, n: 0 });
+        x.total += Number(g.monto || 0);
+        x.n += 1;
+    });
+    const porCategoria = Object.values(porCat).map((x) => ({ ...x, total: Math.round(x.total) })).sort((a, b) => b.total - a.total);
+    const sueldos = cmAgrupar(gastos.filter((g) => g.categoria === 'salarios'), cmNombreDe);
+    const proveedores = cmAgrupar(gastos.filter((g) => g.categoria === 'proveedor'), cmNombreDe);
+    const fijos = pagosFijosDelMes({ items: pagosFijos, gastos, cats }).map((p) => ({ nombre: p.nombre, icon: p.icon || '', total: Math.round(p.total), pagado: p.pagos.length > 0, dia: p.pagos.length ? p.pagos[p.pagos.length - 1]._dia : '' }));
+    const utilidad = Math.round(Number(ventas || 0) - totalGastos);
+    const duenio = _cmNorm(reparto.duenio);
+    const sueldoDuenio = duenio ? sueldos.filter((s) => _cmNorm(s.nombre).split(' ').includes(duenio)).reduce((t, s) => t + s.total, 0) : 0;
+    // Reparto: no se puede sacar plata que no está en las cuentas. Primero se deja lo de los pagos fijos (lo que costaron
+    // este mes) y solo lo que sobre de la utilidad se reparte.
+    const colchon = fijos.reduce((t, p) => t + p.total, 0);
+    const hay = saldoFinal === null || saldoFinal === undefined ? null : Math.round(Number(saldoFinal) || 0);
+    const libre = hay === null ? Math.max(0, utilidad) : Math.max(0, Math.min(utilidad, hay - colchon));
+    const pct = Math.min(100, Math.max(0, Number(reparto.guardarPct ?? REPARTO_UTILIDAD_DEFAULT.guardarPct)));
+    const guardar = Math.round(libre * pct / 100);
+    return {
+        mes, ventas: Math.round(Number(ventas || 0)), pedidos, dias, entra, totalGastos, utilidad, porCategoria, sueldos, proveedores, fijos,
+        sueldoDuenio, duenioNombre: reparto.duenio || '',
+        reparto: { hay, porCuenta: porCuentaFinal, colchon, libre, guardarPct: pct, guardar, paraTi: libre - guardar, falta: hay === null ? 0 : Math.max(0, colchon - hay) },
+    };
+}
+// Las filas que van a la pestaña «Cierre de mes» de Roal Caja: Sección · Concepto · Monto · Nota (gastos en negativo).
+function cierreMesFilas(c, { cerradoPor = '', cerradoEl = '', etiquetaCuenta = (k) => k } = {}) {
+    const f = [];
+    const add = (sec, concepto, monto, nota = '') => f.push([sec, concepto, monto === '' ? '' : Math.round(monto), nota]);
+    add('Resumen', 'Ventas', c.ventas, `${c.pedidos} pedidos · ${c.dias} cierres de caja`);
+    add('Resumen', 'Gastos', -c.totalGastos, `${c.porCategoria.reduce((t, x) => t + x.n, 0)} gastos`);
+    add('Resumen', 'Utilidad', c.utilidad, 'Ventas − gastos (los sueldos ya van en gastos)');
+    if (c.sueldoDuenio) add('Resumen', `Utilidad + sueldo de ${c.duenioNombre}`, c.utilidad + c.sueldoDuenio, `Lo que dejó el negocio para ${c.duenioNombre} en total`);
+    Object.entries(c.entra || {}).forEach(([k, v]) => { if (Math.round(v)) add('Entró por cuenta', etiquetaCuenta(k), v); });
+    c.porCategoria.forEach((x) => add('Gastos por tipo', x.nombre, -x.total, `${x.n} gasto${x.n === 1 ? '' : 's'}`));
+    c.sueldos.forEach((x) => add('Sueldos', x.nombre, -x.total, `${x.n} pago${x.n === 1 ? '' : 's'}`));
+    c.proveedores.forEach((x) => add('Proveedores', x.nombre, -x.total, `${x.n} compra${x.n === 1 ? '' : 's'}`));
+    c.fijos.forEach((x) => add('Pagos fijos', x.nombre, x.pagado ? -x.total : '', x.pagado ? `Pagado (${x.dia})` : 'Pendiente'));
+    const r = c.reparto;
+    if (r.porCuenta) Object.entries(r.porCuenta).forEach(([k, v]) => { if (Math.round(v)) add('Quedó en las cuentas', etiquetaCuenta(k), v); });
+    if (r.hay !== null) add('Quedó en las cuentas', 'Total', r.hay, 'Al cerrar el último día del mes');
+    add('Reparto de la utilidad', 'Dejar para los pagos fijos', r.colchon, 'Lo que costaron este mes');
+    if (r.falta) add('Reparto de la utilidad', 'Falta para los pagos fijos', -r.falta, 'Este mes no conviene sacar nada');
+    add('Reparto de la utilidad', `Guardar (${r.guardarPct} %)`, r.guardar);
+    add('Reparto de la utilidad', `Para ${c.duenioNombre || 'el dueño'}`, r.paraTi, 'Aparte del sueldo');
+    if (cerradoEl) add('Cierre', 'Cerrado', '', `${cerradoEl}${cerradoPor ? ` · ${cerradoPor}` : ''}`);
+    return f;
+}
+function cierreMesHtml({ c, mesNombre = '', hoja = '', estado = null, puedeSiguiente = false, fmt = (n) => String(n), esc = (s) => String(s) }) {
+    const rojo = (n) => `<span class="gv-monto">−${fmt(Math.abs(n))}</span>`;
+    const verde = (n) => `<span class="cm-verde">${fmt(n)}</span>`;
+    const signo = (n) => (n < 0 ? `<span class="gv-monto">−${fmt(-n)}</span>` : verde(n));
+    const lista = (items, vacio, nota) => (items.length
+        ? items.map((x) => `<div class="cm-fila"><span class="cm-que"><b>${esc(x.icon ? `${x.icon} ${x.nombre}` : x.nombre)}</b><small>${esc(nota(x))}</small></span>${rojo(x.total)}</div>`).join('')
+        : `<div class="hg-estado">${esc(vacio)}</div>`);
+    const total = (items) => items.reduce((t, x) => t + x.total, 0);
+    const r = c.reparto;
+    const chip = estado
+        ? `<span class="cm-estado ok">🔒 Cerrado el ${esc(estado.el)}${estado.por ? ` · ${esc(estado.por)}` : ''}</span>`
+        : '<span class="cm-estado">⏳ Sin cerrar</span>';
+    const boton = estado
+        ? '<button type="button" class="informes-action-btn" data-cm-enviar>📤 Enviar otra vez a Roal Caja</button>'
+        : '<button type="button" class="informes-action-btn informes-action-btn--primary" data-cm-cerrar>🔒 Cerrar el mes</button>';
+    const fijosHtml = c.fijos.length ? c.fijos.map((p) => `<div class="gv-pf ${p.pagado ? 'gv-pf--ok' : 'gv-pf--pend'}">
+            <span class="gv-pf-ic">${p.pagado ? '✅' : '⏳'}</span>
+            <span class="gv-pf-txt"><b>${esc(p.icon ? `${p.icon} ${p.nombre}` : p.nombre)}</b><small>${p.pagado ? `Pagado el ${esc(new Date(`${p.dia}T12:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', ''))}` : 'No se pagó este mes'}</small></span>
+            ${p.pagado ? rojo(p.total) : ''}
+        </div>`).join('') : '<div class="hg-estado">No hay pagos fijos en la lista (se editan en Finanzas › Gastos).</div>';
+    const repartoHtml = `
+        <div class="cm-fila"><span class="cm-que"><b>Utilidad del mes</b><small>Ventas − gastos</small></span>${signo(c.utilidad)}</div>
+        ${r.hay !== null ? `<div class="cm-fila"><span class="cm-que"><b>Quedó en las cuentas</b><small>Efectivo, bancos y Nequi al terminar el mes</small></span>${signo(r.hay)}</div>` : ''}
+        <div class="cm-fila"><span class="cm-que"><b>Dejar para los pagos fijos</b><small>Arriendo, luz, agua… lo que costaron este mes</small></span><span class="cm-ambar">${fmt(r.colchon)}</span></div>
+        ${r.falta ? `<div class="hg-estado bad">Faltan ${esc(fmt(r.falta))} para cubrir los pagos fijos del mes que viene. Este mes no conviene sacar nada.</div>` : ''}
+        ${c.utilidad <= 0 ? '<div class="hg-estado bad">El mes no dejó utilidad, así que no hay nada para repartir.</div>' : ''}
+        <div class="cm-reparto">
+            <div class="cm-kpi"><small>💰 Guardar (${esc(String(r.guardarPct))} %)</small><b class="cm-verde">${fmt(r.guardar)}</b></div>
+            <div class="cm-kpi"><small>🙋 Para ${esc(c.duenioNombre || 'ti')}</small><b class="cm-verde">${fmt(r.paraTi)}</b></div>
+        </div>
+        <p class="cm-nota">Es una propuesta: primero se deja lo de los pagos fijos y lo que sobre se reparte. ${c.sueldoDuenio ? `Tu sueldo (${esc(fmt(c.sueldoDuenio))}) ya está contado en los gastos.` : ''}</p>`;
+    return `
+    <div class="gv cm">
+        <div class="gv-barra">
+            <button type="button" class="informes-action-btn" data-cm-mover="-1" aria-label="Mes anterior">◀</button>
+            <div class="gv-rango">${esc(mesNombre)}</div>
+            <button type="button" class="informes-action-btn" data-cm-mover="1" aria-label="Mes siguiente"${puedeSiguiente ? '' : ' disabled'}>▶</button>
+            ${chip}
+            ${boton}
+        </div>
+        <div class="cm-kpis">
+            <div class="cm-kpi"><small>Ventas</small><b class="cm-verde">${fmt(c.ventas)}</b><small>${esc(`${c.pedidos.toLocaleString('es-CO')} pedidos · ${c.dias} cierres`)}</small></div>
+            <div class="cm-kpi"><small>Gastos</small><b class="gv-monto">−${fmt(c.totalGastos)}</b><small>${esc(`${c.porCategoria.reduce((t, x) => t + x.n, 0)} gastos`)}</small></div>
+            <div class="cm-kpi"><small>Utilidad</small><b class="${c.utilidad < 0 ? 'gv-monto' : 'cm-verde'}">${c.utilidad < 0 ? '−' : ''}${fmt(Math.abs(c.utilidad))}</b><small>${c.sueldoDuenio ? esc(`Con tu sueldo: ${fmt(c.utilidad + c.sueldoDuenio)}`) : '&nbsp;'}</small></div>
+        </div>
+        ${hoja}
+        <section class="gv-bloque"><div class="gv-cab"><h3>Tu parte de la utilidad</h3><span class="gv-sub">Propuesta</span></div>${repartoHtml}</section>
+        <div class="cm-col">
+            <section class="gv-bloque"><div class="gv-cab"><h3>En qué se fue la plata</h3><span class="gv-monto">−${fmt(c.totalGastos)}</span></div>
+                ${lista(c.porCategoria, 'No hubo gastos este mes.', (x) => `${x.n} gasto${x.n === 1 ? '' : 's'}`)}</section>
+            <section class="gv-bloque"><div class="gv-cab"><h3>Pagos fijos</h3><span class="gv-cuenta-pf ${c.fijos.every((p) => p.pagado) && c.fijos.length ? 'ok' : ''}">${c.fijos.filter((p) => p.pagado).length} de ${c.fijos.length} pagados</span></div>
+                <div class="gv-pf-lista">${fijosHtml}</div></section>
+        </div>
+        <div class="cm-col">
+            <section class="gv-bloque"><div class="gv-cab"><h3>Sueldos</h3><span class="gv-monto">−${fmt(total(c.sueldos))}</span></div>
+                ${lista(c.sueldos, 'No hubo pagos de sueldo este mes.', (x) => `${x.n} pago${x.n === 1 ? '' : 's'}`)}</section>
+            <section class="gv-bloque"><div class="gv-cab"><h3>Proveedores</h3><span class="gv-monto">−${fmt(total(c.proveedores))}</span></div>
+                ${lista(c.proveedores, 'No hubo compras a proveedores este mes.', (x) => `${x.n} compra${x.n === 1 ? '' : 's'}`)}</section>
+        </div>
+    </div>`;
+}
+// El mes que toca cerrar: el anterior al de hoy, si tuvo movimiento y no está cerrado.
+function cierreMesPendiente({ hoy, cerrados = [], mesesConMovimiento = [] }) {
+    const d = new Date(`${String(hoy).slice(0, 7)}-15T12:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    const mes = d.toISOString().slice(0, 7);
+    if (!mesesConMovimiento.includes(mes) || cerrados.includes(mes)) return null;
+    return mes;
+}
+// SYNC:cierre-mes:fin
+
+let _cmMes = null;
+const _cmEstado = {}; // mes → { el, por } si ya está cerrado (null si no), leído de admin_estado/cierre_mes_AAAA-MM
+const _cmDocId = (mes) => `cierre_mes_${mes}`;
+function _cmMesAnterior(hoy = _diaBogota()) {
+    const d = new Date(`${hoy.slice(0, 7)}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7);
+}
+function _cmMover(mes, n) { const d = new Date(`${mes}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); }
+function _cmNombreMes(mes) {
+    const t = new Date(`${mes}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function _cmEtiquetaCuenta(k) { const m = findPaymentMethodOrOtro(k); return m ? m.label : (k === 'otro' ? 'Otro' : k); }
+async function _cmLeerEstado(mes) {
+    if (mes in _cmEstado) return _cmEstado[mes];
+    try {
+        const doc = await firebaseDb.collection(SALES_DAY_STATE_COLLECTION).doc(_cmDocId(mes)).get({ source: 'server' });
+        const d = doc.exists ? doc.data() : null;
+        _cmEstado[mes] = d ? { el: _tsMs(d.cerradoAt) ? new Date(_tsMs(d.cerradoAt)).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }) : '', por: d.cerradoPor || '' } : null;
+    } catch (_) { return null; } // sin red: no se marca nada
+    return _cmEstado[mes];
+}
+function _cmReparto() { return { ...REPARTO_UTILIDAD_DEFAULT, ...((_finanzasConfig && _finanzasConfig.repartoUtilidad) || {}) }; }
+// Los números del mes, con lo mismo que usan Por mes, Balance y Gastos.
+function _cmDatos(mes) {
+    const desde = `${mes}-01`;
+    const hasta = _sumarDiasKey(_primerDiaMesKey(desde, 1), -1);
+    const cierres = _cierresCajaState.map((c) => ({ ...c, _dia: _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)) }));
+    const externos = _gastosExternosState.map((g) => ({ ...g, _dia: _gastoDiaKey(g) }));
+    const h = hojaDelDia({ dia: desde, hasta, cierres, externos, normalizar: _normalizePaymentMethodId });
+    let saldos = null;
+    try {
+        if (window.CajaSaldos) {
+            const otros = [..._trasladosState, ..._ajustesSaldoState].map((g) => ({ ...g, _dia: _diaBogota(_tsMs(g.registradoAt)) }));
+            saldos = saldosDelPeriodo({ desde, hasta, cierres, gastos: [...externos, ...otros], entra: _agruparOtro(h.entra), sale: _agruparOtro(h.sale),
+                methodKeys: getPaymentMethods().map((m) => m.id).filter((k) => k !== 'split'), normalizar: _normalizePaymentMethodId, agrupar: _agruparOtro, calcular: window.CajaSaldos.calcularSaldosHistorial });
+        }
+    } catch (e) { console.warn('[Cierre de mes] No se pudo calcular lo que quedó en las cuentas:', e); }
+    const gastos = _gastosDelRango(desde, hasta);
+    const c = cierreDelMes({
+        mes, gastos, ventas: h.ventas, pedidos: h.pedidos, dias: h.cierres.length, entra: _agruparOtro(h.entra), cats: getCategoriasGastos(),
+        pagosFijos: _gvPagosFijos(), saldoFinal: saldos ? Object.values(saldos.final).reduce((t, v) => t + v, 0) : null,
+        porCuentaFinal: saldos ? saldos.final : null, reparto: _cmReparto(),
+    });
+    return { c, h, saldos };
+}
+async function _renderCierreMes() {
+    const wrap = document.getElementById('lcCierreMesWrap');
+    if (!wrap) return;
+    if (!_gvPfCargados) { _gvPfCargados = true; await _gvCargarPagosFijos(); }
+    if (!_cmMes) _cmMes = _cmMesAnterior();
+    const mes = _cmMes;
+    const estado = await _cmLeerEstado(mes);
+    if (mes !== _cmMes || _lcModo !== 'cierremes') return; // cambió mientras leía
+    const { c, h, saldos } = _cmDatos(mes);
+    const hoja = _hojaTablaHtml({ ...h, gastosClick: true, ...(saldos ? { habia: saldos.habia, ajuste: saldos.ajuste } : {}) });
+    wrap.innerHTML = cierreMesHtml({ c, mesNombre: _cmNombreMes(mes), hoja, estado, puedeSiguiente: mes < _diaBogota().slice(0, 7), fmt: formatMoney, esc: escapeHtml });
+}
+// Manda el cierre a la pestaña «Cierre de mes» de Roal Caja (función llenarRoalCaja). Si la función todavía no está
+// actualizada, el cierre igual queda guardado en Fodexa y se puede mandar después con «Enviar otra vez».
+async function _cmEnviarRoalCaja(mes, c, estado) {
+    if (!firebaseFunctions?.httpsCallable) return { ok: false, error: 'sin-firebase' };
+    try {
+        const filas = cierreMesFilas(c, { cerradoPor: estado?.por || '', cerradoEl: estado?.el || '', etiquetaCuenta: _cmEtiquetaCuenta });
+        const r = (await firebaseFunctions.httpsCallable('llenarRoalCaja')({ cierreMes: { mes, filas } })).data || {};
+        return r.cierreMes || { ok: false, error: 'funcion-vieja' };
+    } catch (e) { return { ok: false, error: e?.code || 'error' }; }
+}
+function _cmAvisoEnvio(r) {
+    if (r.ok) showNotice('Cierre de mes enviado a Roal Caja (pestaña «Cierre de mes»).', 'ok');
+    else if (r.error === 'sin-permiso') showNotice(`Roal Caja no deja escribir: compártela con ${r.correo || 'la cuenta de Fodexa'}.`, 'warn');
+    else showNotice('El cierre quedó guardado en Fodexa, pero no se pudo mandar a Roal Caja. Toca «Enviar otra vez» más tarde.', 'warn');
+}
+async function _cmCerrar(mes) {
+    const ok = await finanzasDesbloquear('Cerrar el mes');
+    if (!ok) return false;
+    const { c } = _cmDatos(mes);
+    const por = (typeof _cajaAperturaBy === 'string' && _cajaAperturaBy) || (firebaseAuth?.currentUser?.email || '').split('@')[0] || '';
+    try {
+        await firebaseDb.collection(SALES_DAY_STATE_COLLECTION).doc(_cmDocId(mes)).set({
+            mes, cerradoAt: firestoreNow(), cerradoPor: por,
+            ventas: c.ventas, gastos: c.totalGastos, utilidad: c.utilidad, quedo: c.reparto.hay,
+            porCategoria: c.porCategoria, sueldos: c.sueldos, proveedores: c.proveedores, fijos: c.fijos, reparto: c.reparto,
+        });
+    } catch (e) { showNotice('No se pudo guardar el cierre del mes. Revisa la conexión.', 'error'); return false; }
+    delete _cmEstado[mes];
+    const estado = await _cmLeerEstado(mes);
+    showNotice(`${_cmNombreMes(mes)} quedó cerrado.`, 'ok');
+    _cmAvisoEnvio(await _cmEnviarRoalCaja(mes, c, estado));
+    return true;
+}
+document.getElementById('lcCierreMesWrap')?.addEventListener('click', async (e) => {
+    const mv = e.target.closest('[data-cm-mover]');
+    if (mv && !mv.disabled) { _cmMes = _cmMover(_cmMes || _cmMesAnterior(), Number(mv.dataset.cmMover)); _renderCierreMes(); return; }
+    if (e.target.closest('[data-hoja-gastos]')) { const d = `${_cmMes}-01`; _openGastosDetalleModal(d, _sumarDiasKey(_primerDiaMesKey(d, 1), -1)); return; }
+    const cerrar = e.target.closest('[data-cm-cerrar]');
+    if (cerrar) { cerrar.disabled = true; await _cmCerrar(_cmMes); _renderCierreMes(); return; }
+    const enviar = e.target.closest('[data-cm-enviar]');
+    if (enviar) {
+        enviar.disabled = true;
+        const { c } = _cmDatos(_cmMes);
+        _cmAvisoEnvio(await _cmEnviarRoalCaja(_cmMes, c, await _cmLeerEstado(_cmMes)));
+        enviar.disabled = false;
+    }
+});
+// Antes de abrir la caja, desde el día 1: si el mes anterior tuvo movimiento y no está cerrado, se pide cerrarlo.
+// Devuelve true si se puede seguir con la apertura.
+async function _cmAntesDeAbrirCaja() {
+    try {
+        if (!_cierresCajaState.length) await loadCierresCaja();
+        const mes = _cmMesAnterior();
+        const conMov = _cierresCajaState.some((c) => _diaBogota(_cierreDiaMs(c) || _tsMs(c.closedAt)).startsWith(mes));
+        if (!conMov) return true;
+        const estado = await _cmLeerEstado(mes);
+        if (cierreMesPendiente({ hoy: _diaBogota(), cerrados: estado ? [mes] : [], mesesConMovimiento: [mes] }) === null) return true;
+    } catch (_) { return true; } // si no se puede revisar, no se frena la venta
+    const mes = _cmMesAnterior();
+    return new Promise((resolve) => {
+        document.getElementById('_cmGateOverlay')?.remove();
+        const overlay = document.createElement('div');
+        overlay.id = '_cmGateOverlay';
+        overlay.className = 'vd-overlay';
+        overlay.innerHTML = `<div class="vd-card" style="max-width:420px;padding:1.75rem;text-align:center;">
+            <div style="font-size:2rem;margin-bottom:0.5rem;">📅</div>
+            <h3 style="margin:0 0 0.5rem;color:#fff;font-size:1.1rem;font-weight:700;">Antes de abrir: cierre de ${escapeHtml(_cmNombreMes(mes).toLowerCase())}</h3>
+            <p style="margin:0 0 1.1rem;color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.5;">Empezó un mes nuevo. Primero se cierra el mes anterior: ventas, gastos, sueldos, proveedores y utilidad. Queda guardado y se manda a Roal Caja.</p>
+            <button type="button" class="informes-action-btn informes-action-btn--primary" data-cm-gate-ver style="width:100%;margin-bottom:8px;">🔒 Ver y cerrar el mes</button>
+            <button type="button" class="informes-action-btn" data-cm-gate-luego style="width:100%;">Abrir la caja y cerrarlo después</button>
+        </div>`;
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', async (e) => {
+            if (e.target.closest('[data-cm-gate-luego]')) { overlay.remove(); resolve(true); return; }
+            if (!e.target.closest('[data-cm-gate-ver]')) return;
+            const ok = await finanzasDesbloquear(`Cierre de ${_cmNombreMes(mes).toLowerCase()}`);
+            if (!ok) return;
+            overlay.remove();
+            resolve(false);
+            _cmAbrirEnFinanzas(mes);
+        });
+    });
+}
+// Lleva a Finanzas › Cierre de mes con ese mes.
+function _cmAbrirEnFinanzas(mes) {
+    _cmMes = mes;
+    _lcModo = 'cierremes';
+    document.querySelectorAll('#lcModoRow [data-lc-modo]').forEach((x) => x.classList.toggle('active', x.dataset.lcModo === 'cierremes'));
+    _nav2Ir('caja.movimientos'); // abre Finanzas; al abrirse pinta la hoja en el modo de arriba
+    _renderLcTable();
+}
+
 // ── LISTA CON EL FORMATO DE LA HOJA (días de Balance y meses de Por mes, 18 dic 2026) ─────────────────────────────
 // Encabezado naranja, Entró en verde, Salió en rojo, Quedó y Acumulado; una fila del total abajo. Se toca la fila
 // para ver el detalle (sin botones «Ver»).
@@ -39826,10 +40128,13 @@ function _renderLcTable() {
     const _hojaWrap = document.getElementById('lcHojaWrap');
     const _movWrap = document.getElementById('lcMovimientosWrap');
     if (_hojaWrap) _hojaWrap.style.display = _lcModo === 'hoja' ? '' : 'none';
-    if (_movWrap) _movWrap.style.display = _lcModo === 'hoja' || _lcModo === 'gastos' ? 'none' : '';
+    if (_movWrap) _movWrap.style.display = ['hoja', 'gastos', 'cierremes'].includes(_lcModo) ? 'none' : '';
     const _gastosWrap = document.getElementById('lcGastosWrap');
     if (_gastosWrap) _gastosWrap.style.display = _lcModo === 'gastos' ? '' : 'none';
+    const _cmWrap = document.getElementById('lcCierreMesWrap');
+    if (_cmWrap) _cmWrap.style.display = _lcModo === 'cierremes' ? '' : 'none';
     if (_lcModo === 'gastos') { _renderGastosVista(); return; }
+    if (_lcModo === 'cierremes') { _renderCierreMes(); return; }
     const _saldosGrid = document.getElementById('lcSaldosGrid');
     if (_saldosGrid) _saldosGrid.innerHTML = '';
     const _balHoja = document.getElementById('lcBalHoja');
