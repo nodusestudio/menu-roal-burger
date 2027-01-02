@@ -2340,6 +2340,7 @@ function renderTemporadaPromoHome() {
     const slot = document.getElementById('temporadaPromoHome');
     if (!slot) return;
     if (!SUGERIDO_DEL_DIA_ACTIVO) { _renderTemporadaPromoViejo(slot); return; }
+    if (!latestProducts.length) return; // sin productos aún: conservar el hueco reservado en CSS
     // 26 dic 2026, Johan: el sugerido va como cabecera dentro del menú (sin ventana emergente).
     // Al cliente con cuenta, la misma cabecera lo saluda y le ofrece repetir su último pedido.
     const cliente = activeCustomerProfile;
@@ -8406,8 +8407,11 @@ function createOrderCommentField(productName = '', categoryName = '') {
 
     const textarea = document.createElement('textarea');
     textarea.rows = 3;
-    const isBeverage = normalizeCategoryKey(categoryName).includes('bebidas')
-        || /\b(jugo|gaseosa|agua|hit)\b/.test(normalizeCategoryKey(productName));
+    // La categoría mezcla bebidas y adicionales, y hay combos con bebida: exigir ambas cosas.
+    const productKey = normalizeCategoryKey(productName);
+    const isBeverage = isBebidasYAdicionalesCategory(categoryName)
+        && !productKey.includes('adicion')
+        && /\b(bebidas?|jugos?|gaseosas?|aguas?|hit)\b/.test(productKey);
     textarea.placeholder = isBeverage
         ? 'Ej: sin azúcar, bien frío'
         : 'Ej: sin salsas, sin vegetales, bien tostado';

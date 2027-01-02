@@ -131,11 +131,9 @@ test('Finanzas: borrar o cambiar la cuenta de un gasto del cajón corrige el cie
     const b = js.indexOf('// SYNC:gasto-cierre-editar:fin');
     const ea = js.indexOf('// SYNC:efectivo-esperado:inicio');
     const eb = js.indexOf('// SYNC:efectivo-esperado:fin');
-    const cd = js.indexOf('// SYNC:efectivo-esperado:inicio');
     const fuenteEe = ea >= 0 && eb > ea ? js.slice(ea, eb) : '';
     const cdI = js.indexOf('function conteoDiferencia(');
-    const cdFin = cdI >= 0 ? js.indexOf('\n}', cdI) : -1;
-    const fuenteCd = cdI >= 0 && cdFin >= 0 ? js.slice(cdI, cdFin + 2) : '';
+    const fuenteCd = cdI >= 0 ? js.slice(cdI, js.indexOf('\n', cdI)) : '';
     assert.ok(a > 0 && b > a && fuenteEe && fuenteCd);
     const fuente = [fuenteEe, fuenteCd, js.slice(a, b)].join('\n');
     const { cierreConGastoCambiado } = new Function(`${fuente}\n return { cierreConGastoCambiado };`)();
