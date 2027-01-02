@@ -41,6 +41,10 @@ html.wm-modelo body[data-theme] #menuCarouselScreen .catalog-section-grid .produ
 
 /* Sugerido del día compacto (tarjeta naranja horizontal) */
 html.wm-modelo #temporadaPromoHome{padding:0 16px!important;max-width:none!important;margin:6px 0 4px!important;background:none!important}
+/* Espacio reservado mientras llegan los productos: así el catálogo no salta al aparecer
+   las categorías y el sugerido del día. */
+html.wm-modelo #temporadaPromoHome:empty{display:block;min-height:174px}
+html.wm-modelo .catalog-chips-bar:empty{min-height:58px}
 html.wm-modelo .wm-cab{background:none!important;padding:0!important;box-shadow:none!important}
 html.wm-modelo .wm-cab-hola{color:var(--mo-text)!important;-webkit-text-fill-color:var(--mo-text)!important;font:600 17px/1.2 'Poppins',sans-serif!important;margin:10px 0 8px!important}
 html.wm-modelo .wm-cab-rep{background:var(--mo-card)!important;border:1px solid var(--mo-line)!important;color:var(--mo-text)!important;border-radius:14px!important}
