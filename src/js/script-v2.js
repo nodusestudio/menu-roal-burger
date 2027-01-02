@@ -7390,6 +7390,7 @@ function showCartAddedToast(categoryName, productName) {
 }
 
 function addItemToCart(productName, categoryName, orderOptions = { type: 'solo' }, buttonId, initialQuantity = 1, parentKey = null) {
+    if (_avisoMenuActualizando()) return;
     // Almuerzo Ejecutivo: NUNCA entra al carrito sin elegir proteína, contorno, ensalada y bebida (cualquier ruta que llegue aquí pregunta primero).
     if (normalizeCategoryKey(categoryName) === 'almuerzos' && !(orderOptions && orderOptions.almuerzo)) {
         if (_almPub.listo && !_almPubDisponible()) { showStatusToast('Hoy no hay almuerzo disponible. Vuelve pronto.'); return; }
@@ -9458,6 +9459,7 @@ function openCombosConPapasModal(productName, categoryName, buttonId, extraOptio
 }
 
 function startProductOrderFlow(productName, categoryName, buttonId, extraOptions = {}) {
+    if (_avisoMenuActualizando()) return;
     if (_esTrifasicaAgotada(productName)) { _avisoTrifasicaAgotada(); return; }
     _hapticTap();
 
@@ -11206,6 +11208,85 @@ function _scheduleFullMenuRerender(carousel) {
     }, 60);
 }
 
+// Último menú guardado en el celular: se pinta al volver, mientras llega el actual de la base
+// (patrón stale-while-revalidate, web.dev). Es solo para MIRAR: no se puede agregar al carrito
+// hasta que lleguen los productos en vivo, para nunca cobrar un precio viejo.
+const MENU_GUARDADO_KEY = 'roalburger-menu-v1';
+const MENU_GUARDADO_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+let _menuEsGuardado = false;
+let _categoriasCrudas = [];
+
+function _leerMenuGuardado() {
+    try {
+        const m = JSON.parse(localStorage.getItem(MENU_GUARDADO_KEY) || 'null');
+        if (!m || !Array.isArray(m.productos) || !m.productos.length || !Array.isArray(m.categorias) || !m.categorias.length) return null;
+        return Date.now() - m.t < MENU_GUARDADO_MAX_MS ? m : null;
+    } catch (_) { return null; }
+}
+
+function _guardarMenu() {
+    if (_menuEsGuardado || !latestProducts.length || !_categoriasCrudas.length) return;
+    try {
+        // Sin fotos incrustadas (data:), que llenarían el espacio del navegador.
+        localStorage.setItem(MENU_GUARDADO_KEY, JSON.stringify(
+            { t: Date.now(), productos: latestProducts, categorias: _categoriasCrudas },
+            (k, v) => (typeof v === 'string' && v.startsWith('data:') ? '' : v)
+        ));
+    } catch (_) { /* sin espacio o modo privado: se carga como siempre */ }
+}
+
+function _avisoMenuActualizando() {
+    if (!_menuEsGuardado) return false;
+    showStatusToast('Actualizando precios… toca de nuevo en un momento.');
+    return true;
+}
+
+function _aplicarCategorias(list) {
+    const catSort = (a, b) => {
+        const oa = a.order ?? 9999;
+        const ob = b.order ?? 9999;
+        if (oa !== ob) return oa - ob;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'es');
+    };
+    const toMeta = (category) => ({
+        name: category.name,
+        key: normalizeCategoryKey(category.name),
+        image_url: String(category.image_url || '').trim(),
+        order: category.order != null ? Number(category.order) : undefined
+    });
+
+    _categoriasCrudas = list;
+    allCategoryMeta = list.map(toMeta).filter((category) => category.name && category.key).sort(catSort);
+
+    activeCategoryMeta = list
+        .filter((category) => category.active !== false)
+        .map((category) => ({
+            ...toMeta(category),
+            bebidas_menu: category.bebidas_menu !== false,
+            acompanantes_menu: category.acompanantes_menu !== false,
+            combos_menu: category.combos_menu !== false
+        }))
+        .sort(catSort);
+    activeCategories = new Set(activeCategoryMeta.map((item) => item.key));
+}
+
+function _mostrarMenuGuardado(carousel) {
+    const m = _leerMenuGuardado();
+    if (!m || latestProducts.length) return;
+    try {
+        _menuEsGuardado = true;
+        latestProducts = m.productos;
+        _aplicarCategorias(m.categorias);
+        applyCategoryVisibility();
+        renderTemporadaPromoHome();
+        _scheduleFullMenuRerender(carousel);
+        renderCategoryExplorer();
+        refreshCatalogScreenIfNeeded();
+    } catch (_) {
+        latestProducts = [];
+    }
+}
+
 async function renderPublicFeaturedFromAdmin() {
     // #featured-carousel-dynamic se borro (era el carrusel del #main-menu muerto, ver limpieza
     // del 2026-08-24) -- "carousel" puede quedar null a proposito de aca en adelante.
@@ -11230,9 +11311,13 @@ async function renderPublicFeaturedFromAdmin() {
         return;
     }
 
+    _mostrarMenuGuardado(carousel);
+
     featuredProductsUnsubscribe = _liveOrOnceSnapshot(firebaseDb.collection('productos'), (snapshot) => {
+        _menuEsGuardado = false;
         latestProducts = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
         latestProducts.forEach((p) => { const d = _descMenu(p.nombre, p.descripcion || p.description); if (d) { p.descripcion = d; if (p.description) p.description = d; } });
+        _guardarMenu();
         renderTemporadaPromoHome();
         _promoProductsReady = true;
         _scheduleFullMenuRerender(carousel);
@@ -11250,40 +11335,8 @@ async function renderPublicFeaturedFromAdmin() {
     });
 
     categoriesUnsubscribe = _liveOrOnceSnapshot(firebaseDb.collection('categorias'), (snapshot) => {
-        const catSort = (a, b) => {
-            const oa = a.order ?? 9999;
-            const ob = b.order ?? 9999;
-            if (oa !== ob) return oa - ob;
-            return String(a.name || '').localeCompare(String(b.name || ''), 'es');
-        };
-
-        allCategoryMeta = snapshot.docs
-            .map((doc) => doc.data())
-            .map((category) => ({
-                name: category.name,
-                key: normalizeCategoryKey(category.name),
-                image_url: String(category.image_url || '').trim(),
-                order: category.order != null ? Number(category.order) : undefined
-            }))
-            .filter((category) => category.name && category.key)
-            .sort(catSort);
-
-        const active = snapshot.docs
-            .map((doc) => doc.data())
-            .filter((category) => category.active !== false)
-            .map((category) => ({
-                name: category.name,
-                key: normalizeCategoryKey(category.name),
-                image_url: String(category.image_url || '').trim(),
-                order: category.order != null ? Number(category.order) : undefined,
-                bebidas_menu: category.bebidas_menu !== false,
-                acompanantes_menu: category.acompanantes_menu !== false,
-                combos_menu: category.combos_menu !== false
-            }))
-            .sort(catSort);
-
-        activeCategoryMeta = active;
-        activeCategories = new Set(active.map((item) => item.key));
+        _aplicarCategorias(snapshot.docs.map((doc) => doc.data()));
+        _guardarMenu();
         if (typeof _almPubRefrescar === 'function') _almPubRefrescar();
         applyCategoryVisibility();
         _scheduleFullMenuRerender(carousel);
@@ -15373,8 +15426,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Auto-dismiss del splash: el menú se muestra directamente sin requerir interacción.
-    // 1 500 ms de animación de marca antes de entrar al menú.
-    setTimeout(() => window.__roalHideSplash?.(), 1500);
+    // 1 500 ms de animación de marca antes de entrar al menú. Quien vuelve y ya tiene menú
+    // guardado entra de una, sin espera ni desvanecido.
+    const vuelveConMenu = !!_leerMenuGuardado();
+    setTimeout(() => {
+        window.__roalHideSplash?.();
+        if (vuelveConMenu) document.getElementById('splashScreen')?.remove();
+    }, vuelveConMenu ? 0 : 1500);
     document.getElementById('customerSessionButton')?.addEventListener('click', openCustomerAuthModal);
     // El banner ofrecía solo "Registrarme": quien ya tiene cuenta y no inició sesión quedaba forzado a
     // registrarse de nuevo. Ahora abre "Mi cuenta" (iniciar sesión primero, con opción de registrarse).
