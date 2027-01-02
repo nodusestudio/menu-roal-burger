@@ -44304,13 +44304,13 @@ function rdRender() {
 // ── Redes → Publicidad (27 dic 2026, Johan) ──
 // Plantilla única: fondo naranja, letra Anton/Poppins, caja marrón con sombra, "POR SOLO" amarillo,
 // logo R arriba a la derecha y www.roalburger.com abajo. Nunca el número de WhatsApp.
+// 28 dic: todas las piezas van con foto real de fondo (nunca naranja liso).
 // "Del día" arma sola la pieza del sugerido del día (el mismo de la cabecera del menú).
 // "Crear" arma la pieza del producto que se elija. Solo genera la imagen: no publica nada.
 const PUB_COLORES = { naranja: '#FE6B00', marron: '#1B120B', amarillo: '#F2C500', crema: '#F9F3E9', blanco: '#FFFFFF' };
 const PUB_FORMATOS = {
     historia: { w: 1080, h: 1920, nombre: 'Historia' },
-    post: { w: 1080, h: 1350, nombre: 'Post' },
-    portada: { w: 1080, h: 1920, nombre: 'Portada de reel' }
+    post: { w: 1080, h: 1350, nombre: 'Post' }
 };
 // Fotos sin fondo listas en /productos-img/sinfondo/<id>.webp (las demás usan la foto del menú en un recuadro).
 const PUB_SIN_FONDO = new Set(['burger-clasicas-normal', 'burger-clasicas-super', 'burger-premium-caracas', 'burger-premium-cordillera', 'burger-premium-papuda', 'burger-premium-plus', 'burger-premium-ranchera', 'burger-premium-triplete', 'pepiperro-1790108582540', 'pepitos-mix', 'pepitos-plus', 'pepitos-ranchero', 'pepitos-urbano', 'perros-especial', 'perros-normal', 'salchi-normal-pequeo-1781312168729', 'salchi-super-grande-1781315761768', 'salchipapa-normal-grande-1781315662115', 'salchipapas-super']);
@@ -44340,9 +44340,15 @@ function pubGanchoDelDia(fechaKey = _codigoDiaHoyKeyAdmin()) {
 }
 // Detalle corto desde la descripción: los 3 primeros ingredientes, 2 palabras cada uno.
 function pubDetalleDe(p) {
-    const partes = String(p?.descripcion || '').split(/,| y |\./).map((s) => s.trim()).filter(Boolean)
+    const partes = String(p?.descripcion || '').replace(/[()[\]]/g, ' ').split(/,| y |\./).map((s) => s.trim()).filter(Boolean)
         .filter((s) => !/\d|¼|½|\blb\b|gramos?\b/i.test(s))
-        .map((s) => s.split(/\s+/).slice(0, 2).join(' ').toLowerCase());
+        .map((s) => {
+            // 2 palabras, sin dejar colgando "a", "la", "de"… ("papas a la francesa" queda entera).
+            const w = s.split(/\s+/);
+            let n = Math.min(2, w.length);
+            while (n < w.length && /^(a|al|la|las|el|los|de|del|con|en)$/i.test(w[n - 1])) n += 1;
+            return w.slice(0, n).join(' ').toLowerCase();
+        });
     let lista = partes.slice(0, 3);
     while (lista.length > 1 && lista.join(' + ').length > 40) lista = lista.slice(0, -1);
     const t = lista.join(' + ');
@@ -44382,11 +44388,9 @@ function pubFotoMenu(p) {
     return u.replace(/^https?:\/\/(www\.)?roalburger\.com/i, '');
 }
 async function pubImagenesDe(p, fotoPropia) {
-    const [logo, sinFondo, foto] = await Promise.all([
-        pubCargarImg('/isotipo.png'),
-        fotoPropia ? pubCargarImg(fotoPropia) : (p && PUB_SIN_FONDO.has(p.id) ? pubCargarImg(`/productos-img/sinfondo/${p.id}.webp`) : Promise.resolve(null)),
-        pubCargarImg(pubFotoMenu(p))
-    ]);
+    // Fondo de foto real: la que suban en Crear o la del menú; la recortada solo si no hay otra.
+    const [logo, foto] = await Promise.all([pubCargarImg('/isotipo.png'), pubCargarImg(fotoPropia || pubFotoMenu(p))]);
+    const sinFondo = !foto && p && PUB_SIN_FONDO.has(p.id) ? await pubCargarImg(`/productos-img/sinfondo/${p.id}.webp`) : null;
     return { logo, sinFondo, foto };
 }
 
@@ -44462,38 +44466,6 @@ function pubDetalle(ctx, texto, x, y, tam, maxW, color) {
     });
     return y + Math.round(t * 1.25);
 }
-function pubProducto(ctx, imgs, zona, sombraFuerte) {
-    const { x, y, w, h } = zona;
-    ctx.save();
-    if (imgs.sinFondo) {
-        const im = imgs.sinFondo;
-        const k = Math.min(w / im.width, h / im.height);
-        const dw = im.width * k, dh = im.height * k;
-        ctx.shadowColor = 'rgba(27,18,11,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = sombraFuerte ? 40 : 28;
-        ctx.drawImage(im, x + w - dw, y + (h - dh) / 2, dw, dh);
-    } else if (imgs.foto) {
-        // Sin foto recortada: la del menú en un recuadro redondeado con borde blanco y sombra.
-        const lado = Math.min(w, h);
-        const der = Math.min(x + w, ctx.canvas.width - 60);
-        const bx = der - lado, by = y + (h - lado) / 2;
-        ctx.shadowColor = 'rgba(27,18,11,.45)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 26;
-        ctx.fillStyle = PUB_COLORES.blanco;
-        ctx.beginPath(); ctx.roundRect(bx, by, lado, lado, 44); ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.beginPath(); ctx.roundRect(bx + 12, by + 12, lado - 24, lado - 24, 34); ctx.clip();
-        const im = imgs.foto, k = Math.max((lado - 24) / im.width, (lado - 24) / im.height);
-        ctx.drawImage(im, bx + 12 + (lado - 24 - im.width * k) / 2, by + 12 + (lado - 24 - im.height * k) / 2, im.width * k, im.height * k);
-    }
-    ctx.restore();
-}
-function pubPrecio(ctx, precio, x, yTag, tamTag, tamPrecio) {
-    if (!precio) return;
-    ctx.save();
-    ctx.translate(x, yTag); ctx.rotate(-4 * Math.PI / 180);
-    pubCajaTexto(ctx, 'POR SOLO', 0, 0, tamTag, tamTag, 600, { fondo: PUB_COLORES.amarillo, color: PUB_COLORES.marron, sombra: 'rgba(0,0,0,.22)' });
-    ctx.restore();
-    pubCajaTexto(ctx, precio, x, yTag + Math.round(tamTag * 1.3) + 4, tamPrecio, tamPrecio * 0.7, 900, { fondo: PUB_COLORES.marron, color: PUB_COLORES.blanco, sombra: 'rgba(0,0,0,.28)' });
-}
 function pubWeb(ctx, W, yBase, tam, color) {
     ctx.font = `700 ${tam}px ${PUB_POPPINS}`;
     ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -44506,78 +44478,188 @@ function pubLogo(ctx, logo, x, y, lado) {
     ctx.drawImage(logo, x, y, lado, lado); ctx.restore();
 }
 
+// 28 dic 2026, Johan: todas las piezas con foto real de fondo (como la portada de reel); nunca fondo naranja liso.
+// La foto del producto llena su zona y se funde en marrón arriba y abajo para que el texto se lea.
+function pubFondoFoto(ctx, foto, W, y0, alto, fundeArriba, fundeAbajo) {
+    if (!foto) return;
+    const k = Math.max(W / foto.width, alto / foto.height);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, alto); ctx.clip();
+    ctx.drawImage(foto, (W - foto.width * k) / 2, y0 + (alto - foto.height * k) / 2, foto.width * k, foto.height * k);
+    ctx.restore();
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + alto);
+    g.addColorStop(0, PUB_COLORES.marron);
+    g.addColorStop(fundeArriba, 'rgba(27,18,11,0)');
+    g.addColorStop(fundeAbajo, 'rgba(27,18,11,0)');
+    g.addColorStop(1, PUB_COLORES.marron);
+    ctx.fillStyle = g; ctx.fillRect(0, y0 - 1, W, alto + 2);
+}
+// "POR SOLO" amarillo y el precio en grande al lado, en una sola fila.
+function pubFilaPrecio(ctx, precio, x, y, tamTag, tamPrecio) {
+    if (!precio) return;
+    ctx.save();
+    ctx.translate(x, y + Math.round(tamPrecio * 0.28)); ctx.rotate(-4 * Math.PI / 180);
+    const tag = pubCajaTexto(ctx, 'POR SOLO', 0, 0, tamTag, tamTag, 600, { fondo: PUB_COLORES.amarillo, color: PUB_COLORES.marron, sombra: 'rgba(0,0,0,.35)' });
+    ctx.restore();
+    ctx.save();
+    ctx.font = `${tamPrecio}px ${PUB_ANTON}`;
+    ctx.fillStyle = PUB_COLORES.blanco; ctx.textBaseline = 'top';
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+    ctx.fillText(precio, x + tag.w + 30, y);
+    ctx.restore();
+}
 function pubDibujar(canvas, formato, d, imgs) {
     const f = PUB_FORMATOS[formato] || PUB_FORMATOS.historia;
     canvas.width = f.w; canvas.height = f.h;
     const ctx = canvas.getContext('2d');
     const W = f.w, H = f.h, M = 70;
     const nombre = pubNombreLimpio(d.nombre).toUpperCase();
-    if (formato === 'portada') {
-        // Portada de reel: foto real sobre marrón, gancho blanco arriba y nombre en caja naranja.
-        ctx.fillStyle = PUB_COLORES.marron; ctx.fillRect(0, 0, W, H);
-        const foto = imgs.foto || imgs.sinFondo;
-        if (foto) {
-            const k = Math.max(W / foto.width, 1080 / foto.height);
-            ctx.save(); ctx.beginPath(); ctx.rect(0, 520, W, 1080); ctx.clip();
-            ctx.drawImage(foto, (W - foto.width * k) / 2, 520 + (1080 - foto.height * k) / 2, foto.width * k, foto.height * k);
-            ctx.restore();
-            const g = ctx.createLinearGradient(0, 520, 0, 1600);
-            g.addColorStop(0, PUB_COLORES.marron); g.addColorStop(0.22, 'rgba(27,18,11,0)'); g.addColorStop(0.7, 'rgba(27,18,11,0)'); g.addColorStop(1, PUB_COLORES.marron);
-            ctx.fillStyle = g; ctx.fillRect(0, 519, W, 1082);
-        }
-        pubLogo(ctx, imgs.logo, W - M - 150, 96, 150);
-        pubGancho(ctx, d.gancho, M, 290, W - M * 2, 170, 100, 2, PUB_COLORES.blanco, PUB_COLORES.naranja);
-        pubCajaTexto(ctx, nombre, M, 1390, 130, 70, W - M * 2, { fondo: PUB_COLORES.naranja, color: PUB_COLORES.blanco, sombra: 'rgba(0,0,0,.45)' });
-        pubWeb(ctx, W, H - 290, 44, PUB_COLORES.crema);
+    const foto = imgs.foto || imgs.sinFondo;
+    const cajaNaranja = { fondo: PUB_COLORES.naranja, color: PUB_COLORES.blanco, sombra: 'rgba(0,0,0,.45)' };
+    ctx.fillStyle = PUB_COLORES.marron; ctx.fillRect(0, 0, W, H);
+    if (formato === 'post') {
+        // Post: la foto llena todo; gancho arriba y nombre, detalle y precio abajo.
+        pubFondoFoto(ctx, foto, W, 0, H, 0.3, 0.5);
+        // Más oscuro abajo para que el nombre, el detalle y el precio se lean sobre cualquier foto.
+        const sombraAbajo = ctx.createLinearGradient(0, H * 0.55, 0, H);
+        sombraAbajo.addColorStop(0, 'rgba(27,18,11,0)'); sombraAbajo.addColorStop(0.45, 'rgba(27,18,11,.7)'); sombraAbajo.addColorStop(1, 'rgba(27,18,11,.95)');
+        ctx.fillStyle = sombraAbajo; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+        pubLogo(ctx, imgs.logo, W - 60 - 130, 60, 130);
+        pubGancho(ctx, d.gancho, 64, 70, 780, 104, 70, 2, PUB_COLORES.blanco, PUB_COLORES.naranja);
+        const caja = pubCajaTexto(ctx, nombre, 64, 930, 84, 56, W - 128, cajaNaranja);
+        const y = pubDetalle(ctx, d.detalle, 68, 930 + caja.h + 18, 34, W - 128, PUB_COLORES.crema);
+        pubFilaPrecio(ctx, d.precio, 64, Math.max(y + 14, 1110), 50, 120);
+        pubWeb(ctx, W, H - 40, 38, PUB_COLORES.crema);
         return;
     }
-    const post = formato === 'post';
-    ctx.fillStyle = PUB_COLORES.naranja; ctx.fillRect(0, 0, W, H);
-    const m = post ? 64 : M;
-    pubLogo(ctx, imgs.logo, W - (post ? 60 : 70) - (post ? 130 : 150), post ? 60 : 96, post ? 130 : 150);
-    let y = pubGancho(ctx, d.gancho, m, post ? 70 : 270, post ? 780 : W - m * 2, post ? 108 : 132, 72, 2, PUB_COLORES.marron, PUB_COLORES.blanco);
-    y += post ? 26 : 30;
-    const caja = pubCajaTexto(ctx, nombre, m, y, post ? 84 : 100, 56, W - m * 2, { fondo: PUB_COLORES.marron, color: PUB_COLORES.blanco, sombra: 'rgba(0,0,0,.28)' });
-    y += caja.h + (post ? 24 : 30);
-    y = pubDetalle(ctx, d.detalle, m + 4, y, post ? 36 : 40, W - m * 2, PUB_COLORES.marron);
-    // El producto va a la derecha y la etiqueta del precio encima, abajo a la izquierda.
-    const yTag = post ? 920 : 1250;
-    const zona = post ? { x: 400, y: Math.max(y, 330), w: 700, h: 1220 - Math.max(y, 330) } : { x: 40, y: y + 20, w: 1060, h: 1300 - (y + 20) };
-    pubProducto(ctx, imgs, zona, !post);
-    pubPrecio(ctx, d.precio, m, yTag, post ? 56 : 66, post ? 140 : 170);
-    pubWeb(ctx, W, post ? H - 58 : H - 290, post ? 40 : 44, PUB_COLORES.marron);
+    // Historia: gancho arriba, foto grande en el medio y abajo nombre, detalle y precio.
+    // Si el gancho ocupa 2 líneas, la foto baja para no quedar debajo del texto.
+    ctx.font = `140px ${PUB_ANTON}`;
+    const extra = pubPartirGancho(ctx, d.gancho, W - M * 2).length > 1 ? 120 : 0;
+    pubFondoFoto(ctx, foto, W, 420 + extra, 960 - extra, 0.16, 0.8);
+    pubLogo(ctx, imgs.logo, W - M - 150, 96, 150);
+    pubGancho(ctx, d.gancho, M, 270, W - M * 2, 140, 90, 2, PUB_COLORES.blanco, PUB_COLORES.naranja);
+    const caja = pubCajaTexto(ctx, nombre, M, 1250, 100, 60, W - M * 2, cajaNaranja);
+    const y = pubDetalle(ctx, d.detalle, M + 4, 1250 + caja.h + 20, 40, W - M * 2, PUB_COLORES.crema);
+    pubFilaPrecio(ctx, d.precio, M, Math.max(y + 16, 1450), 58, 140);
+    pubWeb(ctx, W, H - 200, 44, PUB_COLORES.crema);
 }
 
 // ── Pantalla ──
 function pubBarraFormatos() {
     return `<div class="cpana-tabs pub-formatos" role="tablist">${Object.entries(PUB_FORMATOS).map(([k, f]) => `<button type="button" class="cpana-tab${pubState.formato === k ? ' active' : ''}" role="tab" aria-selected="${pubState.formato === k}" data-pub-formato="${k}">${f.nombre}</button>`).join('')}</div>`;
 }
-function pubBotones() {
-    const compartir = typeof navigator !== 'undefined' && navigator.canShare ? '<button type="button" class="informes-action-btn" data-pub-accion="compartir">📲 Guardar en el celular</button>' : '';
-    return `<div class="pub-acciones"><button type="button" class="section-action-btn primary" data-pub-accion="descargar">⬇️ Descargar imagen</button>${compartir}</div>`;
+// 28 dic, Johan: historia = botón para subirla YA a historias de Instagram y Facebook (lo toca él)
+// + copiar/compartir para WhatsApp y TikTok; post = copy corto para copiar o mandar a WhatsApp con la imagen.
+function pubBotones() { return '<div class="pub-acciones-zona" data-pub-botones></div>'; }
+function pubPintarBotones(body) {
+    const zona = body.querySelector('[data-pub-botones]');
+    if (!zona) return;
+    const compartir = typeof navigator !== 'undefined' && navigator.canShare;
+    const copiarImg = typeof navigator !== 'undefined' && navigator.clipboard && typeof ClipboardItem !== 'undefined';
+    if (pubState.formato === 'historia') {
+        zona.innerHTML = `<div class="pub-acciones">
+            <button type="button" class="section-action-btn primary" data-pub-accion="historia_ya">🚀 Subir ya a historias (Instagram y Facebook)</button>
+            ${copiarImg ? '<button type="button" class="informes-action-btn" data-pub-accion="copiar_img">📋 Copiar imagen</button>' : ''}
+            ${compartir ? '<button type="button" class="informes-action-btn" data-pub-accion="compartir">📲 Compartir (WhatsApp, TikTok)</button>' : ''}
+            <button type="button" class="informes-action-btn" data-pub-accion="descargar">⬇️ Descargar</button>
+        </div>`;
+        return;
+    }
+    const h = body._pub;
+    const texto = h && h.datosDe ? pubCopyPost(h.datosDe()) : '';
+    zona.innerHTML = `<div class="admin-field full"><label for="pubCopy">Copy del post</label><textarea id="pubCopy" rows="9" data-pub-copy>${escapeHtml(texto)}</textarea></div>
+        <div class="pub-acciones">
+            <button type="button" class="section-action-btn primary" data-pub-accion="whatsapp">📲 Enviar a WhatsApp (imagen + texto)</button>
+            <button type="button" class="informes-action-btn" data-pub-accion="copiar_txt">📋 Copiar texto</button>
+            <button type="button" class="informes-action-btn" data-pub-accion="descargar">⬇️ Descargar imagen</button>
+        </div>`;
+}
+// Copy corto del post: gancho, producto y precio, el pie de siempre y 4 hashtags (#roalburgertedamas fijo).
+function pubCopyPost(d) {
+    const g = pubNombreLimpio(String(d.gancho || '').replace(/\*/g, ''));
+    const gancho = g ? g.charAt(0).toUpperCase() + g.slice(1).toLowerCase() : '';
+    const k = normalizeCategoryKey(d.categoria || '');
+    const tag = /burger/.test(k) ? '#hamburguesas' : /pepito/.test(k) ? '#pepitovenezolano' : /perro/.test(k) ? '#perroscalientes' : /salchi/.test(k) ? '#salchipapas' : '#comidarapida';
+    return [
+        gancho ? `${gancho} 🔥` : '',
+        `${pubNombreLimpio(d.nombre)}${d.precio ? ` por solo ${d.precio}` : ''}.`,
+        '',
+        'Pide domicilio en www.roalburger.com',
+        'Nos ubicas en Barrio Las Américas, calle 22 #29-59, Armenia, Quindío',
+        'Horario: 4:00 p. m. a 10:00 p. m.',
+        'Comida rápida con acento venezolano',
+        '',
+        `#roalburgertedamas #armeniaquindio #comidavenezolana ${tag}`
+    ].filter((x, i) => x || i > 0).join('\n');
 }
 function pubNombreArchivo(nombre) {
     const limpio = pubNombreLimpio(nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim() || 'pieza';
     return `Roal - ${limpio} - ${PUB_FORMATOS[pubState.formato].nombre} - ${_codigoDiaHoyKeyAdmin()}.png`;
 }
-async function pubAccion(body, accion, nombre) {
+async function pubAccion(body, accion, nombre, boton) {
     const canvas = body.querySelector('canvas.pub-canvas');
     if (!canvas) return;
     let blob;
     try { blob = await new Promise((r) => canvas.toBlob(r, 'image/png')); } catch (err) { blob = null; }
     if (!blob) { showNotice('No se pudo sacar la imagen. Prueba con otra foto.', 'error'); return; }
     const archivo = pubNombreArchivo(nombre);
-    if (accion === 'compartir') {
-        const file = new File([blob], archivo, { type: 'image/png' });
+    const file = new File([blob], archivo, { type: 'image/png' });
+    const descargar = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = archivo;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+    const texto = () => String(body.querySelector('[data-pub-copy]')?.value || '');
+    const copiarTexto = async () => { try { await navigator.clipboard.writeText(texto()); return true; } catch (err) { return false; } };
+    if (accion === 'historia_ya') {
+        // Solo cuando Johan toca el botón; pide confirmación igual que el editor de Redes.
+        if (!window.confirm(`¿Subir AHORA esta historia a @${rdState.ig?.username || 'roalburger'} en Instagram y Facebook? La verán tus seguidores.`)) return;
+        const textoBtn = boton ? boton.textContent : '';
+        if (boton) { boton.disabled = true; boton.textContent = 'Subiendo…'; }
+        try {
+            const imagenBase64 = await rdPrepararImagen(file, 'historia');
+            const { id } = await rdLlamar('guardar', { post: { tipo: 'historia', caption: '', hashtags: '', altText: `Historia de ${pubNombreLimpio(nombre)}`, facebook: true } });
+            await rdLlamar('subirImagen', { id, imagenBase64 });
+            const r = await rdLlamar('publicarAhora', { id });
+            rdState.cargado = false;
+            const fbTxt = r.facebook ? (r.facebook.ok ? ' y en Facebook' : ` (Facebook no salió: ${r.facebook.error || r.facebook.motivo})`) : '';
+            if (r.ok) showNotice(`✅ Historia subida a Instagram${fbTxt}.`, r.facebook && !r.facebook.ok ? 'error' : 'ok');
+            else showNotice(`No se subió a Instagram: ${r.error || r.motivo}${fbTxt}. Quedó en Redes → Historias.`, 'error');
+        } catch (err) {
+            showNotice(`No se pudo subir la historia: ${err.message || 'error'}`, 'error');
+        } finally {
+            if (boton) { boton.disabled = false; boton.textContent = textoBtn; }
+        }
+        return;
+    }
+    if (accion === 'copiar_img') {
+        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); showNotice('Imagen copiada: pégala en WhatsApp o TikTok.', 'ok'); }
+        catch (err) { descargar(); showNotice('Este navegador no deja copiar imágenes: la descargué.', 'ok'); }
+        return;
+    }
+    if (accion === 'copiar_txt') {
+        showNotice(await copiarTexto() ? 'Texto copiado.' : 'No se pudo copiar: selecciónalo y cópialo a mano.', 'ok');
+        return;
+    }
+    if (accion === 'whatsapp') {
+        // WhatsApp en iPhone suele soltar el texto al compartir una imagen: queda copiado para pegarlo.
+        const copiado = await copiarTexto();
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            try { await navigator.share({ files: [file] }); } catch (err) { /* cancelado */ }
+            try { await navigator.share({ files: [file], text: texto() }); } catch (err) { /* cancelado */ }
+            if (copiado) showNotice('El texto quedó copiado: si WhatsApp no lo pone, pégalo.', 'ok');
             return;
         }
+        descargar();
+        window.open(`https://wa.me/?text=${encodeURIComponent(texto())}`, '_blank', 'noopener');
+        showNotice('Imagen descargada; en WhatsApp adjúntala junto al texto.', 'ok');
+        return;
     }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = archivo;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    if (accion === 'compartir' && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); } catch (err) { /* cancelado */ }
+        return;
+    }
+    descargar();
 }
 async function pubPintarLienzo(body, p, datos, fotoPropia) {
     const canvas = body.querySelector('canvas.pub-canvas');
@@ -44586,10 +44668,10 @@ async function pubPintarLienzo(body, p, datos, fotoPropia) {
     const imgs = await pubImagenesDe(p, fotoPropia);
     pubDibujar(canvas, pubState.formato, datos, imgs);
     const aviso = body.querySelector('[data-pub-aviso]');
-    if (aviso) aviso.textContent = imgs.sinFondo ? '' : 'Este producto aún no tiene foto sin fondo: va la foto del menú en un recuadro. En Crear puedes subir una sin fondo.';
+    if (aviso) aviso.textContent = imgs.foto || imgs.sinFondo ? '' : 'Este producto no tiene foto en el menú. En Crear puedes subir una.';
 }
-function pubEnlazar(body, nombreDe, repintar) {
-    body._pub = { nombreDe, repintar };
+function pubEnlazar(body, nombreDe, repintar, datosDe) {
+    body._pub = { nombreDe, repintar, datosDe };
     if (body.dataset.pubBound) return;
     body.dataset.pubBound = '1';
     body.addEventListener('click', (e) => {
@@ -44599,15 +44681,17 @@ function pubEnlazar(body, nombreDe, repintar) {
         if (f) {
             pubState.formato = f.dataset.pubFormato;
             body.querySelectorAll('[data-pub-formato]').forEach((b) => { const on = b === f; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+            pubPintarBotones(body);
             h.repintar();
             return;
         }
         const a = e.target.closest('[data-pub-accion]');
-        if (a) pubAccion(body, a.dataset.pubAccion, h.nombreDe());
+        if (a && !a.disabled) pubAccion(body, a.dataset.pubAccion, h.nombreDe(), a);
     });
 }
 
 function pubRenderDia(body) {
+    if (!PUB_FORMATOS[pubState.formato]) pubState.formato = 'historia';
     const hoy = _codigoDiaHoyKeyAdmin();
     const p = pubSugeridoDelDia(hoy);
     if (!p) { body.innerHTML = '<p class="admin-hint">Todavía no cargan los productos. Abre Catálogo una vez y vuelve aquí.</p>'; return; }
@@ -44615,7 +44699,7 @@ function pubRenderDia(body) {
     body.innerHTML = `
         <div class="pub-wrap">
             <div class="pub-lado">
-                <p class="admin-hint">Cada día se arma sola con el <strong>sugerido del día</strong>, el mismo que sale arriba del menú. Hoy toca: <strong>${escapeHtml(pubNombreLimpio(p.nombre))}</strong> (${escapeHtml(datos.precio)}).</p>
+                <p class="admin-hint">Cada día te sugiere la pieza del <strong>sugerido del día</strong>, el mismo de arriba del menú. No sale sola: tú decides con los botones. Hoy toca: <strong>${escapeHtml(pubNombreLimpio(p.nombre))}</strong> (${escapeHtml(datos.precio)}).</p>
                 ${pubBarraFormatos()}
                 ${pubBotones()}
                 <p class="admin-hint" data-pub-aviso></p>
@@ -44624,7 +44708,8 @@ function pubRenderDia(body) {
             <div class="pub-vista"><canvas class="pub-canvas" role="img" aria-label="Pieza del sugerido del día"></canvas></div>
         </div>`;
     const repintar = () => pubPintarLienzo(body, p, datos, null);
-    pubEnlazar(body, () => p.nombre, repintar);
+    pubEnlazar(body, () => p.nombre, repintar, () => ({ ...datos, categoria: p.categoria }));
+    pubPintarBotones(body);
     repintar();
 }
 
@@ -44633,6 +44718,7 @@ function pubProductosElegibles() {
         .sort((a, b) => String(a.categoria).localeCompare(String(b.categoria)) || String(a.nombre).localeCompare(String(b.nombre)));
 }
 function pubRenderCrear(body) {
+    if (!PUB_FORMATOS[pubState.formato]) pubState.formato = 'historia';
     const lista = pubProductosElegibles();
     if (!lista.length) { body.innerHTML = '<p class="admin-hint">Todavía no cargan los productos. Abre Catálogo una vez y vuelve aquí.</p>'; return; }
     const c = pubState.crear;
@@ -44651,7 +44737,7 @@ function pubRenderCrear(body) {
                 <div class="admin-field full"><label for="pubGancho">Gancho (lo que va *entre asteriscos* sale de otro color)</label><input type="text" id="pubGancho" maxlength="40" value="${escapeHtml(c.gancho)}"></div>
                 <div class="admin-field full"><label for="pubDetalle">Detalle entre corchetes</label><input type="text" id="pubDetalle" maxlength="40" value="${escapeHtml(c.detalle)}"></div>
                 <div class="admin-field full"><label for="pubPrecio">Precio (vacío = sin precio)</label><input type="text" id="pubPrecio" maxlength="12" inputmode="numeric" value="${escapeHtml(c.precio)}"></div>
-                <div class="admin-field full"><label for="pubFoto">Foto sin fondo (opcional, PNG)</label><input type="file" id="pubFoto" accept="image/png,image/webp,image/*"></div>
+                <div class="admin-field full"><label for="pubFoto">Otra foto de fondo (opcional)</label><input type="file" id="pubFoto" accept="image/*"></div>
                 ${pubBarraFormatos()}
                 ${pubBotones()}
                 <p class="admin-hint" data-pub-aviso></p>
@@ -44663,20 +44749,24 @@ function pubRenderCrear(body) {
         clearTimeout(espera);
         espera = setTimeout(() => pubPintarLienzo(body, p, { nombre: p.nombre, gancho: c.gancho, detalle: c.detalle, precio: c.precio }, c.fotoPropia), 120);
     };
-    pubEnlazar(body, () => p.nombre, repintar);
+    pubEnlazar(body, () => p.nombre, repintar, () => ({ nombre: p.nombre, gancho: c.gancho, precio: c.precio, categoria: p.categoria }));
+    pubPintarBotones(body);
+    const copyAlDia = () => { if (pubState.formato === 'post') pubPintarBotones(body); };
     body.querySelector('#pubProducto').addEventListener('change', (e) => {
         p = elegir(e.target.value);
         body.querySelector('#pubGancho').value = c.gancho;
         body.querySelector('#pubDetalle').value = c.detalle;
         body.querySelector('#pubPrecio').value = c.precio;
         body.querySelector('#pubFoto').value = '';
+        copyAlDia();
         repintar();
     });
-    body.querySelector('#pubGancho').addEventListener('input', (e) => { c.gancho = e.target.value; repintar(); });
+    body.querySelector('#pubGancho').addEventListener('input', (e) => { c.gancho = e.target.value; copyAlDia(); repintar(); });
     body.querySelector('#pubDetalle').addEventListener('input', (e) => { c.detalle = e.target.value; repintar(); });
     body.querySelector('#pubPrecio').addEventListener('input', (e) => {
         const n = Number(String(e.target.value).replace(/\D/g, ''));
         c.precio = n > 0 ? pubPrecioTxt(n) : '';
+        copyAlDia();
         repintar();
     });
     body.querySelector('#pubFoto').addEventListener('change', (e) => {

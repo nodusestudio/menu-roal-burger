@@ -5583,6 +5583,9 @@
         .pub-lado .admin-hint { margin: 0; line-height: 1.5; }
         .pub-formatos { flex-wrap: wrap; }
         .pub-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+        .pub-acciones-zona { display: grid; gap: 10px; }
+        .pub-acciones-zona textarea { width: 100%; box-sizing: border-box; min-height: 180px; font: inherit; line-height: 1.45; resize: vertical; }
+        @media (max-width: 767px) { .pub-acciones > button { flex: 1 1 100%; } }
         .pub-vista { display: flex; justify-content: center; min-width: 0; }
         .pub-canvas { display: block; width: auto; max-width: 100%; height: auto; max-height: 72vh; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); background: #1B120B; }
         @media (min-width: 1024px) { .pub-wrap { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.1fr); } }
