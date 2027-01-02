@@ -1,0 +1,249 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════
+   FODEXA · 5 reglas de UI (2 ene 2027, pedido de Johan; regla permanente para todas sus apps)
+   1. Espacios en múltiplos de 8 px (4 px solo en micro-detalles).
+   2. Radio interior = radio exterior − espacio (tarjeta 24 − padding 16 = 8 adentro).
+   3. Íconos de una sola familia (Lucide, trazo 2), sin emojis decorativos.
+   4. Un solo protagonista por pantalla (un dato o una acción), sin sombras ni badges que compitan.
+   5. Un solo color de acento (naranja oficial #FE6B00); lo demás neutro. El rojo queda solo
+      como alerta de gastos (regla de Johan: gastos siempre en rojo).
+   Todo va bajo body.ui-reglas: para volver al diseño anterior basta quitar esa clase del <body>.
+   Computador y celular van aparte: los cambios de celular están solo dentro de @media (max-width: 768px).
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+    /* Escala de espacios (múltiplos de 8; --fx-1 = 4 px solo para micro-detalles) */
+    --fx-1: 4px;  --fx-2: 8px;  --fx-3: 16px; --fx-4: 24px;
+    --fx-5: 32px; --fx-6: 40px; --fx-7: 48px; --fx-8: 64px;
+
+    /* Radios: el interior se calcula, no se inventa */
+    --fx-r-modal: 32px;                                        /* ventanas */
+    --fx-r-card: 24px;                                         /* tarjetas */
+    --fx-pad-card: var(--fx-3);                                /* 16 */
+    --fx-r-inner: calc(var(--fx-r-card) - var(--fx-pad-card)); /* 24 − 16 = 8: botones, campos, tablas dentro de tarjeta */
+    --fx-pad-modal: var(--fx-4);                               /* 24 */
+    --fx-r-modal-inner: calc(var(--fx-r-modal) - var(--fx-pad-modal)); /* 32 − 24 = 8 */
+    --fx-r-pill: 999px;                                        /* pestañas tipo píldora */
+
+    /* Alturas de control */
+    --fx-h-control: 40px;
+    --fx-h-control-touch: 48px;
+
+    /* Neutros (modo oscuro) */
+    --fx-bg: #0f1115;
+    --fx-surface: #161a21;
+    --fx-surface-2: #1d222b;
+    --fx-surface-3: #252b36;
+    --fx-line: rgba(255, 255, 255, 0.08);
+    --fx-line-strong: rgba(255, 255, 255, 0.14);
+    --fx-text: #ffffff;
+    --fx-text-2: #c4cad4;
+    --fx-text-3: #8a93a3;
+
+    /* Un solo acento */
+    --fx-accent: #fe6b00;
+    --fx-accent-hover: #ff7d1f;
+    --fx-accent-soft: rgba(254, 107, 0, 0.14);
+    --fx-on-accent: #1b120b;
+
+    /* Alerta (solo montos de gastos y errores, nunca botones ni fondos) */
+    --fx-alert: #f87171;
+
+    /* Íconos */
+    --fx-icon: 16px;
+    --fx-icon-nav: 20px;
+
+    /* Puente con las variables viejas para que todo lo que ya las usa herede el sistema */
+    --admin-accent: var(--fx-accent);
+    --admin-accent-soft: var(--fx-accent-soft);
+    --admin-border: var(--fx-line);
+    --admin-muted: var(--fx-text-3);
+    --admin-bg-page: var(--fx-bg);
+    --admin-bg-elev: var(--fx-surface);
+    --admin-bg-elev-2: var(--fx-surface-2);
+    --admin-text: var(--fx-text);
+    --admin-text-soft: var(--fx-text-2);
+    --admin-shadow-soft: none;
+    --glass-shadow: none;
+    --ui-radius: var(--fx-r-inner);
+}
+
+/* ── Ícono base (regla 3) ── */
+.fx-i {
+    width: var(--fx-icon); height: var(--fx-icon);
+    flex: 0 0 auto;
+    stroke: currentColor; stroke-width: 2; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    vertical-align: -3px;
+}
+
+/* ── Fondo neutro: fuera luces y degradados de color detrás de la app (regla 5) ── */
+html body.ui-reglas { background: var(--fx-bg) !important; }
+html body.ui-reglas.admin-unlocked .admin-shell::before,
+html body.ui-reglas.admin-unlocked .admin-shell::after { display: none !important; }
+
+/* ── Menú lateral ── */
+html body.ui-reglas #adminAccordionNav .admin-accordion-trigger {
+    min-height: var(--fx-h-control) !important;
+    padding: 0 var(--fx-3) !important;
+    gap: var(--fx-2) !important;
+    border-radius: var(--fx-r-inner) !important;
+    color: var(--fx-text-2);
+}
+html body.ui-reglas #adminAccordionNav .admin-accordion-trigger .nav-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: var(--fx-icon-nav); height: var(--fx-icon-nav);
+}
+html body.ui-reglas #adminAccordionNav .nav-icon .fx-i { width: var(--fx-icon-nav); height: var(--fx-icon-nav); }
+html body.ui-reglas #adminAccordionNav .admin-accordion-trigger:hover .nav-icon { transform: none; }
+html body.ui-reglas #adminAccordionNav .vd-indicador {
+    background: var(--fx-accent-soft) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html body.ui-reglas #adminAccordionNav .vd-indicador::before { background: var(--fx-accent); box-shadow: none; width: 4px; }
+html body.ui-reglas #adminAccordionNav .vd-indicador::after { display: none; }
+html body.ui-reglas #adminAccordionNav .admin-accordion-trigger.active { color: var(--fx-text); }
+html body.ui-reglas #adminAccordionNav .admin-accordion-trigger.active .nav-icon { color: var(--fx-accent); transform: none; }
+html body.ui-reglas #adminAccordionNav .nav2-sub { min-height: var(--fx-h-control) !important; padding: 0 var(--fx-3) !important; }
+html body.ui-reglas #adminAccordionNav .nav2-sub.active { background: var(--fx-accent-soft) !important; border-color: transparent !important; }
+html body.ui-reglas #adminAccordionNav .nav2-sub::before { background: var(--fx-accent); box-shadow: none; }
+html body.ui-reglas #adminAccordionNav .nav2-lista { border-left-color: var(--fx-line); }
+
+/* ── Tarjetas (regla 2: radio 24, padding 16 → lo de adentro va a 8) ── */
+html body.ui-reglas .admin-card {
+    background: var(--fx-surface) !important;
+    border: 1px solid var(--fx-line) !important;
+    border-radius: var(--fx-r-card) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html body.ui-reglas .admin-card .card-head {
+    padding: var(--fx-3) !important;
+    gap: var(--fx-2) !important;
+    border-bottom: 1px solid var(--fx-line);
+    min-height: calc(var(--fx-h-control) + 2 * var(--fx-3));
+}
+html body.ui-reglas .admin-card .card-head h2 {
+    margin: 0; font-size: 1.25rem; line-height: 1.2; font-weight: 700; color: var(--fx-text);
+}
+html body.ui-reglas .admin-card .card-body { padding: var(--fx-3); }
+
+/* ── Botones: todos neutros; solo uno lleva el acento (regla 4 y 5) ── */
+html body.ui-reglas .informes-action-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: var(--fx-2);
+    height: var(--fx-h-control); min-height: var(--fx-h-control);
+    padding: 0 var(--fx-3) !important;
+    border-radius: var(--fx-r-inner) !important;
+    background: var(--fx-surface-2) !important;
+    border: 1px solid var(--fx-line-strong) !important;
+    color: var(--fx-text) !important;
+    font-size: 0.875rem !important; font-weight: 600;
+    box-shadow: none !important;
+    text-decoration: none;
+}
+html body.ui-reglas .informes-action-btn:hover { background: var(--fx-surface-3) !important; }
+html body.ui-reglas .informes-action-btn--primary,
+html body.ui-reglas .informes-action-btn--danger-solid {
+    background: var(--fx-accent) !important;
+    border-color: transparent !important;
+    color: var(--fx-on-accent) !important;
+}
+html body.ui-reglas .informes-action-btn--primary:hover,
+html body.ui-reglas .informes-action-btn--danger-solid:hover { background: var(--fx-accent-hover) !important; }
+/* Botón solo con ícono (Actualizar) */
+html body.ui-reglas .fx-btn-icono { width: var(--fx-h-control); padding: 0 !important; }
+html body.ui-reglas .fx-btn-icono .fx-i { width: 20px; height: 20px; }
+/* Botón fantasma (enlaces como Roal Caja) */
+html body.ui-reglas .fx-btn-ghost { background: transparent !important; border-color: transparent !important; color: var(--fx-text-2) !important; }
+html body.ui-reglas .fx-btn-ghost:hover { background: var(--fx-surface-2) !important; color: var(--fx-text) !important; }
+
+/* ── Pestañas internas (Caja diaria, Historial…) ── */
+html body.ui-reglas .menu-inner-tabs-nav {
+    gap: var(--fx-2) !important;
+    padding: var(--fx-3) var(--fx-3) var(--fx-2) !important;
+    border-bottom: 1px solid var(--fx-line);
+}
+html body.ui-reglas .menu-inner-tab {
+    min-height: var(--fx-h-control) !important;
+    padding: 0 var(--fx-3) !important;
+    gap: var(--fx-2) !important;
+    border-radius: var(--fx-r-pill) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    color: var(--fx-text-3) !important;
+    font-size: 0.875rem !important; letter-spacing: 0 !important; text-transform: none;
+}
+html body.ui-reglas .menu-inner-tab:hover { color: var(--fx-text) !important; background: var(--fx-surface-2) !important; }
+html body.ui-reglas .menu-inner-tab.active {
+    color: var(--fx-text) !important;
+    background: var(--fx-surface-3) !important;
+    border-color: var(--fx-line-strong) !important;
+}
+html body.ui-reglas .menu-inner-tab-icon { display: inline-flex; font-size: 0; }
+
+/* ── Hoja Entra / Sale (formato Roal Caja: doble línea, Ventas · Efectivo · Bancolombia · Nequi · Total) ── */
+html body.ui-reglas .hoja-grid {
+    border-radius: var(--fx-r-inner) !important;
+    border: 1px solid var(--fx-line) !important;
+    overflow: hidden;
+    gap: 0 !important;
+    background: var(--fx-surface) !important;
+    box-shadow: none !important;
+}
+html body.ui-reglas .hoja-grid > div { padding: var(--fx-2) var(--fx-3) !important; border-color: var(--fx-line) !important; }
+html body.ui-reglas .hoja-grid .hg-h {
+    background: var(--fx-surface-2) !important;
+    color: var(--fx-text-3) !important;
+    font-size: 0.75rem !important; font-weight: 600 !important;
+    text-transform: uppercase; letter-spacing: 0.04em;
+}
+html body.ui-reglas .hoja-grid .hg-lab { background: transparent !important; color: var(--fx-text-2); font-weight: 600; }
+html body.ui-reglas .hoja-grid .hg-tot,
+html body.ui-reglas .hoja-grid .hg-na { background: var(--fx-surface-2) !important; }
+html body.ui-reglas .hoja-grid .caja-cell-entrada { color: var(--fx-text) !important; }
+html body.ui-reglas .hoja-grid .caja-cell-salida { color: var(--fx-alert) !important; }   /* gastos siempre en rojo */
+html body.ui-reglas .hoja-grid .hg-quedo-fila span { color: var(--fx-text) !important; font-weight: 600 !important; }
+/* Protagonista de Caja de hoy: el Total que quedó (regla 4) */
+html body.ui-reglas .hoja-grid .hg-quedo { background: var(--fx-accent-soft) !important; }
+html body.ui-reglas .hoja-grid .hg-quedo span {
+    color: var(--fx-accent) !important;
+    font-size: 1.5rem !important; font-weight: 800 !important; line-height: 1.2;
+}
+html body.ui-reglas .hg-plegar {
+    display: inline-flex; align-items: center; gap: var(--fx-2);
+    height: var(--fx-h-control); padding: 0 var(--fx-3);
+    margin-top: var(--fx-3) !important;
+    border-radius: var(--fx-r-inner);
+    background: transparent; border: 1px solid var(--fx-line-strong);
+    color: var(--fx-text-2);
+}
+
+/* ── Tabla de movimientos ── */
+html body.ui-reglas .caja-ledger-wrap { padding: 0 var(--fx-3) var(--fx-3); }
+html body.ui-reglas .caja-ledger-table { border-radius: var(--fx-r-inner); overflow: hidden; }
+html body.ui-reglas .caja-ledger-table th,
+html body.ui-reglas .caja-ledger-table td { padding: var(--fx-2) var(--fx-3) !important; border-color: var(--fx-line) !important; }
+html body.ui-reglas .caja-ledger-table th { background: var(--fx-surface-2) !important; color: var(--fx-text-3) !important; font-size: 0.75rem; font-weight: 600; }
+html body.ui-reglas .caja-type-badge {   /* la etiqueta Mesa/Domicilio pasa a texto gris: no compite con el monto */
+    background: transparent !important; border: 0 !important; padding: 0 !important;
+    color: var(--fx-text-3) !important; font-weight: 500;
+}
+
+/* ── Ventanas (dpm-card): van en la segunda pasada, junto con Registrar gasto, que se rehízo el 28–31 dic. ── */
+
+/* ── Celular (solo aquí; el computador no cambia por esto) ── */
+@media (max-width: 768px) {
+    html body.ui-reglas .informes-action-btn,
+    html body.ui-reglas .menu-inner-tab,
+    html body.ui-reglas #adminAccordionNav .admin-accordion-trigger,
+    html body.ui-reglas #adminAccordionNav .nav2-sub { min-height: var(--fx-h-control-touch) !important; height: auto; }
+    html body.ui-reglas .admin-card { border-radius: var(--fx-r-card) !important; }
+    html body.ui-reglas .admin-card .card-head { flex-direction: column; align-items: stretch; }
+    html body.ui-reglas .admin-card .card-head > div:last-child { display: grid !important; grid-template-columns: var(--fx-h-control-touch) 1fr; gap: var(--fx-2) !important; }
+    html body.ui-reglas .admin-card .card-head .fx-btn-icono { width: var(--fx-h-control-touch); }
+    html body.ui-reglas #cerrarCajaBtn { grid-column: 1 / -1; order: 3; }
+    html body.ui-reglas .hoja-grid .hg-quedo span { font-size: 1.25rem !important; }
+}

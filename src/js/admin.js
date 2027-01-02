@@ -3361,13 +3361,15 @@ function markMessagesAsRead() {
 // siguen en la página (ocultos) para que FODI, los avisos y los demás flujos que los pulsan sigan funcionando.
 // Interruptor: ?menu=clasico (o el botón del pie) vuelve al menú anterior; ?menu=nuevo regresa. Se recuerda en el navegador.
 // SYNC:nav2:inicio
+// Íconos de Fodexa (regla 3 de UI, 2 ene 2027): una sola familia (Lucide, trazo 2). Los dibujos están en el <svg> del inicio de admin.html.
+function fxIcon(nombre) { return `<svg class="fx-i" aria-hidden="true"><use href="#i-${nombre}"/></svg>`; }
 const NAV2_GRUPOS = [
-    { id: 'pos', icono: '🧾', etiqueta: 'POS', items: [
+    { id: 'pos', icono: 'receipt', etiqueta: 'POS', items: [
         { id: 'pos.pedidos', etiqueta: 'POS', target: 'pedidos' }
     ] },
     // Caja = el cajero (sin PIN). Finanzas, Métricas y Resultado = solo el dueño (PIN de supervisor, ver CANDADO DE FINANZAS).
     // Los ids viejos de cada elemento se conservan para que FODI y los avisos que los abren sigan funcionando.
-    { id: 'caja', icono: '💵', etiqueta: 'Caja', items: [
+    { id: 'caja', icono: 'banknote', etiqueta: 'Caja', items: [
         { id: 'caja.hoy', etiqueta: 'Caja de hoy', target: 'informes', seccion: 'caja-diaria' },
         { id: 'informes.ventas', etiqueta: 'Ventas', target: 'informes', seccion: 'tickets' },
         { id: 'caja.pagos', etiqueta: 'Pagos digitales', target: 'banco' }
@@ -3377,35 +3379,35 @@ const NAV2_GRUPOS = [
     // Finanzas es UNA sola hoja: la de Roal Caja (Por día · Balance · Por mes), con Registrar gasto y Mover dinero adentro.
     // «Cierres (detalle)» y «Gastos (lista)» salieron del menú el 18 dic 2026 (Johan: lo mismo ya se ve en Finanzas).
     // Sus paneles siguen en la página para FODI y los avisos que los abren.
-    { id: 'finanzas', icono: '🔒', etiqueta: 'Finanzas', items: [
+    { id: 'finanzas', icono: 'lock', etiqueta: 'Finanzas', items: [
         { id: 'caja.movimientos', etiqueta: 'Finanzas', target: 'informes', seccion: 'libro-contable' }
     ] },
     // 18 dic 2026, Johan: Informes anteriores sale del menú (todo el dinero ya está en Finanzas). Métricas queda como
     // botón propio y Resultado (costos fijos, margen) pasa a Catálogo. Los ids no cambian; las dos siguen con PIN
     // porque el candado va por pantalla (FINANZAS_VISTAS), no por grupo.
-    { id: 'metricas', icono: '📈', etiqueta: 'Métricas', items: [
+    { id: 'metricas', icono: 'trending-up', etiqueta: 'Métricas', items: [
         { id: 'informes.metricas', etiqueta: 'Métricas', target: 'metricas' }
     ] },
-    { id: 'catalogo', icono: '🍔', etiqueta: 'Catálogo', items: [
+    { id: 'catalogo', icono: 'package', etiqueta: 'Catálogo', items: [
         { id: 'catalogo.articulos', etiqueta: 'Artículos', target: 'menu' },
         { id: 'catalogo.costos', etiqueta: 'Costos y recetas', target: 'costos' },
         { id: 'catalogo.costosnuevo', etiqueta: 'Costos (nuevo)', target: 'costosnuevo' },
         { id: 'informes.resultado', etiqueta: 'Resultado', target: 'finanzas' }
     ] },
-    { id: 'clientes', icono: '👥', etiqueta: 'Clientes', items: [
+    { id: 'clientes', icono: 'users', etiqueta: 'Clientes', items: [
         { id: 'clientes.clientes', etiqueta: 'Clientes', target: 'clientes' },
         { id: 'clientes.feedback', etiqueta: 'Feedback', target: 'feedback' },
         { id: 'clientes.fuera', etiqueta: 'Fuera del Menú', target: 'cuponpana' }
     ] },
-    { id: 'comunicacion', icono: '💬', etiqueta: 'Comunicación', items: [
+    { id: 'comunicacion', icono: 'message', etiqueta: 'Comunicación', items: [
         { id: 'comunicacion.mensajes', etiqueta: 'Mensajes', target: 'mensajes' },
         { id: 'comunicacion.chatroal', etiqueta: 'Chat Roal', target: 'chatroal' },
         { id: 'comunicacion.redes', etiqueta: 'Redes', target: 'redes' }
     ] },
-    { id: 'fodi', icono: '🤖', etiqueta: 'FODI', items: [
+    { id: 'fodi', icono: 'bot', etiqueta: 'FODI', items: [
         { id: 'fodi.asistente', etiqueta: 'Asistente', target: 'asistente' }
     ] },
-    { id: 'config', icono: '⚙️', etiqueta: 'Configuración', items: [
+    { id: 'config', icono: 'sliders', etiqueta: 'Configuración', items: [
         { id: 'config.negocio', etiqueta: 'Negocio', target: 'configuracion', seccion: 'negocio' },
         { id: 'config.horario', etiqueta: 'Horario y cierres', target: 'configuracion', seccion: 'horario' },
         { id: 'config.barrios', etiqueta: 'Barrios especiales', target: 'configuracion', seccion: 'barrios_especiales' },
@@ -3514,9 +3516,9 @@ function setupNav2() {
     document.body.classList.toggle('menu-nuevo', _nav2Modo() === 'nuevo');
     host.innerHTML = NAV2_GRUPOS.map((g) => {
         if (g.items.length === 1) {
-            return `<button type="button" class="admin-accordion-trigger nav2-grupo" data-nav2-grupo="${g.id}" data-nav2-item="${g.items[0].id}"><span class="nav-icon">${g.icono}</span><span>${g.etiqueta}</span></button>`;
+            return `<button type="button" class="admin-accordion-trigger nav2-grupo" data-nav2-grupo="${g.id}" data-nav2-item="${g.items[0].id}"><span class="nav-icon">${fxIcon(g.icono)}</span><span>${g.etiqueta}</span></button>`;
         }
-        return `<button type="button" class="admin-accordion-trigger nav2-grupo" data-nav2-grupo="${g.id}" aria-expanded="false"><span class="nav-icon">${g.icono}</span><span>${g.etiqueta}</span><span class="nav2-flecha" aria-hidden="true">▾</span></button>`
+        return `<button type="button" class="admin-accordion-trigger nav2-grupo" data-nav2-grupo="${g.id}" aria-expanded="false"><span class="nav-icon">${fxIcon(g.icono)}</span><span>${g.etiqueta}</span><span class="nav2-flecha" aria-hidden="true">▾</span></button>`
             + `<div class="nav2-lista" data-nav2-lista="${g.id}" hidden>${g.items.map((it) => `<button type="button" class="admin-accordion-trigger nav2-sub" data-nav2-item="${it.id}">${it.etiqueta}</button>`).join('')}</div>`;
     }).join('');
     host.dataset.listo = '1';
@@ -35947,7 +35949,7 @@ function renderCajaDiaria() {
             fechaEl.textContent = 'Abierta desde ' + ap.toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
             fechaEl.style.color = '';
         } else {
-            fechaEl.textContent = '🔒 Caja cerrada — presiona "Abrir Caja" para comenzar la jornada';
+            fechaEl.textContent = 'Caja cerrada — presiona "Abrir Caja" para comenzar la jornada';
             fechaEl.style.color = 'rgba(252,165,165,0.85)';
         }
     }
@@ -36761,7 +36763,7 @@ document.getElementById('cierreCajaConfirmBtn')?.addEventListener('click', async
     // Otra vez justo antes de guardar: durante el conteo del efectivo o la impresión pudo entrar algo.
     if (await _cierreRehacerSiCambio()) {
         _cierreEnCurso = false;
-        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = '🔒 Cerrar caja'; }
+        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerHTML = `${fxIcon('lock')} Cerrar caja`; }
         return;
     }
     try {
@@ -36852,7 +36854,7 @@ document.getElementById('cierreCajaConfirmBtn')?.addEventListener('click', async
         showNotice(`Error al guardar cierre: ${err.message || 'error inesperado.'}`, 'error');
     } finally {
         _cierreEnCurso = false;
-        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = '🔒 Cerrar caja'; }
+        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerHTML = `${fxIcon('lock')} Cerrar caja`; }
     }
 });
 
@@ -37193,7 +37195,7 @@ async function cerrarCaja() {
     } catch (err) {
         showNotice(`Error al preparar cierre: ${err.message || 'error inesperado.'}`, 'error');
     } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '🔒 Cerrar caja'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = `${fxIcon('lock')} Cerrar caja`; }
     }
 }
 
@@ -38639,7 +38641,7 @@ function _hojaTablaHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = false
     const nada = '<span class="hg-nada" style="color:var(--admin-muted);">—</span>';
     const nadaRojo = '<span class="hg-nada" style="color:rgba(252,165,165,0.55);">—</span>';
     const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>` : (cls === 'caja-cell-salida' ? nadaRojo : nada));
-    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? escapeHtml(m.label) : (k === 'otro' ? 'Otro' : escapeHtml(k)); };
     const tE = cuentas.reduce((t, k) => t + (entra[k] || 0), 0);
     const tS = cuentas.reduce((t, k) => t + (sale[k] || 0), 0);
     const q = tE - tS;
@@ -38684,7 +38686,7 @@ function _hojaBalanceHtml({ entra = {}, sale = {}, ventas = 0, gastosClick = fal
     const plata = (n, cls) => (Math.round(n) ? `<span class="${cls}">${fmt(n)}</span>` : (cls === 'caja-cell-salida' ? nadaRojo : nada));
     const neutro = (n) => (Math.round(n) ? `<span style="color:${n < 0 ? '#fca5a5' : 'inherit'};">${fmt(n)}</span>` : nada);
     const ajusteHtml = (n) => (Math.round(n) ? `<span style="color:#fbbf24;">${n > 0 ? '+' : ''}${fmt(n)}</span>` : nada);
-    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? escapeHtml(m.label) : (k === 'otro' ? 'Otro' : escapeHtml(k)); };
     const suma = (o) => cuentas.reduce((t, k) => t + (o[k] || 0), 0);
     const tH = suma(habia), tE = suma(entra), tS = suma(sale), tA = suma(ajuste);
     const final = (k) => (habia[k] || 0) + (entra[k] || 0) - (sale[k] || 0) + (ajuste[k] || 0);
@@ -38786,7 +38788,7 @@ function _saldosGridHtml(porCuenta, total) {
     porCuenta = _agruparOtro(porCuenta);
     const cuentas = [..._CUENTAS_FIJAS.filter((k) => k in porCuenta || getPaymentMethods().some((m) => m.id === k)), ...(Math.round(porCuenta.otro || 0) ? ['otro'] : [])];
     cuentas.forEach((k) => { porCuenta[k] = Math.round(porCuenta[k] || 0); });
-    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? escapeHtml(m.label) : (k === 'otro' ? 'Otro' : escapeHtml(k)); };
     const plata = (n) => `<span style="color:${n >= 0 ? '#6ee7b7' : '#fca5a5'};">${n < 0 ? '−' : ''}${formatMoney(Math.abs(n))}</span>`;
     const celda = (r, c, html, cls = '') => `<div class="${cls}" style="--r:${r};--c:${c};">${html}</div>`;
     const n = cuentas.length + 1;
@@ -38808,7 +38810,7 @@ function _pintarCajaHoja(h) {
             <span style="color:var(--admin-muted);font-size:0.8rem;">${Math.max(0, h.pedidos).toLocaleString('es-CO')} venta${h.pedidos === 1 ? '' : 's'}</span>
         </div>
         ${_hojaTablaHtml(h)}
-        <button type="button" class="hg-plegar" data-caja-mov aria-expanded="${_cajaMovAbierto}" style="margin-top:12px;">${_cajaMovAbierto ? '▼' : '▶'} Movimientos de hoy</button>`;
+        <button type="button" class="hg-plegar" data-caja-mov aria-expanded="${_cajaMovAbierto}" style="margin-top:16px;">${fxIcon(_cajaMovAbierto ? 'chevron-down' : 'chevron-right')} Movimientos de hoy</button>`;
     _cajaMovAplicar();
 }
 // Caja de hoy: la lista venta por venta y gasto por gasto va recogida; la flechita la abre.
@@ -38821,7 +38823,7 @@ document.getElementById('cajaHojaWrap')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-caja-mov]');
     if (!b) return;
     _cajaMovAbierto = !_cajaMovAbierto;
-    b.textContent = `${_cajaMovAbierto ? '▼' : '▶'} Movimientos de hoy`;
+    b.innerHTML = `${fxIcon(_cajaMovAbierto ? 'chevron-down' : 'chevron-right')} Movimientos de hoy`;
     b.setAttribute('aria-expanded', String(_cajaMovAbierto));
     _cajaMovAplicar();
 });
@@ -39987,7 +39989,7 @@ function _listaGridHtml({ primera = 'Día', filas = [] }) {
     // En el celular cada día se muestra como su propia hoja (la misma que se voltea), para que quepa sin deslizar.
     filas = filas.map((f) => ({ ...f, h: { ...f.h, entra: _agruparOtro(f.h.entra), sale: _agruparOtro(f.h.sale) } }));
     const cuentas = _cuentasHoja(filas.map((f) => f.h));
-    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? `${m.icon} ${escapeHtml(m.label)}` : (k === 'otro' ? '🧾 Otro' : escapeHtml(k)); };
+    const etiqueta = (k) => { const m = findPaymentMethodOrOtro(k); return m ? escapeHtml(m.label) : (k === 'otro' ? 'Otro' : escapeHtml(k)); };
     const verde = (v) => (Math.round(v) ? `<span class="caja-cell-entrada">${formatMoney(v)}</span>` : '<span style="color:var(--admin-muted);">—</span>');
     const rojo = (v) => (Math.round(v) ? `<span class="caja-cell-salida">−${formatMoney(Math.abs(v))}</span>` : '<span style="color:rgba(252,165,165,0.55);">—</span>');
     const celda = (r, c, html, cls, attr = '', span = false) => `<div class="${cls}" style="--r:${span ? `${r} / span 3` : r};--c:${c};"${attr}>${html}</div>`;
