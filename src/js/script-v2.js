@@ -1263,8 +1263,8 @@ function getCheckoutDiscountAmount() {
     return getCartDiscountTotalAmount();
 }
 
-// SYNC: functions/pricing.js LOYALTY_POINT_VALUE_COP — 100 puntos = $1.000 COP.
-const LOYALTY_POINT_VALUE_COP = 10;
+// SYNC: functions/pricing.js LOYALTY_POINT_VALUE_COP — 1 punto = $50 COP (2027-01-02, regla de Johan: 5 % de vuelta).
+const LOYALTY_POINT_VALUE_COP = 50;
 
 // Interruptor de la parte VISIBLE del programa de puntos en el menú público (banner, saldo en el
 // perfil y canje en el checkout). En false los puntos se siguen acumulando en segundo plano, pero

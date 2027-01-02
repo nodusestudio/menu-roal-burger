@@ -23,7 +23,7 @@ const orderLogic = require('./agent/orderLogic');
 const MISMATCH_LOG_TOLERANCE = 50; // COP — por debajo de esto, solo redondeos, no se loguea
 // Constantes de dinero: ÚNICA fuente = src/js/script-v2.js (el build las extrae a este JSON; ver scripts/extract-agent-constants.js).
 const KONSTANTES = require('./agent/geofence-data.json');
-const LOYALTY_POINT_VALUE_COP = KONSTANTES.LOYALTY_POINT_VALUE_COP; // 10 COP por punto: 100 puntos = $1.000
+const LOYALTY_POINT_VALUE_COP = KONSTANTES.LOYALTY_POINT_VALUE_COP; // 50 COP por punto (5 % de vuelta): 20 puntos = $1.000
 // SYNC: src/js/script-v2.js LOYALTY_MAX_REDEEM_PCT -- tope del canje por pedido.
 const LOYALTY_MAX_REDEEM_PCT = 50;
 
